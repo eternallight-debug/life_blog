@@ -1281,6 +1281,50 @@
             visibility: hidden;
             pointer-events: none;
         }
+
+        /* 骨架屏：目录与正文加载时不再整屏转圈 */
+        .sk-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 18px;
+            padding: 6px 0 24px;
+        }
+        .sk-card {
+            height: 200px;
+            border-radius: 10px;
+            background: linear-gradient(100deg, #eee 30%, #f6f6f6 50%, #eee 70%);
+            background-size: 200% 100%;
+            animation: skShine 1.2s infinite linear;
+        }
+        .sk-lines { padding: 8px 0; }
+        .sk-line {
+            height: 15px;
+            margin: 0 0 14px;
+            border-radius: 6px;
+            background: linear-gradient(100deg, #eee 30%, #f6f6f6 50%, #eee 70%);
+            background-size: 200% 100%;
+            animation: skShine 1.2s infinite linear;
+        }
+        .sk-line:nth-child(3n) { width: 82%; }
+        .sk-line:nth-child(4n) { width: 92%; }
+        @keyframes skShine {
+            0% { background-position: 150% 0; }
+            100% { background-position: -50% 0; }
+        }
+        body.night-mode .sk-card,
+        body.night-mode .sk-line {
+            background: linear-gradient(100deg, #262626 30%, #303030 50%, #262626 70%);
+            background-size: 200% 100%;
+        }
+
+        /* 正文插图：不撑破版心，进入视口才下载 */
+        .chapter-img {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            margin: 14px auto;
+            border-radius: 4px;
+        }
     </style>
 </head>
 <body>
@@ -1403,6 +1447,8 @@
         let autoLoadEnabled = true;
         let scrollHandlerBound = null;
         let loadTriggerObserver = null;
+        let userScrolled = false;      // 用户是否真的滚动过（没滚动就不自动续章）
+        let lastAutoLoadAt = 0;        // 上一次自动续章的节流时间
 
         // DOM 引用
         const menuBtn = document.getElementById('menuBtn');
@@ -1456,8 +1502,19 @@
 
         function resolveFilename(title) {
             let clean = title.replace(/[\\/:*?"<>|]/g, '').trim();
-            if (clean.indexOf('.') === -1) clean += '.txt';
+            if (!/\.(md|txt|html?)$/i.test(clean)) clean += '.md';
             return clean;
+        }
+
+        // 章节文件可能是 .md（新书）或 .txt（旧书），.md 取不到时回退 .txt
+        async function fetchChapter(filePath) {
+            let response = await fetch(filePath, { cache: 'no-cache' });
+            if (!response.ok && /\.md$/i.test(filePath)) {
+                const alt = filePath.replace(/\.md$/i, '.txt');
+                const r2 = await fetch(alt, { cache: 'no-cache' });
+                if (r2.ok) return r2;
+            }
+            return response;
         }
 
         function isHtmlFile(filename) {
@@ -1662,10 +1719,7 @@
             const indexUrl = pathStr ? `${BOOK}/${pathStr}/index.txt` : `${BOOK}/index.txt`;
 
             mainContent.innerHTML = `
-                <div class="loading-wrap">
-                    <div class="loading-spinner"></div>
-                    <div class="loading-text">加载目录中…</div>
-                </div>
+                <div class="sk-grid">${'<div class="sk-card"></div>'.repeat(8)}</div>
             `;
             tocList.innerHTML = `<li class="toc-empty">加载中…</li>`;
 
@@ -1882,6 +1936,10 @@
 
             mainContent.innerHTML = html;
             applyPreferencesToContent();
+            lazyImages(mainContent);
+            mainContent.querySelectorAll('.chapter-block').forEach(block => {
+                dropDuplicateHeading(block, block.dataset.chapterName);
+            });
 
             // 设置字号
             document.querySelectorAll('.article-body').forEach(el => {
@@ -1925,6 +1983,13 @@
                 scrollHandlerBound = null;
             }
 
+            // 必须用户自己滚动过，才允许续加载；避免页面没填满时无限连环请求
+            const startY = window.scrollY || window.pageYOffset || 0;
+            userScrolled = false;
+            // 兜底：内容短到根本不能滚动时，直接放行，否则永远加载不了下一章
+            const canScroll = document.documentElement.scrollHeight > window.innerHeight + 80;
+            if (!canScroll) userScrolled = true;
+
             // 等待 DOM 渲染完成
             requestAnimationFrame(() => {
                 const trigger = document.getElementById('loadTrigger');
@@ -1935,6 +2000,8 @@
 
                 // 使用 Intersection Observer
                 loadTriggerObserver = new IntersectionObserver((entries) => {
+                    if (!userScrolled) return;
+                    if (Date.now() - lastAutoLoadAt < 600) return;
                     for (const entry of entries) {
                         if (entry.isIntersecting) {
                             // 触发加载下一章
@@ -1952,9 +2019,13 @@
                 // 同时保留 scroll 事件作为 fallback（防抖）
                 let scrollTimeout = null;
                 const handleScroll = () => {
+                    const y = window.scrollY || window.pageYOffset || 0;
+                    if (y > startY + 60) userScrolled = true;
                     if (scrollTimeout) return;
                     scrollTimeout = setTimeout(() => {
                         scrollTimeout = null;
+                        if (!userScrolled) return;
+                        if (Date.now() - lastAutoLoadAt < 600) return;
                         // 检查是否接近底部
                         const scrollTop = window.scrollY || window.pageYOffset || 0;
                         const windowHeight = window.innerHeight;
@@ -1973,7 +2044,7 @@
                     }, 200);
                 };
                 scrollHandlerBound = handleScroll;
-                window.addEventListener('scroll', handleScroll);
+                window.addEventListener('scroll', handleScroll, { passive: true });
             });
         }
 
@@ -1985,6 +2056,7 @@
             if (isLoadingNext) return;
             if (!autoLoadEnabled) return;
             if (hasLoadedAllChapters) return;
+            lastAutoLoadAt = Date.now();
 
             const fileEntries = entries.filter(e => !e.isFolder);
             if (fileEntries.length === 0) return;
@@ -2045,7 +2117,7 @@
                 if (content === null) {
                     const filePath = currentPath ? `${BOOK}/${currentPath}/${encodeURIComponent(chapter.filename)}` :
                         `${BOOK}/${encodeURIComponent(chapter.filename)}`;
-                    const response = await fetch(filePath, { cache: 'no-cache' });
+                    const response = await fetchChapter(filePath);
                     if (!response.ok) throw new Error(`HTTP ${response.status}`);
                     content = await response.text();
                     setCache(pathStack, chapter.name, content);
@@ -2151,6 +2223,8 @@
                 const bodyEl = div.querySelector('.article-body');
                 if (bodyEl) bodyEl.style.fontSize = fontSize + 'px';
                 mainContent.appendChild(div);
+                lazyImages(div);
+                dropDuplicateHeading(div, name);
                 // 重新创建触发锚点
                 recreateTrigger();
                 return;
@@ -2172,6 +2246,8 @@
 
             // 插入到 trigger 之前
             trigger.parentNode.insertBefore(div, trigger);
+            lazyImages(div);
+            dropDuplicateHeading(div, name);
 
             // 移除触发锚点，然后重新创建（在底部）
             trigger.remove();
@@ -2410,10 +2486,8 @@
             isLoading = true;
 
             mainContent.innerHTML = `
-                <div class="loading-wrap">
-                    <div class="loading-spinner"></div>
-                    <div class="loading-text">加载《${escapeHtml(name)}》…</div>
-                </div>
+                <div class="article-title">${escapeHtml(name)}</div>
+                <div class="sk-lines">${'<div class="sk-line"></div>'.repeat(6)}</div>
             `;
 
             try {
@@ -2421,7 +2495,7 @@
                 if (content === null) {
                     const filePath = currentPath ? `${BOOK}/${currentPath}/${encodeURIComponent(filename)}` :
                         `${BOOK}/${encodeURIComponent(filename)}`;
-                    const response = await fetch(filePath, { cache: 'no-cache' });
+                    const response = await fetchChapter(filePath);
                     if (!response.ok) throw new Error(`HTTP ${response.status}`);
                     content = await response.text();
                     setCache(pathStack, name, content);
@@ -2489,13 +2563,38 @@
                 if (content === null) {
                     const filePath = currentPath ? `${BOOK}/${currentPath}/${encodeURIComponent(chapter.filename)}` :
                         `${BOOK}/${encodeURIComponent(chapter.filename)}`;
-                    const response = await fetch(filePath, { cache: 'no-cache' });
+                    const response = await fetchChapter(filePath);
                     if (!response.ok) return;
                     content = await response.text();
                     setCache(pathStack, chapter.name, content);
                 }
                 // 缓存已经保存，不进行其他操作
             } catch (_) { /* 静默失败 */ }
+        }
+
+        // ================================================================
+        //  正文图片懒加载：只给进入视口的图发请求
+        // ================================================================
+        function lazyImages(root) {
+            if (!root) return;
+            root.querySelectorAll('img').forEach(img => {
+                img.loading = 'lazy';
+                img.decoding = 'async';
+                if (!img.getAttribute('alt')) img.setAttribute('alt', '');
+                img.classList.add('chapter-img');
+            });
+        }
+
+        // 正文开头若已有一个同名标题，去掉它，避免和章节标题重复
+        function dropDuplicateHeading(root, name) {
+            if (!root || !name) return;
+            const body = root.querySelector('.article-body') || root;
+            const first = body.querySelector('h1, h2');
+            if (!first) return;
+            const a = (first.textContent || '').replace(/\s+/g, '');
+            const b = (name || '').replace(/\s+/g, '');
+            if (!a || !b) return;
+            if (a === b || b.includes(a) || a.includes(b)) first.remove();
         }
 
         // ================================================================

@@ -396,7 +396,7 @@
                 html += `
                     <div class="book-card" data-book="${encoded}" data-title="${escapeHtml(book.title)}">
                         <div class="cover-wrap">
-                            <img src="${imgSrc}" alt="${escapeHtml(book.title)}" loading="lazy"
+                            <img data-src="${imgSrc}" alt="${escapeHtml(book.title)}" loading="lazy" decoding="async"
                                  onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
                             <span class="fallback-icon" style="display:none;">${fallback}</span>
                         </div>
@@ -406,6 +406,7 @@
             }
             container.innerHTML = html;
             bookCount.textContent = `${filteredBooks.length} 本书`;
+            observeCovers();
 
             container.querySelectorAll('.book-card').forEach(card => {
                 card.addEventListener('click', () => {
@@ -413,6 +414,32 @@
                     window.location.href = `reader.html?book=${book}`;
                 });
             });
+        }
+
+        // 封面懒加载：卡片先出来，图片滚到眼前才真正下载
+        let coverObserver = null;
+        function observeCovers() {
+            const imgs = container.querySelectorAll('img[data-src]');
+            if (!imgs.length) return;
+            if (!('IntersectionObserver' in window)) {
+                imgs.forEach(img => { img.src = img.dataset.src; img.removeAttribute('data-src'); });
+                return;
+            }
+            if (!coverObserver) {
+                coverObserver = new IntersectionObserver((entries, obs) => {
+                    entries.forEach(en => {
+                        if (!en.isIntersecting) return;
+                        const img = en.target;
+                        const src = img.dataset.src;
+                        if (src) {
+                            img.src = src;
+                            img.removeAttribute('data-src');
+                        }
+                        obs.unobserve(img);
+                    });
+                }, { rootMargin: '240px 0px' });
+            }
+            imgs.forEach(img => coverObserver.observe(img));
         }
 
         function applyFilter(keyword) {
@@ -428,8 +455,11 @@
             clearBtn.classList.toggle('show', kw !== '');
         }
 
+        let searchTimer = null;
         searchInput.addEventListener('input', function() {
-            applyFilter(this.value);
+            const val = this.value;
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => applyFilter(val), 120);
         });
 
         clearBtn.addEventListener('click', function() {
