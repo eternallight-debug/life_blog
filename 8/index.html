@@ -215,6 +215,32 @@
             to { transform: rotate(360deg); }
         }
 
+        /* ===== 骨架屏：书单骨架，不再转圈 ===== */
+        .sk-shelf {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 22px;
+            padding: 4px 0;
+        }
+        .sk-book {
+            height: 220px;
+            border-radius: 8px;
+            background: linear-gradient(100deg, #ececec 30%, #f7f7f7 50%, #ececec 70%);
+            background-size: 200% 100%;
+            animation: skShine 1.2s infinite linear;
+        }
+        @keyframes skShine {
+            0% { background-position: 150% 0; }
+            100% { background-position: -50% 0; }
+        }
+        @media (prefers-color-scheme: dark) {
+            .sk-book {
+                background: linear-gradient(100deg, #232328 30%, #2c2c33 50%, #232328 70%);
+                background-size: 200% 100%;
+            }
+        }
+
         /* ===== 暗色模式 ===== */
         @media (prefers-color-scheme: dark) {
             body {
@@ -321,9 +347,10 @@
 
     <!-- ===== 书架网格 ===== -->
     <div class="shelf" id="shelfContainer">
-        <div class="loading-msg">
-            <div class="spinner"></div>
-            <div>正在加载书单…</div>
+        <div class="sk-shelf">
+            <div class="sk-book"></div><div class="sk-book"></div><div class="sk-book"></div>
+            <div class="sk-book"></div><div class="sk-book"></div><div class="sk-book"></div>
+            <div class="sk-book"></div><div class="sk-book"></div>
         </div>
     </div>
 
@@ -357,27 +384,62 @@
         let filteredBooks = [];
 
         async function loadBooks() {
-            const INDEX_FILE = 'index.txt';
             try {
-                const resp = await fetch(INDEX_FILE, { cache: 'no-cache' });
+                // 优先读 index.md（新格式），回退 index.txt（旧格式）
+                let resp = await fetch('index.md', { cache: 'no-cache' });
+                if (!resp.ok) resp = await fetch('index.txt', { cache: 'no-cache' });
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const text = await resp.text();
-                const lines = text.split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#'));
-                if (lines.length === 0) {
-                    container.innerHTML = `<div class="empty-msg"><span class="icon">📭</span>书单为空，请在 index.txt 中填写书名（每行一个）</div>`;
+
+                const books = [];
+                for (const raw of text.split(/\r?\n/)) {
+                    if (!raw.trim() || /^\s*#/.test(raw)) continue;
+                    let body = raw.trim().replace(/^[-*+]\s+/, '').trim();
+                    const m = body.match(/^\[([\s\S]*?)\]\(<([^>]*)>\)$/) ||
+                        body.match(/^\[([\s\S]*?)\]\(([^)]*)\)$/);
+                    let title = (m ? m[1] : body).trim();
+                    title = title.replace(/\/$/, '').trim();
+                    if (title) books.push({ title, fallbackIcon: getFallbackIcon(title) });
+                }
+
+                if (books.length === 0) {
+                    container.innerHTML = `<div class="empty-msg"><span class="icon">📭</span>书单为空，请在 index.md 中填写书名</div>`;
                     bookCount.textContent = '0 本书';
                     return;
                 }
-                allBooks = lines.map(title => ({
-                    title: title,
-                    fallbackIcon: getFallbackIcon(title)
-                }));
+                allBooks = books;
                 applyFilter('');
             } catch (err) {
                 console.error('加载书单失败:', err);
-                container.innerHTML = `<div class="empty-msg"><span class="icon">⚠️</span>加载失败：${escapeHtml(err.message)}<br><small>请确保根目录存在 index.txt</small></div>`;
+                container.innerHTML = `<div class="empty-msg"><span class="icon">⚠️</span>加载失败：${escapeHtml(err.message)}<br><small>请确保根目录存在 index.md</small></div>`;
                 bookCount.textContent = '0 本书';
             }
+        }
+
+        function bookCardHTML(book) {
+            const encoded = encodeURIComponent(book.title);
+            const imgSrc = `picture/${encodeURIComponent(book.title)}.webp`;
+            return `
+                <div class="book-card" data-book="${encoded}" data-title="${escapeHtml(book.title)}">
+                    <div class="cover-wrap">
+                        <img data-src="${imgSrc}" alt="${escapeHtml(book.title)}" loading="lazy" decoding="async"
+                             onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+                        <span class="fallback-icon" style="display:none;">${book.fallbackIcon}</span>
+                    </div>
+                    <div class="title">${escapeHtml(book.title)}</div>
+                </div>
+            `;
+        }
+
+        let cardDelegateBound = false;
+        function bindCardDelegate() {
+            if (cardDelegateBound) return;
+            cardDelegateBound = true;
+            container.addEventListener('click', function (e) {
+                const card = e.target.closest('.book-card');
+                if (!card) return;
+                window.location.href = `reader.html?book=${card.dataset.book}`;
+            });
         }
 
         function renderBooks() {
@@ -387,39 +449,31 @@
                 return;
             }
 
-            let html = '';
-            for (const book of filteredBooks) {
-                const encoded = encodeURIComponent(book.title);
-                const imgSrc = `picture/${encodeURIComponent(book.title)}.webp`;
-                const fallback = book.fallbackIcon;
+            // 卡片分帧挤出来：每帧 24 张，首屏立刻可见，封面滚到才下载
+            container.innerHTML = '';
+            const books = filteredBooks.slice();
+            const BATCH = 24;
+            let i = 0;
+            const step = () => {
+                let html = '';
+                const end = Math.min(i + BATCH, books.length);
+                for (; i < end; i++) html += bookCardHTML(books[i]);
+                const tmp = document.createElement('div');
+                tmp.innerHTML = html;
+                while (tmp.firstChild) container.appendChild(tmp.firstChild);
+                observeCovers(container);
+                if (i < books.length) requestAnimationFrame(step);
+            };
+            step();
 
-                html += `
-                    <div class="book-card" data-book="${encoded}" data-title="${escapeHtml(book.title)}">
-                        <div class="cover-wrap">
-                            <img data-src="${imgSrc}" alt="${escapeHtml(book.title)}" loading="lazy" decoding="async"
-                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
-                            <span class="fallback-icon" style="display:none;">${fallback}</span>
-                        </div>
-                        <div class="title">${escapeHtml(book.title)}</div>
-                    </div>
-                `;
-            }
-            container.innerHTML = html;
             bookCount.textContent = `${filteredBooks.length} 本书`;
-            observeCovers();
-
-            container.querySelectorAll('.book-card').forEach(card => {
-                card.addEventListener('click', () => {
-                    const book = card.dataset.book;
-                    window.location.href = `reader.html?book=${book}`;
-                });
-            });
+            bindCardDelegate();
         }
 
         // 封面懒加载：卡片先出来，图片滚到眼前才真正下载
         let coverObserver = null;
-        function observeCovers() {
-            const imgs = container.querySelectorAll('img[data-src]');
+        function observeCovers(root) {
+            const imgs = (root || container).querySelectorAll('img[data-src]');
             if (!imgs.length) return;
             if (!('IntersectionObserver' in window)) {
                 imgs.forEach(img => { img.src = img.dataset.src; img.removeAttribute('data-src'); });

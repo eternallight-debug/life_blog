@@ -1325,6 +1325,139 @@
             margin: 14px auto;
             border-radius: 4px;
         }
+    /* ===== 目录层级折叠（大章 / 小章） ===== */
+        .toc-group {
+            margin: 1px 0;
+        }
+        .toc-head {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.12s ease;
+            user-select: none;
+            line-height: 1.4;
+            touch-action: manipulation;
+        }
+        .toc-head:hover {
+            background: #f0f4f9;
+        }
+        .toc-head .caret {
+            width: 11px;
+            font-size: 10px;
+            color: #999;
+            transition: transform 0.15s ease;
+            flex: none;
+        }
+        .toc-group.open > .toc-head .caret {
+            transform: rotate(90deg);
+        }
+        .toc-head .toc-group-count {
+            margin-left: auto;
+            font-size: 11px;
+            color: #bbb;
+            font-weight: 400;
+        }
+        .toc-sub {
+            list-style: none;
+            padding: 0 0 0 15px;
+            margin: 0;
+            display: none;
+        }
+        .toc-group.open > .toc-sub {
+            display: block;
+        }
+        body.night-mode .toc-head {
+            color: #ddd;
+        }
+        body.night-mode .toc-head:hover {
+            background: #2a2a2a;
+        }
+
+        .dir-group {
+            margin: 5px 0;
+        }
+        .dir-group-head {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            background: #f7f9fc;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.15s ease;
+            font-size: 15px;
+            font-weight: 500;
+            color: #333;
+        }
+        .dir-group-head:hover {
+            background: #eef3fa;
+        }
+        .dir-group-head .caret {
+            width: 12px;
+            font-size: 11px;
+            color: #888;
+            transition: transform 0.15s ease;
+            flex: none;
+        }
+        .dir-group.open > .dir-group-head .caret {
+            transform: rotate(90deg);
+        }
+        .dir-group-head .dir-group-name {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .dir-group-head .dir-group-count {
+            font-size: 12px;
+            color: #aaa;
+            font-weight: 400;
+            flex: none;
+        }
+        .dir-group-body {
+            display: none;
+            margin-top: 6px;
+        }
+        .dir-group.open > .dir-group-body {
+            display: block;
+        }
+        body.night-mode .dir-group-head {
+            background: #242424;
+            color: #ddd;
+        }
+        body.night-mode .dir-group-head:hover {
+            background: #2d2d2d;
+        }
+        .toc-tools {
+            display: flex;
+            gap: 8px;
+            margin: 2px 0 8px;
+        }
+        .toc-tools .tool-btn {
+            font-size: 12px;
+            color: #666;
+            background: #f2f4f7;
+            border: none;
+            border-radius: 6px;
+            padding: 4px 9px;
+            cursor: pointer;
+            transition: background 0.12s ease;
+        }
+        .toc-tools .tool-btn:hover {
+            background: #e6ebf2;
+        }
+        body.night-mode .toc-tools .tool-btn {
+            background: #2a2a2a;
+            color: #bbb;
+        }
     </style>
 </head>
 <body>
@@ -1382,10 +1515,7 @@
         </ul>
     </aside>
     <main class="main-content" id="mainContent">
-        <div class="loading-wrap">
-            <div class="loading-spinner"></div>
-            <div class="loading-text">正在加载书籍…</div>
-        </div>
+        <div class="sk-grid"><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div></div>
     </main>
     <script>
         // ================================================================
@@ -1432,6 +1562,8 @@
         // ================================================================
         let pathStack = [];
         let entries = [];
+        let indexTree = [];
+        let openGroups = new Set();
         let currentReading = null;
         let isLoading = false;
         let sidebarOpen = false;
@@ -1712,11 +1844,145 @@
         // ================================================================
         //  核心功能：加载目录
         // ================================================================
+        // ================================================================
+        //  解析 index.md
+        //  支持两种写法：
+        //    - [第一章](<第一章.md>)        普通章节
+        //    - 第一卷                       大章（无链接）
+        //      - [一](<第一卷·一.md>)       小章（缩进 2 空格）
+        //    - 哈利波特/                    分册子目录
+        //  同时兼容旧的 index.txt（每行一个章节名，无缩进）
+        // ================================================================
+        function parseIndexText(text) {
+            const root = { name: '', file: null, isFolder: false, children: [] };
+            const stack = [{ node: root, depth: -1 }];
+
+            for (const raw of text.split(/\r?\n/)) {
+                if (!raw.trim() || /^\s*#/.test(raw)) continue;
+
+                const indent = raw.match(/^[\s\u3000]*/)[0].replace(/\t/g, '  ');
+                const depth = Math.floor(indent.length / 2);
+                let body = raw.trim().replace(/^[-*+]\s+/, '').trim();
+                if (!body) continue;
+
+                let name = body, file = null, isFolder = false;
+                let m = body.match(/^\[([\s\S]*?)\]\(<([^>]*)>\)\s*$/);
+                if (!m) m = body.match(/^\[([\s\S]*?)\]\(([^)]*)\)\s*$/);
+                if (m) {
+                    name = m[1].trim();
+                    try { file = decodeURIComponent(m[2].trim()); } catch (_) { file = m[2].trim(); }
+                } else if (body.endsWith('/')) {
+                    name = body.slice(0, -1);
+                    isFolder = true;
+                }
+                if (!name) continue;
+
+                const node = { name, file, isFolder, children: [] };
+                while (stack.length > 1 && stack[stack.length - 1].depth >= depth) stack.pop();
+                stack[stack.length - 1].node.children.push(node);
+                stack.push({ node, depth });
+            }
+
+            // 没链接、没子项 = 章节名（兼容旧 index.txt）
+            (function finalize(n) {
+                for (const c of n.children) {
+                    finalize(c);
+                    if (!c.file && !c.isFolder && c.children.length === 0) {
+                        c.file = resolveFilename(c.name);
+                    }
+                }
+            })(root);
+
+            // 扁平序列（自动续章按这个顺序）
+            const flat = [];
+            let chapterNo = 0;
+            (function walk(n) {
+                for (const c of n.children) {
+                    if (c.isFolder) {
+                        flat.push({ name: c.name, isFolder: true, filename: '', group: null });
+                        continue;
+                    }
+                    if (c.file) {
+                        flat.push({ name: c.name, isFolder: false, filename: c.file, group: null, idx: chapterNo++ });
+                    }
+                    walk(c);
+                }
+            })(root);
+
+            return { tree: root.children, flat };
+        }
+
+        // ================================================================
+        //  流式渲染工具：分帧往 DOM 里挤，首屏永不等，绝不转圈
+        // ================================================================
+        const INDEX_CACHE = new Map();   // 目录索引内存缓存：同一层再来 0 请求
+        const PREFETCHED = new Set();
+
+        function idleRun(fn, delay) {
+            if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 1500 });
+            else setTimeout(fn, delay || 100);
+        }
+
+        // 预取某目录的 index.md，点进去即秒开
+        function prefetchIndex(base) {
+            if (!base || INDEX_CACHE.has(base) || PREFETCHED.has(base)) return;
+            PREFETCHED.add(base);
+            fetch(`${base}/index.md`).then(r => r.ok ? r.text() : null).then(t => {
+                if (t) INDEX_CACHE.set(base, t);
+            }).catch(() => {});
+        }
+
+        // 预取某章正文（静默），点开即读
+        function prefetchChapter(base, node, pathSnap) {
+            if (!node || !node.file) return;
+            const snap = (pathSnap || pathStack || []).slice();
+            if (getCached(snap, node.name) !== null) return;
+            fetchChapter(`${base}/${encodeURIComponent(node.file)}`)
+                .then(r => r.ok ? r.text() : null)
+                .then(t => { if (t) setCache(snap, node.name, t); })
+                .catch(() => {});
+        }
+
+        // 把一段 HTML 按顶层节点分批塞进容器，每帧一批
+        function streamHTML(el, html, chunk, done) {
+            if (!el) { if (done) done(); return; }
+            const tmp = document.createElement('div');
+            tmp.innerHTML = html;
+            const nodes = Array.from(tmp.childNodes);
+            let i = 0;
+            const step = () => {
+                const frag = document.createDocumentFragment();
+                const end = Math.min(i + (chunk || 6), nodes.length);
+                for (; i < end; i++) frag.appendChild(nodes[i]);
+                frag.querySelectorAll('img').forEach(img => {
+                    img.loading = 'lazy';
+                    img.decoding = 'async';
+                });
+                el.appendChild(frag);
+                if (i < nodes.length) requestAnimationFrame(step);
+                else if (done) done();
+            };
+            step();
+        }
+
+        // 数组分批回调
+        function rafChunk(items, size, onChunk, done) {
+            let i = 0;
+            const step = () => {
+                const end = Math.min(i + size, items.length);
+                onChunk(items.slice(i, end), i);
+                i = end;
+                if (i < items.length) requestAnimationFrame(step);
+                else if (done) done();
+            };
+            step();
+        }
+
         async function loadDirectory(segments) {
             if (isLoading) return;
             isLoading = true;
             const pathStr = joinPath(segments);
-            const indexUrl = pathStr ? `${BOOK}/${pathStr}/index.txt` : `${BOOK}/index.txt`;
+            const base = pathStr ? `${BOOK}/${pathStr}` : `${BOOK}`;
 
             mainContent.innerHTML = `
                 <div class="sk-grid">${'<div class="sk-card"></div>'.repeat(8)}</div>
@@ -1724,29 +1990,43 @@
             tocList.innerHTML = `<li class="toc-empty">加载中…</li>`;
 
             try {
-                const resp = await fetch(indexUrl, { cache: 'no-cache' });
-                if (!resp.ok) throw new Error(`无法读取 index.txt (HTTP ${resp.status})`);
+                let text = INDEX_CACHE.get(base) || null;
+                if (text === null) {
+                    let resp = await fetch(`${base}/index.md`, { cache: 'no-cache' });
+                    if (!resp.ok) resp = await fetch(`${base}/index.txt`, { cache: 'no-cache' });
+                    if (!resp.ok) throw new Error(`无法读取目录索引 (HTTP ${resp.status})`);
+                    text = await resp.text();
+                    INDEX_CACHE.set(base, text);
+                }
 
-                const text = await resp.text();
-                const lines = text.split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#'));
+                const parsed = parseIndexText(text);
+                indexTree = parsed.tree;
+                entries = parsed.flat;
+                openGroups = new Set();
 
-                if (lines.length === 0) {
-                    entries = [];
+                if (entries.length === 0) {
                     renderDirectory();
                     isLoading = false;
                     return;
                 }
 
-                entries = lines.map(line => {
-                    const isFolder = line.endsWith('/');
-                    const name = isFolder ? line.slice(0, -1) : line;
-                    const filename = isFolder ? '' : resolveFilename(name);
-                    return { name, isFolder, filename };
-                });
-
                 pathStack = segments;
                 renderDirectory();
                 updateSidebar();
+                // 空闲时预取下一层索引与头两章正文，点进去即秒开
+                idleRun(() => {
+                    const snap = segments.slice();
+                    indexTree.filter(n => n.isFolder).slice(0, 6)
+                        .forEach(n => prefetchIndex(`${base}/${n.name}`));
+                    const leaves = [];
+                    (function walk(ns) {
+                        for (const n of ns) {
+                            if (n.children && n.children.length) walk(n.children);
+                            else if (n.file) leaves.push(n);
+                        }
+                    })(indexTree);
+                    leaves.slice(0, 2).forEach(n => prefetchChapter(base, n, snap));
+                });
                 // 重置自动加载状态（因为目录变了）
                 resetAutoLoadState();
                 if (currentReading && currentReading.path !== joinPath(segments)) {
@@ -1790,14 +2070,14 @@
         // ================================================================
         function renderDirectory() {
             const folders = entries.filter(e => e.isFolder);
-            const files = entries.filter(e => !e.isFolder);
+            const fileCount = entries.filter(e => !e.isFolder).length;
 
             let html = '';
             html += renderBreadcrumbHTML();
 
             const currentName = pathStack.length > 0 ? pathStack[pathStack.length - 1] : BOOK;
             html += `<div style="font-size:22px;font-weight:600;margin-bottom:6px;color:#1a1a1a;transition:color 0.3s;">${escapeHtml(currentName)}</div>`;
-            html += `<div style="font-size:14px;color:#999;margin-bottom:20px;transition:color 0.3s;">共 ${entries.length} 项</div>`;
+            html += `<div style="font-size:14px;color:#999;margin-bottom:20px;transition:color 0.3s;">共 ${entries.length} 项${fileCount ? ' · ' + fileCount + ' 章' : ''}</div>`;
 
             if (entries.length === 0) {
                 html += `<div class="welcome-wrap"><span class="icon">📭</span><div class="title">目录为空</div></div>`;
@@ -1806,7 +2086,7 @@
                 return;
             }
 
-            // 文件夹卡片
+            // 分册卡片
             if (folders.length > 0) {
                 html += `<div style="font-size:15px;font-weight:500;color:#666;margin:4px 0 12px;">分册</div>`;
                 html += `<div class="cards-grid">`;
@@ -1827,46 +2107,135 @@
                 html += `</div>`;
             }
 
-            // 章节列表
-            if (files.length > 0) {
-                html += `<div style="font-size:15px;font-weight:500;color:#666;margin:20px 0 8px;">章节</div>`;
-                html += `<ul class="file-list">`;
-                for (const f of files) {
-                    const isActive = currentReading && currentReading.name === f.name && currentReading.path === joinPath(
-                    pathStack);
-                    const cached = getCached(pathStack, f.name) !== null;
-                    html += `
-                        <li class="file-item ${isActive ? 'active' : ''}" data-filename="${escapeHtml(f.filename)}" data-name="${escapeHtml(f.name)}">
-                            <span class="file-icon">📄</span>
-                            <span class="file-name">${escapeHtml(f.name)}</span>
-                            ${cached ? `<span class="file-badge">✓</span>` : ''}
-                        </li>
-                    `;
+            // 正文目录：大章可折叠，小章平铺
+            const nodes = indexTree.filter(n => !n.isFolder);
+            if (nodes.length > 0) {
+                const hasGroup = nodes.some(n => n.children && n.children.length);
+                html += `<div style="display:flex;align-items:center;gap:10px;margin:20px 0 8px;">`;
+                html += `<div style="font-size:15px;font-weight:500;color:#666;">${hasGroup ? '目录' : '章节'}</div>`;
+                if (hasGroup) {
+                    html += `<div style="margin-left:auto;display:flex;gap:8px;">`;
+                    html += `<button class="tool-btn" data-act="expand-all" style="font-size:12px;color:#666;background:#f2f4f7;border:none;border-radius:6px;padding:4px 9px;cursor:pointer;">全部展开</button>`;
+                    html += `<button class="tool-btn" data-act="collapse-all" style="font-size:12px;color:#666;background:#f2f4f7;border:none;border-radius:6px;padding:4px 9px;cursor:pointer;">全部收起</button>`;
+                    html += `</div>`;
                 }
-                html += `</ul>`;
+                html += `</div>`;
+
+                html += `<div class="dir-stream"></div>`;
             }
 
             mainContent.innerHTML = html;
             applyPreferencesToContent();
+            bindDirectoryDelegates();
 
-            // 卡片点击
-            document.querySelectorAll('.card-item').forEach(el => {
-                el.addEventListener('click', function() {
-                    const folderName = this.dataset.folder;
-                    if (folderName) navigateToFolder(folderName);
-                });
-            });
+            // 章节块分帧挤进来（每帧 3 块）：大目录首屏立刻可见，剩余悄悄补齐
+            const host = mainContent.querySelector('.dir-stream');
+            if (host) {
+                const nodes2 = indexTree.filter(n => !n.isFolder);
+                const blocks = [];
+                let loose = [];
+                for (const n of nodes2) {
+                    if (n.children && n.children.length) {
+                        if (loose.length) { blocks.push({ t: 'ul', items: loose }); loose = []; }
+                        blocks.push({ t: 'group', node: n });
+                    } else {
+                        loose.push(n);
+                    }
+                }
+                if (loose.length) blocks.push({ t: 'ul', items: loose });
 
-            // 文件点击
-            document.querySelectorAll('.file-item').forEach(el => {
-                el.addEventListener('click', function() {
-                    const filename = this.dataset.filename;
-                    const name = this.dataset.name;
-                    if (filename && name) loadArticle(name, filename);
+                rafChunk(blocks, 3, (batch) => {
+                    let h = '';
+                    for (const b of batch) {
+                        if (b.t === 'group') {
+                            h += dirGroupHTML(b.node);
+                        } else {
+                            h += `<ul class="file-list">`;
+                            for (const f of b.items) h += fileItemHTML(f);
+                            h += `</ul>`;
+                        }
+                    }
+                    const d = document.createElement('div');
+                    d.innerHTML = h;
+                    while (d.firstChild) host.appendChild(d.firstChild);
                 });
-            });
+            }
 
             updateSidebar();
+        }
+
+        // 目录区事件委托：只绑一次，分批渲染也不会丢事件
+        function bindDirectoryDelegates() {
+            if (mainContent.dataset.dlg === '1') return;
+            mainContent.dataset.dlg = '1';
+            mainContent.addEventListener('click', function (e) {
+                const head = e.target.closest('.dir-group-head');
+                if (head) { head.parentElement.classList.toggle('open'); return; }
+                const btn = e.target.closest('.tool-btn');
+                if (btn) {
+                    const act = btn.dataset.act;
+                    mainContent.querySelectorAll('.dir-group').forEach(g => {
+                        if (act === 'expand-all') g.classList.add('open');
+                        else g.classList.remove('open');
+                    });
+                    return;
+                }
+                const card = e.target.closest('.card-item');
+                if (card && card.dataset.folder) { navigateToFolder(card.dataset.folder); return; }
+                const item = e.target.closest('.file-item');
+                if (item && item.dataset.filename) { loadArticle(item.dataset.name, item.dataset.filename); }
+            });
+        }
+
+        // 单个章节行
+        function fileItemHTML(f) {
+            const isActive = currentReading && currentReading.name === f.name &&
+                currentReading.path === joinPath(pathStack);
+            const cached = getCached(pathStack, f.name) !== null;
+            return `
+                <li class="file-item ${isActive ? 'active' : ''}" data-filename="${escapeHtml(f.file || f.filename)}" data-name="${escapeHtml(f.name)}">
+                    <span class="file-icon">📄</span>
+                    <span class="file-name">${escapeHtml(f.name)}</span>
+                    ${cached ? `<span class="file-badge">✓</span>` : ''}
+                </li>
+            `;
+        }
+
+        // 大章折叠块（递归支持多级）
+        function dirGroupHTML(n, depth = 0) {
+            let count = 0;
+            const countLeaf = (x) => x.children.forEach(c => c.children && c.children.length ? countLeaf(c) : count++);
+            countLeaf(n);
+
+            let inner = '';
+            let loose = [];
+            const flush = () => {
+                if (!loose.length) return;
+                inner += `<ul class="file-list">`;
+                for (const f of loose) inner += fileItemHTML(f);
+                inner += `</ul>`;
+                loose = [];
+            };
+            for (const c of n.children) {
+                if (c.children && c.children.length) {
+                    flush();
+                    inner += dirGroupHTML(c, depth + 1);
+                } else {
+                    loose.push(c);
+                }
+            }
+            flush();
+
+            return `
+                <div class="dir-group">
+                    <div class="dir-group-head">
+                        <span class="caret">▶</span>
+                        <span class="dir-group-name">${escapeHtml(n.name)}</span>
+                        <span class="dir-group-count">${count} 章</span>
+                    </div>
+                    <div class="dir-group-body">${inner}</div>
+                </div>
+            `;
         }
 
         // ================================================================
@@ -1893,13 +2262,14 @@
             html += renderBreadcrumbHTML();
 
             // 渲染所有已加载的章节（自然衔接，无分隔线、无编号）
+            const bodyHtmls = [];
             for (let i = 0; i < chaptersToRender.length; i++) {
                 const ch = chaptersToRender[i];
-                const bodyHtml = marked.parse(ch.content);
+                bodyHtmls.push(marked.parse(ch.content));
                 html += `
                     <div class="chapter-block" data-chapter-index="${i}" data-chapter-name="${escapeHtml(ch.name)}">
                         <div class="article-title">${escapeHtml(ch.name)}</div>
-                        <div class="article-body">${bodyHtml}</div>
+                        <div class="article-body" data-sidx="${i}"></div>
                     </div>
                 `;
             }
@@ -1919,8 +2289,7 @@
                 html += `<div class="load-trigger" id="loadTrigger"></div>`;
                 html += `
                     <div class="next-chapter-loading" id="nextChapterLoading" style="display:none;">
-                        <div class="spinner-small"></div>
-                        <span>正在加载下一章…</span>
+                        <span>正在续接下一章…</span>
                     </div>
                 `;
             } else {
@@ -1928,18 +2297,31 @@
                 html += `<div class="load-trigger" id="loadTrigger"></div>`;
                 html += `
                     <div class="next-chapter-loading" id="nextChapterLoading" style="display:none;">
-                        <div class="spinner-small"></div>
-                        <span>正在加载下一章…</span>
+                        <span>正在续接下一章…</span>
                     </div>
                 `;
             }
 
             mainContent.innerHTML = html;
             applyPreferencesToContent();
-            lazyImages(mainContent);
-            mainContent.querySelectorAll('.chapter-block').forEach(block => {
-                dropDuplicateHeading(block, block.dataset.chapterName);
-            });
+
+            // 正文分帧填充：标题、面包屑先出，正文一段段挤出来
+            const bodies = Array.from(mainContent.querySelectorAll('.article-body[data-sidx]'));
+            const fillBody = (k) => {
+                if (k >= bodies.length) {
+                    lazyImages(mainContent);
+                    return;
+                }
+                const el = bodies[k];
+                const block = el.closest('.chapter-block');
+                el.style.fontSize = fontSize + 'px';
+                streamHTML(el, bodyHtmls[+el.dataset.sidx] || '', 6, () => {
+                    if (block) dropDuplicateHeading(block, block.dataset.chapterName);
+                    lazyImages(el);
+                    fillBody(k + 1);
+                });
+            };
+            fillBody(0);
 
             // 设置字号
             document.querySelectorAll('.article-body').forEach(el => {
@@ -2173,8 +2555,8 @@
 
                 isLoadingNext = false;
 
-                // 更新侧边栏的缓存标记
-                updateSidebar();
+                // 只更新侧栏的 ✓ 标记，不重建整个侧栏（省掉每次续章的全量 DOM）
+                updateSidebarBadges();
 
             } catch (err) {
                 console.error('加载下一章失败:', err);
@@ -2205,49 +2587,38 @@
         //  追加章节到页面（DOM 操作，不重新渲染整个页面）
         // ================================================================
         function appendChapterToPage(name, content, index, total) {
-            // 找到触发锚点
-            const trigger = document.getElementById('loadTrigger');
-            if (!trigger) {
-                // 如果没有触发锚点，可能已经全部加载完了，或者页面结构不对
-                // 尝试直接追加到 mainContent 末尾
-                const bodyHtml = marked.parse(content);
+            const bodyHtml = marked.parse(content);
+            const makeBlock = () => {
                 const div = document.createElement('div');
                 div.className = 'chapter-block';
                 div.dataset.chapterIndex = index;
                 div.dataset.chapterName = name;
                 div.innerHTML = `
                     <div class="article-title">${escapeHtml(name)}</div>
-                    <div class="article-body">${bodyHtml}</div>
+                    <div class="article-body"></div>
                 `;
-                // 应用字号
                 const bodyEl = div.querySelector('.article-body');
-                if (bodyEl) bodyEl.style.fontSize = fontSize + 'px';
-                mainContent.appendChild(div);
-                lazyImages(div);
-                dropDuplicateHeading(div, name);
-                // 重新创建触发锚点
+                if (bodyEl) {
+                    bodyEl.style.fontSize = fontSize + 'px';
+                    // 正文分帧填充，不阻塞滚动
+                    streamHTML(bodyEl, bodyHtml, 6, () => {
+                        lazyImages(div);
+                        dropDuplicateHeading(div, name);
+                    });
+                }
+                return div;
+            };
+
+            // 找到触发锚点
+            const trigger = document.getElementById('loadTrigger');
+            if (!trigger) {
+                mainContent.appendChild(makeBlock());
                 recreateTrigger();
                 return;
             }
 
-            // 在触发锚点之前插入新章节
-            const bodyHtml = marked.parse(content);
-            const div = document.createElement('div');
-            div.className = 'chapter-block';
-            div.dataset.chapterIndex = index;
-            div.dataset.chapterName = name;
-            div.innerHTML = `
-                <div class="article-title">${escapeHtml(name)}</div>
-                <div class="article-body">${bodyHtml}</div>
-            `;
-            // 应用字号
-            const bodyEl = div.querySelector('.article-body');
-            if (bodyEl) bodyEl.style.fontSize = fontSize + 'px';
-
             // 插入到 trigger 之前
-            trigger.parentNode.insertBefore(div, trigger);
-            lazyImages(div);
-            dropDuplicateHeading(div, name);
+            trigger.parentNode.insertBefore(makeBlock(), trigger);
 
             // 移除触发锚点，然后重新创建（在底部）
             trigger.remove();
@@ -2293,8 +2664,7 @@
             loading.id = 'nextChapterLoading';
             loading.style.display = 'none';
             loading.innerHTML = `
-                <div class="spinner-small"></div>
-                <span>正在加载下一章…</span>
+                <span>正在续接下一章…</span>
             `;
             mainContent.appendChild(loading);
 
@@ -2336,32 +2706,51 @@
         function updateSidebar() {
             updateSidebarBreadcrumb();
 
-            if (!entries || entries.length === 0) {
+            const folders = entries.filter(e => e.isFolder);
+            const nodes = (indexTree || []).filter(n => !n.isFolder);
+
+            if (!folders.length && !nodes.length) {
                 tocList.innerHTML = `<li class="toc-empty">目录为空</li>`;
                 return;
             }
 
+            const hasGroup = nodes.some(n => n.children && n.children.length);
             let html = '';
-            for (const entry of entries) {
-                const icon = entry.isFolder ? '📕' : '📄';
-                const isActive = !entry.isFolder && currentReading && currentReading.name === entry.name &&
-                    currentReading.path === joinPath(pathStack);
-                const cached = !entry.isFolder && getCached(pathStack, entry.name) !== null;
-                // 检查是否已加载（在自动加载列表中）
-                const isLoaded = !entry.isFolder && loadedChapterIndices.length > 0 &&
-                    entries.filter(e => !e.isFolder).findIndex(f => f.name === entry.name) !== -1 &&
-                    loadedChapterIndices.includes(entries.filter(e => !e.isFolder).findIndex(f => f.name === entry.name));
-                html += `
-                    <li class="toc-item">
-                        <span class="toc-link ${isActive ? 'active' : ''}" data-name="${escapeHtml(entry.name)}" data-folder="${entry.isFolder ? 'true' : 'false'}" data-filename="${escapeHtml(entry.filename)}">
-                            <span class="toc-icon">${icon}</span>
-                            <span class="toc-name">${escapeHtml(entry.name)}</span>
-                            ${cached || isLoaded ? `<span class="toc-badge">✓</span>` : ''}
-                        </span>
-                    </li>
-                `;
+            if (hasGroup) {
+                html += `<li style="list-style:none;"><div class="toc-tools">
+                    <button class="tool-btn" data-act="expand-all">全部展开</button>
+                    <button class="tool-btn" data-act="collapse-all">全部收起</button>
+                </div></li>`;
             }
+            for (const f of folders) {
+                html += `<li class="toc-item">
+                    <span class="toc-link" data-name="${escapeHtml(f.name)}" data-folder="true" data-filename="">
+                        <span class="toc-icon">📕</span>
+                        <span class="toc-name">${escapeHtml(f.name)}</span>
+                    </span>
+                </li>`;
+            }
+            html += tocNodesHTML(nodes, 0);
+
             tocList.innerHTML = html;
+
+            // 大章展开/收起
+            tocList.querySelectorAll('.toc-head').forEach(el => {
+                el.addEventListener('click', function() {
+                    this.parentElement.classList.toggle('open');
+                });
+            });
+
+            // 全部展开 / 收起
+            tocList.querySelectorAll('.tool-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const act = this.dataset.act;
+                    tocList.querySelectorAll('.toc-group').forEach(g => {
+                        if (act === 'expand-all') g.classList.add('open');
+                        else g.classList.remove('open');
+                    });
+                });
+            });
 
             tocList.querySelectorAll('.toc-link').forEach(el => {
                 el.addEventListener('click', function() {
@@ -2377,6 +2766,76 @@
                     if (window.innerWidth < 768) closeSidebar();
                 });
             });
+        }
+
+        // 侧栏：只刷新 ✓ 缓存标记，不动结构
+        function updateSidebarBadges() {
+            if (!tocList) return;
+            tocList.querySelectorAll('.toc-link').forEach(el => {
+                const name = el.dataset.name;
+                if (!name || el.dataset.folder === 'true') return;
+                const cached = getCached(pathStack, name) !== null;
+                const badge = el.querySelector('.toc-badge');
+                if (cached && !badge) {
+                    const s = document.createElement('span');
+                    s.className = 'toc-badge';
+                    s.textContent = '✓';
+                    el.appendChild(s);
+                } else if (!cached && badge) {
+                    badge.remove();
+                }
+            });
+        }
+
+        // 侧边栏：目录树
+        function tocNodesHTML(nodes, depth) {
+            let html = '';
+            let loose = [];
+            const flush = () => {
+                for (const f of loose) html += tocLeafHTML(f);
+                loose = [];
+            };
+            for (const n of nodes) {
+                if (n.children && n.children.length) {
+                    flush();
+                    html += tocGroupHTML(n, depth);
+                } else {
+                    loose.push(n);
+                }
+            }
+            flush();
+            return html;
+        }
+
+        function tocLeafHTML(n) {
+            const isActive = currentReading && currentReading.name === n.name &&
+                currentReading.path === joinPath(pathStack);
+            const cached = getCached(pathStack, n.name) !== null;
+            return `
+                <li class="toc-item">
+                    <span class="toc-link ${isActive ? 'active' : ''}" data-name="${escapeHtml(n.name)}" data-folder="false" data-filename="${escapeHtml(n.file || '')}">
+                        <span class="toc-icon">📄</span>
+                        <span class="toc-name">${escapeHtml(n.name)}</span>
+                        ${cached ? `<span class="toc-badge">✓</span>` : ''}
+                    </span>
+                </li>
+            `;
+        }
+
+        function tocGroupHTML(n, depth) {
+            let count = 0;
+            const countLeaf = (x) => x.children.forEach(c => c.children && c.children.length ? countLeaf(c) : count++);
+            countLeaf(n);
+            return `
+                <li class="toc-group">
+                    <div class="toc-head">
+                        <span class="caret">▶</span>
+                        <span class="toc-name">${escapeHtml(n.name)}</span>
+                        <span class="toc-group-count">${count}</span>
+                    </div>
+                    <ul class="toc-sub">${tocNodesHTML(n.children, depth + 1)}</ul>
+                </li>
+            `;
         }
 
         function updateSidebarBreadcrumb() {
