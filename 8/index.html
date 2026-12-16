@@ -386,8 +386,8 @@
         async function loadBooks() {
             try {
                 // 优先读 index.md（新格式），回退 index.txt（旧格式）
-                let resp = await fetch('index.md', { cache: 'no-cache' });
-                if (!resp.ok) resp = await fetch('index.txt', { cache: 'no-cache' });
+                let resp = await fetch('assets/data/index.md', { cache: 'no-cache' });
+                if (!resp.ok) resp = await fetch('assets/data/index.txt', { cache: 'no-cache' });
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const text = await resp.text();
 
@@ -418,7 +418,7 @@
 
         function bookCardHTML(book) {
             const encoded = encodeURIComponent(book.title);
-            const imgSrc = `picture/${encodeURIComponent(book.title)}.webp`;
+            const imgSrc = `assets/img/picture/${encodeURIComponent(book.title)}.webp`;
             return `
                 <div class="book-card" data-book="${encoded}" data-title="${escapeHtml(book.title)}">
                     <div class="cover-wrap">
@@ -438,7 +438,7 @@
             container.addEventListener('click', function (e) {
                 const card = e.target.closest('.book-card');
                 if (!card) return;
-                window.location.href = `reader.html?book=${card.dataset.book}`;
+                window.location.href = `assets/app/reader.html?book=${card.dataset.book}`;
             });
         }
 

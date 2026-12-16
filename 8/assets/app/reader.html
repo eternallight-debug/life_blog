@@ -1,0 +1,3102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>文档阅读器</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js">
+    </script>
+    <style>
+        /* ===== 基础重置 ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: #f0f2f5;
+            color: #1a1a1a;
+            overflow-x: hidden;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        /* ===== 汉堡菜单按钮 ===== */
+        .hamburger-btn {
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            z-index: 200;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            border: none;
+            background: rgba(255, 255, 255, 0.80);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: 0.2s;
+            touch-action: manipulation;
+        }
+        .hamburger-btn:hover {
+            background: rgba(255, 255, 255, 0.95);
+        }
+        .hamburger-btn span {
+            width: 24px;
+            height: 2.5px;
+            background: #222;
+            border-radius: 2px;
+            transition: 0.25s;
+        }
+        .hamburger-btn.open span:nth-child(1) {
+            transform: translateY(7px) rotate(45deg);
+        }
+        .hamburger-btn.open span:nth-child(2) {
+            opacity: 0;
+        }
+        .hamburger-btn.open span:nth-child(3) {
+            transform: translateY(-7px) rotate(-45deg);
+        }
+
+        /* ===== 控制按钮（齿轮） ===== */
+        .control-btn {
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            z-index: 150;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            border: none;
+            background: rgba(255, 255, 255, 0.80);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+            cursor: pointer;
+            font-size: 20px;
+            transition: 0.2s;
+            touch-action: manipulation;
+            color: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.95);
+        }
+        .control-btn.active {
+            background: #e6f7ff;
+            box-shadow: 0 2px 16px rgba(24, 144, 255, 0.20);
+        }
+
+        /* ===== 控制面板 ===== */
+        .control-panel {
+            position: fixed;
+            top: 70px;
+            right: 14px;
+            z-index: 160;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.10);
+            padding: 16px 18px 14px;
+            min-width: 200px;
+            max-width: 260px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-8px) scale(0.96);
+            transition: 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+            border: 1px solid rgba(0, 0, 0, 0.04);
+        }
+        .control-panel.open {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+        .control-panel .ctrl-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .control-panel .ctrl-group:last-child {
+            border-bottom: none;
+        }
+        .control-panel .ctrl-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #555;
+            min-width: 40px;
+            flex-shrink: 0;
+        }
+        .control-panel .ctrl-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            flex: 1;
+        }
+        .ctrl-btn {
+            background: #f5f6f8;
+            border: none;
+            border-radius: 8px;
+            padding: 3px 12px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.15s;
+            touch-action: manipulation;
+            color: #333;
+            line-height: 1.6;
+            white-space: nowrap;
+        }
+        .ctrl-btn:hover {
+            background: #e8ecf0;
+        }
+        .ctrl-btn:active {
+            transform: scale(0.95);
+        }
+        .ctrl-btn.primary {
+            background: #1890ff;
+            color: #fff;
+        }
+        .ctrl-btn.primary:hover {
+            background: #40a9ff;
+        }
+        .ctrl-btn.small {
+            font-size: 12px;
+            padding: 2px 10px;
+        }
+        .font-size-display {
+            font-size: 14px;
+            font-weight: 500;
+            color: #333;
+            min-width: 32px;
+            text-align: center;
+        }
+        .color-options {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .color-dot {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: 0.15s;
+            flex-shrink: 0;
+            touch-action: manipulation;
+        }
+        .color-dot:hover {
+            transform: scale(1.10);
+        }
+        .color-dot.active {
+            border-color: #1890ff;
+            box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.20);
+        }
+        .color-dot.night-disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+        .night-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .night-toggle input[type="checkbox"] {
+            width: 38px;
+            height: 20px;
+            border-radius: 12px;
+            appearance: none;
+            -webkit-appearance: none;
+            background: #d0d7de;
+            outline: none;
+            cursor: pointer;
+            transition: 0.25s;
+            position: relative;
+            flex-shrink: 0;
+        }
+        .night-toggle input[type="checkbox"]::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #fff;
+            transition: 0.25s;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+        }
+        .night-toggle input[type="checkbox"]:checked {
+            background: #1890ff;
+        }
+        .night-toggle input[type="checkbox"]:checked::after {
+            left: 20px;
+        }
+        .night-toggle .night-label {
+            font-size: 13px;
+            color: #666;
+        }
+
+        /* ===== 遮罩 ===== */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.30);
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transition: 0.28s ease;
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+        }
+        .overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* ===== 侧边栏 ===== */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 70vw;
+            max-width: 340px;
+            height: 100vh;
+            background: #ffffff;
+            border-right: 1px solid #e5e7eb;
+            padding: 20px 14px 30px;
+            overflow-y: auto;
+            z-index: 101;
+            transform: translateX(-100%);
+            transition: transform 0.30s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
+            box-shadow: 4px 0 24px rgba(0, 0, 0, 0.04);
+            -webkit-overflow-scrolling: touch;
+        }
+        .sidebar.open {
+            transform: translateX(0);
+        }
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #eee;
+        }
+        .sidebar-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a1a;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            flex: 1;
+        }
+        .sidebar-close {
+            background: none;
+            border: none;
+            font-size: 22px;
+            cursor: pointer;
+            color: #999;
+            padding: 0 6px;
+            line-height: 1;
+            touch-action: manipulation;
+        }
+        .sidebar-close:hover {
+            color: #333;
+        }
+        .sidebar-breadcrumb {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px;
+            padding: 6px 0 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+            margin-bottom: 12px;
+            font-size: 13px;
+            color: #888;
+        }
+        .sidebar-breadcrumb .crumb {
+            color: #1890ff;
+            cursor: pointer;
+            padding: 2px 4px;
+            border-radius: 4px;
+            transition: background 0.15s;
+            white-space: nowrap;
+            max-width: 80px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .sidebar-breadcrumb .crumb:hover {
+            background: #e6f7ff;
+        }
+        .sidebar-breadcrumb .crumb-sep {
+            color: #ccc;
+            user-select: none;
+        }
+        .sidebar-breadcrumb .crumb-last {
+            color: #333;
+            font-weight: 500;
+            cursor: default;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100px;
+        }
+        .toc-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .toc-item {
+            margin: 2px 0;
+        }
+        .toc-link {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #444;
+            font-size: 14px;
+            font-weight: 400;
+            transition: background 0.12s ease, color 0.12s ease;
+            cursor: pointer;
+            word-break: break-word;
+            line-height: 1.4;
+            touch-action: manipulation;
+            user-select: none;
+        }
+        .toc-link:hover {
+            background: #f0f4f9;
+            color: #1a1a1a;
+        }
+        .toc-link.active {
+            background: #e6f7ff;
+            color: #1890ff;
+            font-weight: 500;
+        }
+        .toc-link .toc-icon {
+            font-size: 16px;
+            flex-shrink: 0;
+            width: 22px;
+            text-align: center;
+        }
+        .toc-link .toc-name {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .toc-link .toc-badge {
+            font-size: 11px;
+            color: #aaa;
+            font-weight: 400;
+            flex-shrink: 0;
+        }
+        .toc-link.active .toc-badge {
+            color: #69c0ff;
+        }
+        .toc-empty {
+            padding: 30px 12px;
+            text-align: center;
+            color: #999;
+            font-size: 14px;
+        }
+
+        /* ===== 主内容区 ===== */
+        .main-content {
+            padding: 80px 20px 50px;
+            min-height: 100vh;
+            max-width: 1100px;
+            margin: 0 auto;
+            position: relative;
+            transition: padding 0.3s;
+        }
+        @media (min-width: 768px) {
+            .main-content {
+                padding: 90px 48px 60px;
+            }
+        }
+
+        /* ===== 面包屑（主内容区） ===== */
+        .main-breadcrumb {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 0 0 16px 0;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #e8ecf0;
+            font-size: 14px;
+            color: #888;
+            transition: border-color 0.3s;
+        }
+        .main-breadcrumb .crumb {
+            color: #1890ff;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 4px;
+            transition: background 0.15s;
+            font-weight: 500;
+        }
+        .main-breadcrumb .crumb:hover {
+            background: #e6f7ff;
+        }
+        .main-breadcrumb .crumb-sep {
+            color: #ccc;
+            user-select: none;
+        }
+        .main-breadcrumb .crumb-last {
+            color: #1a1a1a;
+            font-weight: 600;
+            cursor: default;
+        }
+
+        /* ===== 卡片网格（分册） ===== */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 20px;
+            padding: 4px 0 20px;
+        }
+        .card-item {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 16px 16px 18px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
+            cursor: pointer;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s, background 0.3s;
+            text-align: center;
+            border: 1px solid rgba(0, 0, 0, 0.02);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            touch-action: manipulation;
+        }
+        .card-item:hover {
+            transform: translateY(-6px) scale(1.01);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08), 0 6px 12px rgba(0, 0, 0, 0.04);
+            background: #fafcff;
+        }
+        .card-item:active {
+            transform: scale(0.96);
+        }
+        .card-item .cover-wrap {
+            width: 100%;
+            aspect-ratio: 3/4;
+            border-radius: 0;
+            overflow: hidden;
+            background: #eef2f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin-bottom: 4px;
+        }
+        .card-item .cover-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .card-item .cover-wrap .no-image {
+            font-size: 28px;
+            font-weight: 600;
+            color: #8899aa;
+            padding: 8px;
+            text-align: center;
+            word-break: break-word;
+            line-height: 1.3;
+        }
+        .card-item .card-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a1a;
+            transition: color 0.3s;
+            word-break: break-word;
+            line-height: 1.4;
+        }
+        .card-item .card-sub {
+            font-size: 13px;
+            color: #999;
+            transition: color 0.3s;
+        }
+        .card-item .card-badge {
+            font-size: 12px;
+            color: #1890ff;
+            background: #e6f7ff;
+            padding: 2px 12px;
+            border-radius: 20px;
+            margin-top: 4px;
+        }
+
+        /* ===== 文件列表（章节） ===== */
+        .file-list {
+            padding: 0;
+            margin: 8px 0 20px;
+            list-style: none;
+        }
+        .file-list .file-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.15s;
+            touch-action: manipulation;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .file-list .file-item:hover {
+            background: #f5f8fc;
+        }
+        .file-list .file-item:active {
+            transform: scale(0.98);
+        }
+        .file-list .file-item .file-icon {
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        .file-list .file-item .file-name {
+            font-size: 15px;
+            color: #333;
+            transition: color 0.3s;
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .file-list .file-item .file-badge {
+            font-size: 12px;
+            color: #aaa;
+            flex-shrink: 0;
+        }
+        .file-list .file-item.active .file-name {
+            color: #1890ff;
+            font-weight: 500;
+        }
+
+        /* ===== 文章阅读样式 ===== */
+        .article-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin: 0 0 16px 0;
+            padding-bottom: 14px;
+            border-bottom: 2px solid #e8ecf0;
+            color: #1a1a1a;
+            line-height: 1.3;
+            transition: color 0.3s, border-color 0.3s;
+        }
+        .article-body {
+            font-size: 16px;
+            line-height: 1.9;
+            color: #2c2c2c;
+            transition: font-size 0.2s, color 0.3s;
+        }
+        .article-body p {
+            text-indent: 2em;
+            margin: 0 0 1.2em 0;
+        }
+        .article-body p:last-child {
+            margin-bottom: 0;
+        }
+        .article-body h1,
+        .article-body h2,
+        .article-body h3,
+        .article-body h4,
+        .article-body h5,
+        .article-body h6,
+        .article-body ul,
+        .article-body ol,
+        .article-body blockquote,
+        .article-body pre,
+        .article-body table,
+        .article-body hr,
+        .article-body div,
+        .article-body figure {
+            text-indent: 0;
+        }
+        .article-body h2 {
+            font-size: 22px;
+            margin: 1.6em 0 0.6em 0;
+            font-weight: 600;
+            color: #1a1a1a;
+            border-left: 4px solid #1890ff;
+            padding-left: 14px;
+            transition: color 0.3s, border-color 0.3s;
+        }
+        .article-body h3 {
+            font-size: 18px;
+            margin: 1.2em 0 0.4em 0;
+            font-weight: 600;
+            color: #1a1a1a;
+            transition: color 0.3s;
+        }
+        .article-body ul,
+        .article-body ol {
+            padding-left: 1.8em;
+            margin: 0.6em 0 1.2em 0;
+        }
+        .article-body li {
+            margin: 0.3em 0;
+        }
+        .article-body blockquote {
+            margin: 1em 0;
+            padding: 0.6em 1.2em;
+            border-left: 4px solid #1890ff;
+            background: #f5f8fc;
+            border-radius: 0 6px 6px 0;
+            color: #3a3a3a;
+            transition: background 0.3s, border-color 0.3s, color 0.3s;
+        }
+        .article-body pre {
+            background: #f0f2f5;
+            padding: 14px 18px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: "JetBrains Mono", Consolas, monospace;
+            font-size: 14px;
+            margin: 1em 0;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-word;
+            transition: background 0.3s;
+        }
+        .article-body code {
+            font-family: "JetBrains Mono", Consolas, monospace;
+            font-size: 0.9em;
+            background: #f0f2f5;
+            padding: 0.1em 0.4em;
+            border-radius: 4px;
+            transition: background 0.3s;
+        }
+        .article-body hr {
+            border: none;
+            border-top: 1px solid #e8ecf0;
+            margin: 2em 0;
+            transition: border-color 0.3s;
+        }
+        .article-body img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            margin: 0.6em 0;
+        }
+        .article-body table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 1em 0;
+            font-size: 0.95em;
+        }
+        .article-body th,
+        .article-body td {
+            border: 1px solid #d0d7de;
+            padding: 8px 12px;
+            text-align: left;
+            transition: border-color 0.3s;
+        }
+        .article-body th {
+            background: #f0f4f9;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        /* ===== 加载 / 错误 / 空状态 ===== */
+        .loading-wrap,
+        .error-wrap,
+        .welcome-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            color: #999;
+            text-align: center;
+        }
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #e4e7ed;
+            border-top-color: #1890ff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 16px;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        .loading-text {
+            font-size: 15px;
+            color: #888;
+        }
+        .error-wrap {
+            color: #cf3a3a;
+        }
+        .error-wrap .icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            display: block;
+        }
+        .error-wrap .msg {
+            font-size: 16px;
+        }
+        .welcome-wrap .icon {
+            font-size: 56px;
+            margin-bottom: 18px;
+        }
+        .welcome-wrap .title {
+            font-size: 22px;
+            font-weight: 500;
+            color: #555;
+            margin-bottom: 8px;
+        }
+        .welcome-wrap .sub {
+            font-size: 15px;
+            color: #aaa;
+        }
+
+        /* ===== 滚动条 ===== */
+        .sidebar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .sidebar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .sidebar::-webkit-scrollbar-thumb {
+            background: #d0d7de;
+            border-radius: 10px;
+        }
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: #b0b8c0;
+        }
+
+        /* ===== 顶部渐变条 ===== */
+        .top-glow {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #1890ff, #69c0ff, #1890ff);
+            z-index: 300;
+            background-size: 200% 100%;
+            animation: glowMove 4s linear infinite;
+            transition: opacity 0.3s;
+        }
+        @keyframes glowMove {
+            0% {
+                background-position: 0% 0%;
+            }
+            100% {
+                background-position: 200% 0%;
+            }
+        }
+
+        /* ===== 夜间模式 ===== */
+        body.night-mode {
+            background: #141418;
+            color: #e4e4e7;
+        }
+        body.night-mode .hamburger-btn {
+            background: rgba(30, 30, 40, 0.80);
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+        }
+        body.night-mode .hamburger-btn span {
+            background: #d4d4d8;
+        }
+        body.night-mode .hamburger-btn:hover {
+            background: rgba(40, 40, 50, 0.95);
+        }
+        body.night-mode .control-btn {
+            background: rgba(30, 30, 40, 0.80);
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+            color: #d4d4d8;
+        }
+        body.night-mode .control-btn:hover {
+            background: rgba(40, 40, 50, 0.95);
+        }
+        body.night-mode .control-btn.active {
+            background: #1a3a4a;
+        }
+        body.night-mode .control-panel {
+            background: #1e1e26;
+            border-color: #2a2a32;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+        body.night-mode .control-panel .ctrl-group {
+            border-bottom-color: #2a2a32;
+        }
+        body.night-mode .control-panel .ctrl-label {
+            color: #bbb;
+        }
+        body.night-mode .ctrl-btn {
+            background: #2a2a32;
+            color: #d4d4d8;
+        }
+        body.night-mode .ctrl-btn:hover {
+            background: #3a3a44;
+        }
+        body.night-mode .ctrl-btn.primary {
+            background: #1890ff;
+            color: #fff;
+        }
+        body.night-mode .ctrl-btn.primary:hover {
+            background: #40a9ff;
+        }
+        body.night-mode .font-size-display {
+            color: #d4d4d8;
+        }
+        body.night-mode .night-toggle .night-label {
+            color: #999;
+        }
+        body.night-mode .night-toggle input[type="checkbox"] {
+            background: #3a3a44;
+        }
+        body.night-mode .night-toggle input[type="checkbox"]:checked {
+            background: #1890ff;
+        }
+        body.night-mode .sidebar {
+            background: #1a1a22;
+            border-right-color: #2a2a32;
+        }
+        body.night-mode .sidebar-header {
+            border-bottom-color: #2a2a32;
+        }
+        body.night-mode .sidebar-title {
+            color: #e4e4e7;
+        }
+        body.night-mode .sidebar-close {
+            color: #888;
+        }
+        body.night-mode .sidebar-close:hover {
+            color: #ddd;
+        }
+        body.night-mode .sidebar-breadcrumb {
+            border-bottom-color: #2a2a32;
+        }
+        body.night-mode .sidebar-breadcrumb .crumb {
+            color: #69c0ff;
+        }
+        body.night-mode .sidebar-breadcrumb .crumb:hover {
+            background: #1a3a4a;
+        }
+        body.night-mode .sidebar-breadcrumb .crumb-last {
+            color: #d4d4d8;
+        }
+        body.night-mode .toc-link {
+            color: #bbb;
+        }
+        body.night-mode .toc-link:hover {
+            background: #25252e;
+            color: #fff;
+        }
+        body.night-mode .toc-link.active {
+            background: #1a3a4a;
+            color: #69c0ff;
+        }
+        body.night-mode .toc-link .toc-badge {
+            color: #666;
+        }
+        body.night-mode .toc-link.active .toc-badge {
+            color: #69c0ff;
+        }
+        body.night-mode .overlay {
+            background: rgba(0, 0, 0, 0.6);
+        }
+        body.night-mode .main-breadcrumb {
+            border-bottom-color: #2a2a32;
+        }
+        body.night-mode .main-breadcrumb .crumb {
+            color: #69c0ff;
+        }
+        body.night-mode .main-breadcrumb .crumb:hover {
+            background: #1a3a4a;
+        }
+        body.night-mode .main-breadcrumb .crumb-last {
+            color: #e4e4e7;
+        }
+        body.night-mode .card-item {
+            background: #202028;
+            border-color: #2a2a32;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        }
+        body.night-mode .card-item:hover {
+            background: #282834;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+        body.night-mode .card-item .cover-wrap {
+            background: #2a2a34;
+        }
+        body.night-mode .card-item .cover-wrap .no-image {
+            color: #8899aa;
+        }
+        body.night-mode .card-item .card-name {
+            color: #e4e4e7;
+        }
+        body.night-mode .card-item .card-sub {
+            color: #888;
+        }
+        body.night-mode .card-item .card-badge {
+            background: #1a3a4a;
+            color: #69c0ff;
+        }
+        body.night-mode .file-list .file-item {
+            border-bottom-color: #2a2a32;
+        }
+        body.night-mode .file-list .file-item:hover {
+            background: #1e1e26;
+        }
+        body.night-mode .file-list .file-item .file-name {
+            color: #d4d4d8;
+        }
+        body.night-mode .file-list .file-item.active .file-name {
+            color: #69c0ff;
+        }
+        body.night-mode .article-title {
+            border-bottom-color: #2a2a32;
+            color: #f0f0f0;
+        }
+        body.night-mode .article-body {
+            color: #d4d4d8;
+        }
+        body.night-mode .article-body h2 {
+            color: #f0f0f0;
+            border-left-color: #69c0ff;
+        }
+        body.night-mode .article-body h3 {
+            color: #f0f0f0;
+        }
+        body.night-mode .article-body blockquote {
+            background: #1e1e26;
+            border-left-color: #69c0ff;
+            color: #d4d4d8;
+        }
+        body.night-mode .article-body pre {
+            background: #1e1e26;
+        }
+        body.night-mode .article-body code {
+            background: #1e1e26;
+        }
+        body.night-mode .article-body th,
+        body.night-mode .article-body td {
+            border-color: #2a2a32;
+        }
+        body.night-mode .article-body th {
+            background: #1e1e26;
+        }
+        body.night-mode .article-body hr {
+            border-top-color: #2a2a32;
+        }
+        body.night-mode .loading-spinner {
+            border-color: #2a2a32;
+            border-top-color: #69c0ff;
+        }
+        body.night-mode .loading-text {
+            color: #888;
+        }
+        body.night-mode .error-wrap {
+            color: #f87171;
+        }
+        body.night-mode .welcome-wrap .title {
+            color: #ccc;
+        }
+        body.night-mode .welcome-wrap .sub {
+            color: #777;
+        }
+        body.night-mode .top-glow {
+            opacity: 0.5;
+        }
+
+        /* ===== 全屏模式 ===== */
+        :fullscreen .control-btn,
+        :fullscreen .control-panel,
+        :fullscreen .top-glow {
+            display: none !important;
+        }
+        :fullscreen .hamburger-btn {
+            display: flex !important;
+        }
+        :fullscreen .main-content {
+            padding-top: 70px;
+        }
+        :-webkit-full-screen .control-btn,
+        :-webkit-full-screen .control-panel,
+        :-webkit-full-screen .top-glow {
+            display: none !important;
+        }
+        :-webkit-full-screen .hamburger-btn {
+            display: flex !important;
+        }
+        :-webkit-full-screen .main-content {
+            padding-top: 70px;
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 640px) {
+            .hamburger-btn {
+                top: 10px;
+                left: 10px;
+                width: 40px;
+                height: 40px;
+            }
+            .hamburger-btn span {
+                width: 20px;
+                height: 2px;
+            }
+            .control-btn {
+                top: 10px;
+                right: 10px;
+                width: 40px;
+                height: 40px;
+                font-size: 18px;
+            }
+            .control-panel {
+                top: 60px;
+                right: 10px;
+                min-width: 170px;
+                max-width: 220px;
+                padding: 12px 14px 10px;
+            }
+            .sidebar {
+                width: 78vw;
+                padding: 16px 12px;
+            }
+            .main-content {
+                padding: 70px 14px 30px;
+            }
+            .cards-grid {
+                grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+                gap: 14px;
+            }
+            .card-item {
+                padding: 12px 12px 14px;
+            }
+            .card-item .cover-wrap {
+                aspect-ratio: 2/3;
+            }
+            .card-item .cover-wrap .no-image {
+                font-size: 20px;
+            }
+            .card-item .card-name {
+                font-size: 14px;
+            }
+            .article-title {
+                font-size: 22px;
+            }
+            .article-body {
+                font-size: 15px;
+            }
+            .color-dot {
+                width: 22px;
+                height: 22px;
+            }
+            .ctrl-btn {
+                font-size: 12px;
+                padding: 2px 8px;
+            }
+            .font-size-display {
+                font-size: 13px;
+                min-width: 28px;
+            }
+            .control-panel .ctrl-label {
+                font-size: 13px;
+                min-width: 36px;
+            }
+        }
+        @media (max-width: 400px) {
+            .cards-grid {
+                grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+                gap: 10px;
+            }
+            .card-item .cover-wrap .no-image {
+                font-size: 16px;
+            }
+            .card-item .card-name {
+                font-size: 13px;
+            }
+            .control-panel {
+                min-width: 150px;
+                max-width: 190px;
+            }
+            .control-panel .ctrl-group {
+                padding: 4px 0;
+                gap: 6px;
+            }
+            .control-panel .ctrl-label {
+                font-size: 12px;
+                min-width: 32px;
+            }
+            .color-dot {
+                width: 20px;
+                height: 20px;
+            }
+            .ctrl-btn {
+                font-size: 11px;
+                padding: 2px 6px;
+            }
+        }
+
+        /* ===== 自动加载下一章相关样式 ===== */
+        .chapter-divider {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin: 40px 0 32px;
+            color: #bbb;
+            font-size: 13px;
+            user-select: none;
+        }
+        .chapter-divider::before,
+        .chapter-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: #e0e4ea;
+            transition: background 0.3s;
+        }
+        body.night-mode .chapter-divider::before,
+        body.night-mode .chapter-divider::after {
+            background: #2a2a32;
+        }
+        body.night-mode .chapter-divider {
+            color: #666;
+        }
+
+        .next-chapter-loading {
+            text-align: center;
+            padding: 30px 0 40px;
+            color: #999;
+            font-size: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+        .next-chapter-loading .spinner-small {
+            width: 28px;
+            height: 28px;
+            border: 2.5px solid #e4e7ed;
+            border-top-color: #1890ff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        body.night-mode .next-chapter-loading .spinner-small {
+            border-color: #2a2a32;
+            border-top-color: #69c0ff;
+        }
+        body.night-mode .next-chapter-loading {
+            color: #777;
+        }
+
+        .next-chapter-error {
+            text-align: center;
+            padding: 20px 0 30px;
+            color: #cf3a3a;
+            font-size: 14px;
+        }
+        .next-chapter-error .retry-btn {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 4px 18px;
+            border: 1px solid #cf3a3a;
+            border-radius: 6px;
+            background: transparent;
+            color: #cf3a3a;
+            cursor: pointer;
+            font-size: 13px;
+            transition: 0.15s;
+        }
+        .next-chapter-error .retry-btn:hover {
+            background: #cf3a3a;
+            color: #fff;
+        }
+        body.night-mode .next-chapter-error {
+            color: #f87171;
+        }
+        body.night-mode .next-chapter-error .retry-btn {
+            border-color: #f87171;
+            color: #f87171;
+        }
+        body.night-mode .next-chapter-error .retry-btn:hover {
+            background: #f87171;
+            color: #1a1a22;
+        }
+
+        .next-chapter-end {
+            text-align: center;
+            padding: 40px 0 20px;
+            color: #bbb;
+            font-size: 14px;
+            user-select: none;
+        }
+        body.night-mode .next-chapter-end {
+            color: #555;
+        }
+
+        /* 章节容器中的章节块 */
+        .chapter-block {
+            margin-bottom: 8px;
+        }
+        .chapter-block:last-child {
+            margin-bottom: 0;
+        }
+
+        /* 章节内标题自动编号的辅助样式 */
+        .chapter-block .article-title .chapter-num {
+            font-weight: 400;
+            color: #999;
+            font-size: 0.7em;
+            margin-right: 10px;
+        }
+        body.night-mode .chapter-block .article-title .chapter-num {
+            color: #666;
+        }
+
+        /* 加载触发锚点（不可见） */
+        .load-trigger {
+            height: 1px;
+            margin-top: -1px;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        /* 骨架屏：目录与正文加载时不再整屏转圈 */
+        .sk-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 18px;
+            padding: 6px 0 24px;
+        }
+        .sk-card {
+            height: 200px;
+            border-radius: 10px;
+            background: linear-gradient(100deg, #eee 30%, #f6f6f6 50%, #eee 70%);
+            background-size: 200% 100%;
+            animation: skShine 1.2s infinite linear;
+        }
+        .sk-lines { padding: 8px 0; }
+        .sk-line {
+            height: 15px;
+            margin: 0 0 14px;
+            border-radius: 6px;
+            background: linear-gradient(100deg, #eee 30%, #f6f6f6 50%, #eee 70%);
+            background-size: 200% 100%;
+            animation: skShine 1.2s infinite linear;
+        }
+        .sk-line:nth-child(3n) { width: 82%; }
+        .sk-line:nth-child(4n) { width: 92%; }
+        @keyframes skShine {
+            0% { background-position: 150% 0; }
+            100% { background-position: -50% 0; }
+        }
+        body.night-mode .sk-card,
+        body.night-mode .sk-line {
+            background: linear-gradient(100deg, #262626 30%, #303030 50%, #262626 70%);
+            background-size: 200% 100%;
+        }
+
+        /* 正文插图：不撑破版心，进入视口才下载 */
+        .chapter-img {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            margin: 14px auto;
+            border-radius: 4px;
+        }
+    /* ===== 目录层级折叠（大章 / 小章） ===== */
+        .toc-group {
+            margin: 1px 0;
+        }
+        .toc-head {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.12s ease;
+            user-select: none;
+            line-height: 1.4;
+            touch-action: manipulation;
+        }
+        .toc-head:hover {
+            background: #f0f4f9;
+        }
+        .toc-head .caret {
+            width: 11px;
+            font-size: 10px;
+            color: #999;
+            transition: transform 0.15s ease;
+            flex: none;
+        }
+        .toc-group.open > .toc-head .caret {
+            transform: rotate(90deg);
+        }
+        .toc-head .toc-group-count {
+            margin-left: auto;
+            font-size: 11px;
+            color: #bbb;
+            font-weight: 400;
+        }
+        .toc-sub {
+            list-style: none;
+            padding: 0 0 0 15px;
+            margin: 0;
+            display: none;
+        }
+        .toc-group.open > .toc-sub {
+            display: block;
+        }
+        body.night-mode .toc-head {
+            color: #ddd;
+        }
+        body.night-mode .toc-head:hover {
+            background: #2a2a2a;
+        }
+
+        .dir-group {
+            margin: 5px 0;
+        }
+        .dir-group-head {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            background: #f7f9fc;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.15s ease;
+            font-size: 15px;
+            font-weight: 500;
+            color: #333;
+        }
+        .dir-group-head:hover {
+            background: #eef3fa;
+        }
+        .dir-group-head .caret {
+            width: 12px;
+            font-size: 11px;
+            color: #888;
+            transition: transform 0.15s ease;
+            flex: none;
+        }
+        .dir-group.open > .dir-group-head .caret {
+            transform: rotate(90deg);
+        }
+        .dir-group-head .dir-group-name {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .dir-group-head .dir-group-count {
+            font-size: 12px;
+            color: #aaa;
+            font-weight: 400;
+            flex: none;
+        }
+        .dir-group-body {
+            display: none;
+            margin-top: 6px;
+        }
+        .dir-group.open > .dir-group-body {
+            display: block;
+        }
+        body.night-mode .dir-group-head {
+            background: #242424;
+            color: #ddd;
+        }
+        body.night-mode .dir-group-head:hover {
+            background: #2d2d2d;
+        }
+        .toc-tools {
+            display: flex;
+            gap: 8px;
+            margin: 2px 0 8px;
+        }
+        .toc-tools .tool-btn {
+            font-size: 12px;
+            color: #666;
+            background: #f2f4f7;
+            border: none;
+            border-radius: 6px;
+            padding: 4px 9px;
+            cursor: pointer;
+            transition: background 0.12s ease;
+        }
+        .toc-tools .tool-btn:hover {
+            background: #e6ebf2;
+        }
+        body.night-mode .toc-tools .tool-btn {
+            background: #2a2a2a;
+            color: #bbb;
+        }
+    </style>
+</head>
+<body>
+    <div class="top-glow"></div>
+    <button class="hamburger-btn" id="menuBtn" aria-label="切换目录">
+        <span></span><span></span><span></span>
+    </button>
+    <button class="control-btn" id="controlBtn" aria-label="设置">⚙️</button>
+    <div class="control-panel" id="controlPanel">
+        <div class="ctrl-group">
+            <span class="ctrl-label">全屏</span>
+            <div class="ctrl-actions">
+                <button class="ctrl-btn primary fullscreen-btn" id="fullscreenBtn">⛶ 切换</button>
+            </div>
+        </div>
+        <div class="ctrl-group">
+            <span class="ctrl-label">字号</span>
+            <div class="ctrl-actions">
+                <button class="ctrl-btn small" id="fontDecBtn">A-</button>
+                <span class="font-size-display" id="fontSizeDisplay">16</span>
+                <button class="ctrl-btn small" id="fontIncBtn">A+</button>
+            </div>
+        </div>
+        <div class="ctrl-group">
+            <span class="ctrl-label">背景</span>
+            <div class="ctrl-actions">
+                <div class="color-options" id="colorOptions">
+                    <span class="color-dot active" data-color="#f0f2f5" style="background:#f0f2f5;border:1px solid #ddd;" title="默认"></span>
+                    <span class="color-dot" data-color="#f5f0e8" style="background:#f5f0e8;" title="米白"></span>
+                    <span class="color-dot" data-color="#c7edcc" style="background:#c7edcc;" title="豆沙绿"></span>
+                    <span class="color-dot" data-color="#d4e8f0" style="background:#d4e8f0;" title="浅蓝"></span>
+                    <span class="color-dot" data-color="#ede0f0" style="background:#ede0f0;" title="淡紫"></span>
+                </div>
+            </div>
+        </div>
+        <div class="ctrl-group">
+            <span class="ctrl-label">夜间</span>
+            <div class="ctrl-actions">
+                <label class="night-toggle">
+                    <input type="checkbox" id="nightModeToggle" />
+                    <span class="night-label">关闭</span>
+                </label>
+            </div>
+        </div>
+    </div>
+    <div class="overlay" id="overlay"></div>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-title" id="sidebarTitle">文档目录</div>
+            <button class="sidebar-close" id="closeSidebarBtn" aria-label="关闭目录">✕</button>
+        </div>
+        <div class="sidebar-breadcrumb" id="sidebarBreadcrumb"></div>
+        <ul class="toc-list" id="tocList">
+            <li class="toc-empty">加载目录中…</li>
+        </ul>
+    </aside>
+    <main class="main-content" id="mainContent">
+        <div class="sk-grid"><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div></div>
+    </main>
+    <script>
+        // ================================================================
+        //  配置
+        // ================================================================
+        const CACHE_KEY_PREFIX = 'doc_cache_';
+        const STORAGE_FONT_SIZE = 'reader_font_size';
+        const STORAGE_BG_COLOR = 'reader_bg_color';
+        const STORAGE_NIGHT_MODE = 'reader_night_mode';
+        marked.setOptions({
+            gfm: true,
+            tables: true,
+            breaks: true,
+            pedantic: false,
+            sanitize: false,
+            smartLists: true,
+            smartypants: false,
+        });
+
+        // ================================================================
+        //  获取书籍名称（URL 参数）
+        // ================================================================
+        function getBookName() {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('book') || '';
+        }
+        const BOOK = getBookName();
+const BOOK_ROOT = '../../books/' + BOOK;
+        if (!BOOK) {
+            document.getElementById('mainContent').innerHTML = `
+                <div class="error-wrap">
+                    <span class="icon">📭</span>
+                    <div class="msg">未指定书籍名称<br><small>请从书架点击进入</small></div>
+                </div>
+            `;
+            document.getElementById('tocList').innerHTML = `<li class="toc-empty">无书籍</li>`;
+            document.getElementById('sidebarTitle').textContent = '无效书籍';
+            throw new Error('缺少 book 参数');
+        }
+        document.title = `📖 ${BOOK}`;
+        document.getElementById('sidebarTitle').textContent = BOOK;
+
+        // ================================================================
+        //  状态
+        // ================================================================
+        let pathStack = [];
+        let entries = [];
+        let indexTree = [];
+        let openGroups = new Set();
+        let currentReading = null;
+        let isLoading = false;
+        let sidebarOpen = false;
+        let fontSize = 16;
+        let bgColor = '#f0f2f5';
+        let nightMode = false;
+
+        // ---- 自动加载下一章的状态 ----
+        let isLoadingNext = false;
+        let allChapters = []; // 当前目录下所有章节（文件）列表
+        let loadedChapterIndices = []; // 已加载的章节索引列表（有序）
+        let hasLoadedAllChapters = false;
+        let autoLoadEnabled = true;
+        let scrollHandlerBound = null;
+        let loadTriggerObserver = null;
+        let userScrolled = false;      // 用户是否真的滚动过（没滚动就不自动续章）
+        let lastAutoLoadAt = 0;        // 上一次自动续章的节流时间
+
+        // DOM 引用
+        const menuBtn = document.getElementById('menuBtn');
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('overlay');
+        const closeSidebarBtn = document.getElementById('closeSidebarBtn');
+        const tocList = document.getElementById('tocList');
+        const sidebarBreadcrumb = document.getElementById('sidebarBreadcrumb');
+        const mainContent = document.getElementById('mainContent');
+        const controlBtn = document.getElementById('controlBtn');
+        const controlPanel = document.getElementById('controlPanel');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        const fontDecBtn = document.getElementById('fontDecBtn');
+        const fontIncBtn = document.getElementById('fontIncBtn');
+        const fontSizeDisplay = document.getElementById('fontSizeDisplay');
+        const colorOptions = document.getElementById('colorOptions');
+        const nightModeToggle = document.getElementById('nightModeToggle');
+
+        // ================================================================
+        //  工具函数
+        // ================================================================
+        function getCacheKey(pathSegments, title) {
+            const pathStr = pathSegments.join('/');
+            return CACHE_KEY_PREFIX + pathStr + '_' + title.replace(/[^a-zA-Z0-9\u4e00-\u9fa5]/g, '_');
+        }
+
+        function getCached(pathSegments, title) {
+            try {
+                const raw = sessionStorage.getItem(getCacheKey(pathSegments, title));
+                if (raw) {
+                    const data = JSON.parse(raw);
+                    if (data.content !== undefined) return data.content;
+                    sessionStorage.removeItem(getCacheKey(pathSegments, title));
+                    return null;
+                }
+            } catch (_) { return null; }
+            return null;
+        }
+
+        function setCache(pathSegments, title, content) {
+            try {
+                const data = { content, timestamp: Date.now() };
+                sessionStorage.setItem(getCacheKey(pathSegments, title), JSON.stringify(data));
+            } catch (_) { /* ignore */ }
+        }
+
+        function escapeHtml(str) {
+            const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+            return str.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        function resolveFilename(title) {
+            let clean = title.replace(/[\\/:*?"<>|]/g, '').trim();
+            if (!/\.(md|txt|html?)$/i.test(clean)) clean += '.md';
+            return clean;
+        }
+
+        // 章节文件可能是 .md（新书）或 .txt（旧书），.md 取不到时回退 .txt
+        async function fetchChapter(filePath) {
+            let response = await fetch(filePath, { cache: 'no-cache' });
+            if (!response.ok && /\.md$/i.test(filePath)) {
+                const alt = filePath.replace(/\.md$/i, '.txt');
+                const r2 = await fetch(alt, { cache: 'no-cache' });
+                if (r2.ok) return r2;
+            }
+            return response;
+        }
+
+        function isHtmlFile(filename) {
+            const lower = filename.toLowerCase();
+            return lower.endsWith('.html') || lower.endsWith('.htm');
+        }
+
+        function joinPath(segments) {
+            return segments.join('/');
+        }
+
+        // ================================================================
+        //  偏好存储
+        // ================================================================
+        function loadPreferences() {
+            try {
+                const savedFont = localStorage.getItem(STORAGE_FONT_SIZE);
+                if (savedFont) { const v = parseInt(savedFont, 10); if (v >= 12 && v <= 28) fontSize = v; }
+                const savedBg = localStorage.getItem(STORAGE_BG_COLOR);
+                if (savedBg && /^#[0-9a-f]{6}$/i.test(savedBg)) bgColor = savedBg;
+                const savedNight = localStorage.getItem(STORAGE_NIGHT_MODE);
+                if (savedNight === 'true') nightMode = true;
+                else if (savedNight === 'false') nightMode = false;
+            } catch (_) {}
+        }
+
+        function saveFontSize() { try { localStorage.setItem(STORAGE_FONT_SIZE, String(fontSize)); } catch (_) {} }
+
+        function saveBgColor() { try { localStorage.setItem(STORAGE_BG_COLOR, bgColor); } catch (_) {} }
+
+        function saveNightMode() { try { localStorage.setItem(STORAGE_NIGHT_MODE, String(nightMode)); } catch (_) {} }
+
+        // ================================================================
+        //  应用偏好
+        // ================================================================
+        function applyPreferences() {
+            if (nightMode) {
+                document.body.classList.add('night-mode');
+                nightModeToggle.checked = true;
+                document.querySelectorAll('.color-dot').forEach(d => d.classList.add('night-disabled'));
+                document.querySelector('.night-toggle .night-label').textContent = '开启';
+            } else {
+                document.body.classList.remove('night-mode');
+                nightModeToggle.checked = false;
+                document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('night-disabled'));
+                document.querySelector('.night-toggle .night-label').textContent = '关闭';
+            }
+            if (!nightMode) {
+                document.body.style.background = bgColor;
+                document.querySelectorAll('.color-dot').forEach(dot => {
+                    dot.classList.toggle('active', dot.dataset.color === bgColor);
+                });
+            } else {
+                document.body.style.background = '';
+                document.querySelectorAll('.color-dot').forEach(dot => dot.classList.remove('active'));
+            }
+            const bodyEl = document.querySelector('.article-body');
+            if (bodyEl) bodyEl.style.fontSize = fontSize + 'px';
+            fontSizeDisplay.textContent = fontSize;
+            // 也应用到所有章节的 body
+            document.querySelectorAll('.article-body').forEach(el => {
+                el.style.fontSize = fontSize + 'px';
+            });
+        }
+
+        // ================================================================
+        //  侧边栏
+        // ================================================================
+        function openSidebar() {
+            sidebar.classList.add('open');
+            overlay.classList.add('show');
+            menuBtn.classList.add('open');
+            sidebarOpen = true;
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeSidebar() {
+            sidebar.classList.remove('open');
+            overlay.classList.remove('show');
+            menuBtn.classList.remove('open');
+            sidebarOpen = false;
+            document.body.style.overflow = '';
+        }
+
+        function toggleSidebar() {
+            if (sidebarOpen) closeSidebar();
+            else openSidebar();
+        }
+        menuBtn.addEventListener('click', toggleSidebar);
+        overlay.addEventListener('click', closeSidebar);
+        closeSidebarBtn.addEventListener('click', closeSidebar);
+
+        // ================================================================
+        //  控制面板
+        // ================================================================
+        let panelOpen = false;
+
+        function togglePanel(e) {
+            e.stopPropagation();
+            panelOpen = !panelOpen;
+            controlPanel.classList.toggle('open', panelOpen);
+            controlBtn.classList.toggle('active', panelOpen);
+        }
+
+        function closePanel() {
+            panelOpen = false;
+            controlPanel.classList.remove('open');
+            controlBtn.classList.remove('active');
+        }
+        controlBtn.addEventListener('click', togglePanel);
+        document.addEventListener('click', function(e) {
+            if (panelOpen && !controlPanel.contains(e.target) && e.target !== controlBtn) closePanel();
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') { if (panelOpen) closePanel(); if (sidebarOpen) closeSidebar(); }
+        });
+
+        // ================================================================
+        //  全屏
+        // ================================================================
+        fullscreenBtn.addEventListener('click', function() {
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                const el = document.documentElement;
+                if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+                else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            }
+            closePanel();
+        });
+
+        function updateFullscreenBtn() {
+            const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+            fullscreenBtn.textContent = isFull ? '⛶ 退出' : '⛶ 切换';
+        }
+        document.addEventListener('fullscreenchange', updateFullscreenBtn);
+        document.addEventListener('webkitfullscreenchange', updateFullscreenBtn);
+        updateFullscreenBtn();
+
+        // ================================================================
+        //  字号
+        // ================================================================
+        function changeFontSize(delta) {
+            const newSize = Math.min(45, Math.max(6, fontSize + delta));
+            if (newSize === fontSize) return;
+            fontSize = newSize;
+            saveFontSize();
+            document.querySelectorAll('.article-body').forEach(el => {
+                el.style.fontSize = fontSize + 'px';
+            });
+            fontSizeDisplay.textContent = fontSize;
+        }
+        fontDecBtn.addEventListener('click', e => { e.stopPropagation();
+            changeFontSize(-2); });
+        fontIncBtn.addEventListener('click', e => { e.stopPropagation();
+            changeFontSize(2); });
+
+        // ================================================================
+        //  背景色
+        // ================================================================
+        colorOptions.addEventListener('click', function(e) {
+            const dot = e.target.closest('.color-dot');
+            if (!dot || nightMode) return;
+            const color = dot.dataset.color;
+            if (!color) return;
+            bgColor = color;
+            saveBgColor();
+            document.body.style.background = bgColor;
+            document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+            dot.classList.add('active');
+            closePanel();
+        });
+
+        // ================================================================
+        //  夜间模式
+        // ================================================================
+        nightModeToggle.addEventListener('change', function() {
+            nightMode = this.checked;
+            saveNightMode();
+            applyPreferences();
+            if (nightMode) {
+                document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+                document.body.style.background = '';
+            } else {
+                document.body.style.background = bgColor;
+                document.querySelectorAll('.color-dot').forEach(dot => {
+                    dot.classList.toggle('active', dot.dataset.color === bgColor);
+                });
+            }
+            document.querySelector('.night-toggle .night-label').textContent = nightMode ? '开启' : '关闭';
+            closePanel();
+        });
+
+        // ================================================================
+        //  核心功能：加载目录
+        // ================================================================
+        // ================================================================
+        //  解析 index.md
+        //  支持两种写法：
+        //    - [第一章](<第一章.md>)        普通章节
+        //    - 第一卷                       大章（无链接）
+        //      - [一](<第一卷·一.md>)       小章（缩进 2 空格）
+        //    - 哈利波特/                    分册子目录
+        //  同时兼容旧的 index.txt（每行一个章节名，无缩进）
+        // ================================================================
+        function parseIndexText(text) {
+            const root = { name: '', file: null, isFolder: false, children: [] };
+            const stack = [{ node: root, depth: -1 }];
+
+            for (const raw of text.split(/\r?\n/)) {
+                if (!raw.trim() || /^\s*#/.test(raw)) continue;
+
+                const indent = raw.match(/^[\s\u3000]*/)[0].replace(/\t/g, '  ');
+                const depth = Math.floor(indent.length / 2);
+                let body = raw.trim().replace(/^[-*+]\s+/, '').trim();
+                if (!body) continue;
+
+                let name = body, file = null, isFolder = false;
+                let m = body.match(/^\[([\s\S]*?)\]\(<([^>]*)>\)\s*$/);
+                if (!m) m = body.match(/^\[([\s\S]*?)\]\(([^)]*)\)\s*$/);
+                if (m) {
+                    name = m[1].trim();
+                    try { file = decodeURIComponent(m[2].trim()); } catch (_) { file = m[2].trim(); }
+                } else if (body.endsWith('/')) {
+                    name = body.slice(0, -1);
+                    isFolder = true;
+                }
+                if (!name) continue;
+
+                const node = { name, file, isFolder, children: [] };
+                while (stack.length > 1 && stack[stack.length - 1].depth >= depth) stack.pop();
+                stack[stack.length - 1].node.children.push(node);
+                stack.push({ node, depth });
+            }
+
+            // 没链接、没子项 = 章节名（兼容旧 index.txt）
+            (function finalize(n) {
+                for (const c of n.children) {
+                    finalize(c);
+                    if (!c.file && !c.isFolder && c.children.length === 0) {
+                        c.file = resolveFilename(c.name);
+                    }
+                }
+            })(root);
+
+            // 扁平序列（自动续章按这个顺序）
+            const flat = [];
+            let chapterNo = 0;
+            (function walk(n) {
+                for (const c of n.children) {
+                    if (c.isFolder) {
+                        flat.push({ name: c.name, isFolder: true, filename: '', group: null });
+                        continue;
+                    }
+                    if (c.file) {
+                        flat.push({ name: c.name, isFolder: false, filename: c.file, group: null, idx: chapterNo++ });
+                    }
+                    walk(c);
+                }
+            })(root);
+
+            return { tree: root.children, flat };
+        }
+
+        // ================================================================
+        //  流式渲染工具：分帧往 DOM 里挤，首屏永不等，绝不转圈
+        // ================================================================
+        const INDEX_CACHE = new Map();   // 目录索引内存缓存：同一层再来 0 请求
+        const PREFETCHED = new Set();
+
+        function idleRun(fn, delay) {
+            if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 1500 });
+            else setTimeout(fn, delay || 100);
+        }
+
+        // 预取某目录的 index.md，点进去即秒开
+        function prefetchIndex(base) {
+            if (!base || INDEX_CACHE.has(base) || PREFETCHED.has(base)) return;
+            PREFETCHED.add(base);
+            fetch(`${base}/index.md`).then(r => r.ok ? r.text() : null).then(t => {
+                if (t) INDEX_CACHE.set(base, t);
+            }).catch(() => {});
+        }
+
+        // 预取某章正文（静默），点开即读
+        function prefetchChapter(base, node, pathSnap) {
+            if (!node || !node.file) return;
+            const snap = (pathSnap || pathStack || []).slice();
+            if (getCached(snap, node.name) !== null) return;
+            fetchChapter(`${base}/${encodeURIComponent(node.file)}`)
+                .then(r => r.ok ? r.text() : null)
+                .then(t => { if (t) setCache(snap, node.name, t); })
+                .catch(() => {});
+        }
+
+        // 把一段 HTML 按顶层节点分批塞进容器，每帧一批
+        function streamHTML(el, html, chunk, done) {
+            if (!el) { if (done) done(); return; }
+            const tmp = document.createElement('div');
+            tmp.innerHTML = html;
+            const nodes = Array.from(tmp.childNodes);
+            let i = 0;
+            const step = () => {
+                const frag = document.createDocumentFragment();
+                const end = Math.min(i + (chunk || 6), nodes.length);
+                for (; i < end; i++) frag.appendChild(nodes[i]);
+                frag.querySelectorAll('img').forEach(img => {
+                    img.loading = 'lazy';
+                    img.decoding = 'async';
+                });
+                el.appendChild(frag);
+                if (i < nodes.length) requestAnimationFrame(step);
+                else if (done) done();
+            };
+            step();
+        }
+
+        // 数组分批回调
+        function rafChunk(items, size, onChunk, done) {
+            let i = 0;
+            const step = () => {
+                const end = Math.min(i + size, items.length);
+                onChunk(items.slice(i, end), i);
+                i = end;
+                if (i < items.length) requestAnimationFrame(step);
+                else if (done) done();
+            };
+            step();
+        }
+
+        async function loadDirectory(segments) {
+            if (isLoading) return;
+            isLoading = true;
+            const pathStr = joinPath(segments);
+            const base = pathStr ? `${BOOK_ROOT}/${pathStr}` : `${BOOK}`;
+
+            mainContent.innerHTML = `
+                <div class="sk-grid">${'<div class="sk-card"></div>'.repeat(8)}</div>
+            `;
+            tocList.innerHTML = `<li class="toc-empty">加载中…</li>`;
+
+            try {
+                let text = INDEX_CACHE.get(base) || null;
+                if (text === null) {
+                    let resp = await fetch(`${base}/index.md`, { cache: 'no-cache' });
+                    if (!resp.ok) resp = await fetch(`${base}/index.txt`, { cache: 'no-cache' });
+                    if (!resp.ok) throw new Error(`无法读取目录索引 (HTTP ${resp.status})`);
+                    text = await resp.text();
+                    INDEX_CACHE.set(base, text);
+                }
+
+                const parsed = parseIndexText(text);
+                indexTree = parsed.tree;
+                entries = parsed.flat;
+                openGroups = new Set();
+
+                if (entries.length === 0) {
+                    renderDirectory();
+                    isLoading = false;
+                    return;
+                }
+
+                pathStack = segments;
+                renderDirectory();
+                updateSidebar();
+                // 空闲时预取下一层索引与头两章正文，点进去即秒开
+                idleRun(() => {
+                    const snap = segments.slice();
+                    indexTree.filter(n => n.isFolder).slice(0, 6)
+                        .forEach(n => prefetchIndex(`${base}/${n.name}`));
+                    const leaves = [];
+                    (function walk(ns) {
+                        for (const n of ns) {
+                            if (n.children && n.children.length) walk(n.children);
+                            else if (n.file) leaves.push(n);
+                        }
+                    })(indexTree);
+                    leaves.slice(0, 2).forEach(n => prefetchChapter(base, n, snap));
+                });
+                // 重置自动加载状态（因为目录变了）
+                resetAutoLoadState();
+                if (currentReading && currentReading.path !== joinPath(segments)) {
+                    currentReading = null;
+                }
+                isLoading = false;
+            } catch (err) {
+                console.error('加载目录失败:', err);
+                mainContent.innerHTML = `
+                    <div class="error-wrap">
+                        <span class="icon">⚠️</span>
+                        <div class="msg">加载目录失败<br><small>${escapeHtml(err.message)}</small></div>
+                    </div>
+                `;
+                tocList.innerHTML = `<li class="toc-empty">加载失败</li>`;
+                isLoading = false;
+            }
+        }
+
+        // ================================================================
+        //  重置自动加载状态
+        // ================================================================
+        function resetAutoLoadState() {
+            isLoadingNext = false;
+            allChapters = [];
+            loadedChapterIndices = [];
+            hasLoadedAllChapters = false;
+            autoLoadEnabled = true;
+            if (loadTriggerObserver) {
+                loadTriggerObserver.disconnect();
+                loadTriggerObserver = null;
+            }
+            if (scrollHandlerBound) {
+                window.removeEventListener('scroll', scrollHandlerBound);
+                scrollHandlerBound = null;
+            }
+        }
+
+        // ================================================================
+        //  渲染：目录视图
+        // ================================================================
+        function renderDirectory() {
+            const folders = entries.filter(e => e.isFolder);
+            const fileCount = entries.filter(e => !e.isFolder).length;
+
+            let html = '';
+            html += renderBreadcrumbHTML();
+
+            const currentName = pathStack.length > 0 ? pathStack[pathStack.length - 1] : BOOK;
+            html += `<div style="font-size:22px;font-weight:600;margin-bottom:6px;color:#1a1a1a;transition:color 0.3s;">${escapeHtml(currentName)}</div>`;
+            html += `<div style="font-size:14px;color:#999;margin-bottom:20px;transition:color 0.3s;">共 ${entries.length} 项${fileCount ? ' · ' + fileCount + ' 章' : ''}</div>`;
+
+            if (entries.length === 0) {
+                html += `<div class="welcome-wrap"><span class="icon">📭</span><div class="title">目录为空</div></div>`;
+                mainContent.innerHTML = html;
+                applyPreferencesToContent();
+                return;
+            }
+
+            // 分册卡片
+            if (folders.length > 0) {
+                html += `<div style="font-size:15px;font-weight:500;color:#666;margin:4px 0 12px;">分册</div>`;
+                html += `<div class="cards-grid">`;
+                for (const f of folders) {
+                    const basePath = pathStack.length ? `${BOOK_ROOT}/${pathStack.join('/')}` : `${BOOK}`;
+                    const coverPath = `${basePath}/picture/${encodeURIComponent(f.name)}.webp`;
+                    html += `
+                        <div class="card-item" data-folder="${escapeHtml(f.name)}">
+                            <div class="cover-wrap">
+                                <img src="${coverPath}" alt="${escapeHtml(f.name)}" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+                                <div class="no-image" style="display:none;">${escapeHtml(f.name)}</div>
+                            </div>
+                            <div class="card-name">${escapeHtml(f.name)}</div>
+                            <div class="card-sub">点击进入</div>
+                        </div>
+                    `;
+                }
+                html += `</div>`;
+            }
+
+            // 正文目录：大章可折叠，小章平铺
+            const nodes = indexTree.filter(n => !n.isFolder);
+            if (nodes.length > 0) {
+                const hasGroup = nodes.some(n => n.children && n.children.length);
+                html += `<div style="display:flex;align-items:center;gap:10px;margin:20px 0 8px;">`;
+                html += `<div style="font-size:15px;font-weight:500;color:#666;">${hasGroup ? '目录' : '章节'}</div>`;
+                if (hasGroup) {
+                    html += `<div style="margin-left:auto;display:flex;gap:8px;">`;
+                    html += `<button class="tool-btn" data-act="expand-all" style="font-size:12px;color:#666;background:#f2f4f7;border:none;border-radius:6px;padding:4px 9px;cursor:pointer;">全部展开</button>`;
+                    html += `<button class="tool-btn" data-act="collapse-all" style="font-size:12px;color:#666;background:#f2f4f7;border:none;border-radius:6px;padding:4px 9px;cursor:pointer;">全部收起</button>`;
+                    html += `</div>`;
+                }
+                html += `</div>`;
+
+                html += `<div class="dir-stream"></div>`;
+            }
+
+            mainContent.innerHTML = html;
+            applyPreferencesToContent();
+            bindDirectoryDelegates();
+
+            // 章节块分帧挤进来（每帧 3 块）：大目录首屏立刻可见，剩余悄悄补齐
+            const host = mainContent.querySelector('.dir-stream');
+            if (host) {
+                const nodes2 = indexTree.filter(n => !n.isFolder);
+                const blocks = [];
+                let loose = [];
+                for (const n of nodes2) {
+                    if (n.children && n.children.length) {
+                        if (loose.length) { blocks.push({ t: 'ul', items: loose }); loose = []; }
+                        blocks.push({ t: 'group', node: n });
+                    } else {
+                        loose.push(n);
+                    }
+                }
+                if (loose.length) blocks.push({ t: 'ul', items: loose });
+
+                rafChunk(blocks, 3, (batch) => {
+                    let h = '';
+                    for (const b of batch) {
+                        if (b.t === 'group') {
+                            h += dirGroupHTML(b.node);
+                        } else {
+                            h += `<ul class="file-list">`;
+                            for (const f of b.items) h += fileItemHTML(f);
+                            h += `</ul>`;
+                        }
+                    }
+                    const d = document.createElement('div');
+                    d.innerHTML = h;
+                    while (d.firstChild) host.appendChild(d.firstChild);
+                });
+            }
+
+            updateSidebar();
+        }
+
+        // 目录区事件委托：只绑一次，分批渲染也不会丢事件
+        function bindDirectoryDelegates() {
+            if (mainContent.dataset.dlg === '1') return;
+            mainContent.dataset.dlg = '1';
+            mainContent.addEventListener('click', function (e) {
+                const head = e.target.closest('.dir-group-head');
+                if (head) { head.parentElement.classList.toggle('open'); return; }
+                const btn = e.target.closest('.tool-btn');
+                if (btn) {
+                    const act = btn.dataset.act;
+                    mainContent.querySelectorAll('.dir-group').forEach(g => {
+                        if (act === 'expand-all') g.classList.add('open');
+                        else g.classList.remove('open');
+                    });
+                    return;
+                }
+                const card = e.target.closest('.card-item');
+                if (card && card.dataset.folder) { navigateToFolder(card.dataset.folder); return; }
+                const item = e.target.closest('.file-item');
+                if (item && item.dataset.filename) { loadArticle(item.dataset.name, item.dataset.filename); }
+            });
+        }
+
+        // 单个章节行
+        function fileItemHTML(f) {
+            const isActive = currentReading && currentReading.name === f.name &&
+                currentReading.path === joinPath(pathStack);
+            const cached = getCached(pathStack, f.name) !== null;
+            return `
+                <li class="file-item ${isActive ? 'active' : ''}" data-filename="${escapeHtml(f.file || f.filename)}" data-name="${escapeHtml(f.name)}">
+                    <span class="file-icon">📄</span>
+                    <span class="file-name">${escapeHtml(f.name)}</span>
+                    ${cached ? `<span class="file-badge">✓</span>` : ''}
+                </li>
+            `;
+        }
+
+        // 大章折叠块（递归支持多级）
+        function dirGroupHTML(n, depth = 0) {
+            let count = 0;
+            const countLeaf = (x) => x.children.forEach(c => c.children && c.children.length ? countLeaf(c) : count++);
+            countLeaf(n);
+
+            let inner = '';
+            let loose = [];
+            const flush = () => {
+                if (!loose.length) return;
+                inner += `<ul class="file-list">`;
+                for (const f of loose) inner += fileItemHTML(f);
+                inner += `</ul>`;
+                loose = [];
+            };
+            for (const c of n.children) {
+                if (c.children && c.children.length) {
+                    flush();
+                    inner += dirGroupHTML(c, depth + 1);
+                } else {
+                    loose.push(c);
+                }
+            }
+            flush();
+
+            return `
+                <div class="dir-group">
+                    <div class="dir-group-head">
+                        <span class="caret">▶</span>
+                        <span class="dir-group-name">${escapeHtml(n.name)}</span>
+                        <span class="dir-group-count">${count} 章</span>
+                    </div>
+                    <div class="dir-group-body">${inner}</div>
+                </div>
+            `;
+        }
+
+        // ================================================================
+        //  渲染文章（支持多章节连续阅读）
+        // ================================================================
+        function renderArticle(item) {
+            if (!item) {
+                mainContent.innerHTML = `<div class="error-wrap"><span class="icon">📭</span><div class="msg">内容为空</div></div>`;
+                return;
+            }
+
+            // 如果 item 是单章对象，但可能包含 loadedChapters 数组
+            let chaptersToRender = [];
+            if (item.loadedChapters && item.loadedChapters.length > 0) {
+                chaptersToRender = item.loadedChapters;
+            } else if (item.content) {
+                chaptersToRender = [{ name: item.name, content: item.content, filename: item.filename }];
+            } else {
+                mainContent.innerHTML = `<div class="error-wrap"><span class="icon">📭</span><div class="msg">内容为空</div></div>`;
+                return;
+            }
+
+            let html = '';
+            html += renderBreadcrumbHTML();
+
+            // 渲染所有已加载的章节（自然衔接，无分隔线、无编号）
+            const bodyHtmls = [];
+            for (let i = 0; i < chaptersToRender.length; i++) {
+                const ch = chaptersToRender[i];
+                bodyHtmls.push(marked.parse(ch.content));
+                html += `
+                    <div class="chapter-block" data-chapter-index="${i}" data-chapter-name="${escapeHtml(ch.name)}">
+                        <div class="article-title">${escapeHtml(ch.name)}</div>
+                        <div class="article-body" data-sidx="${i}"></div>
+                    </div>
+                `;
+            }
+
+            // 底部：加载状态 / 下一章触发区
+            const currentPath = joinPath(pathStack);
+            const fileEntries = entries.filter(e => !e.isFolder);
+            const lastLoadedIdx = loadedChapterIndices.length > 0 ? loadedChapterIndices[loadedChapterIndices.length - 1] : -1;
+            const isLastChapter = (lastLoadedIdx >= fileEntries.length - 1);
+
+            if (isLastChapter && loadedChapterIndices.length > 0) {
+                // 已经是最后一章
+                html += `<div class="next-chapter-end">— 全书完 —</div>`;
+                hasLoadedAllChapters = true;
+            } else if (!isLastChapter && loadedChapterIndices.length > 0) {
+                // 还有下一章：添加触发锚点
+                html += `<div class="load-trigger" id="loadTrigger"></div>`;
+                html += `
+                    <div class="next-chapter-loading" id="nextChapterLoading" style="display:none;">
+                        <span>正在续接下一章…</span>
+                    </div>
+                `;
+            } else {
+                // 单章且未加载完：也添加触发锚点
+                html += `<div class="load-trigger" id="loadTrigger"></div>`;
+                html += `
+                    <div class="next-chapter-loading" id="nextChapterLoading" style="display:none;">
+                        <span>正在续接下一章…</span>
+                    </div>
+                `;
+            }
+
+            mainContent.innerHTML = html;
+            applyPreferencesToContent();
+
+            // 正文分帧填充：标题、面包屑先出，正文一段段挤出来
+            const bodies = Array.from(mainContent.querySelectorAll('.article-body[data-sidx]'));
+            const fillBody = (k) => {
+                if (k >= bodies.length) {
+                    lazyImages(mainContent);
+                    return;
+                }
+                const el = bodies[k];
+                const block = el.closest('.chapter-block');
+                el.style.fontSize = fontSize + 'px';
+                streamHTML(el, bodyHtmls[+el.dataset.sidx] || '', 6, () => {
+                    if (block) dropDuplicateHeading(block, block.dataset.chapterName);
+                    lazyImages(el);
+                    fillBody(k + 1);
+                });
+            };
+            fillBody(0);
+
+            // 设置字号
+            document.querySelectorAll('.article-body').forEach(el => {
+                el.style.fontSize = fontSize + 'px';
+            });
+
+            // 滚动到顶部（如果是首次加载）
+            if (!item._keepScroll) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            // 设置自动加载下一章的监听
+            if (autoLoadEnabled && !hasLoadedAllChapters) {
+                setupAutoLoad();
+            } else {
+                // 如果已经全部加载完，确保没有残留的监听
+                if (loadTriggerObserver) {
+                    loadTriggerObserver.disconnect();
+                    loadTriggerObserver = null;
+                }
+                if (scrollHandlerBound) {
+                    window.removeEventListener('scroll', scrollHandlerBound);
+                    scrollHandlerBound = null;
+                }
+            }
+
+            updateSidebar();
+        }
+
+        // ================================================================
+        //  设置自动加载（使用 Intersection Observer）
+        // ================================================================
+        function setupAutoLoad() {
+            // 清除旧的监听
+            if (loadTriggerObserver) {
+                loadTriggerObserver.disconnect();
+                loadTriggerObserver = null;
+            }
+            if (scrollHandlerBound) {
+                window.removeEventListener('scroll', scrollHandlerBound);
+                scrollHandlerBound = null;
+            }
+
+            // 必须用户自己滚动过，才允许续加载；避免页面没填满时无限连环请求
+            const startY = window.scrollY || window.pageYOffset || 0;
+            userScrolled = false;
+            // 兜底：内容短到根本不能滚动时，直接放行，否则永远加载不了下一章
+            const canScroll = document.documentElement.scrollHeight > window.innerHeight + 80;
+            if (!canScroll) userScrolled = true;
+
+            // 等待 DOM 渲染完成
+            requestAnimationFrame(() => {
+                const trigger = document.getElementById('loadTrigger');
+                if (!trigger) {
+                    // 如果没有触发锚点，可能已经全部加载完或没有下一章
+                    return;
+                }
+
+                // 使用 Intersection Observer
+                loadTriggerObserver = new IntersectionObserver((entries) => {
+                    if (!userScrolled) return;
+                    if (Date.now() - lastAutoLoadAt < 600) return;
+                    for (const entry of entries) {
+                        if (entry.isIntersecting) {
+                            // 触发加载下一章
+                            loadNextChapter();
+                            break;
+                        }
+                    }
+                }, {
+                    rootMargin: '0px 0px 300px 0px', // 提前 300px 触发
+                    threshold: 0
+                });
+
+                loadTriggerObserver.observe(trigger);
+
+                // 同时保留 scroll 事件作为 fallback（防抖）
+                let scrollTimeout = null;
+                const handleScroll = () => {
+                    const y = window.scrollY || window.pageYOffset || 0;
+                    if (y > startY + 60) userScrolled = true;
+                    if (scrollTimeout) return;
+                    scrollTimeout = setTimeout(() => {
+                        scrollTimeout = null;
+                        if (!userScrolled) return;
+                        if (Date.now() - lastAutoLoadAt < 600) return;
+                        // 检查是否接近底部
+                        const scrollTop = window.scrollY || window.pageYOffset || 0;
+                        const windowHeight = window.innerHeight;
+                        const documentHeight = document.documentElement.scrollHeight;
+                        const scrollPercentage = (scrollTop + windowHeight) / documentHeight;
+                        if (scrollPercentage >= 0.70) {
+                            // 如果 observer 没触发，用 scroll 事件补刀
+                            const triggerEl = document.getElementById('loadTrigger');
+                            if (triggerEl) {
+                                const rect = triggerEl.getBoundingClientRect();
+                                if (rect.top < window.innerHeight + 300) {
+                                    loadNextChapter();
+                                }
+                            }
+                        }
+                    }, 200);
+                };
+                scrollHandlerBound = handleScroll;
+                window.addEventListener('scroll', handleScroll, { passive: true });
+            });
+        }
+
+        // ================================================================
+        //  加载下一章
+        // ================================================================
+        async function loadNextChapter() {
+            // 防止重复加载
+            if (isLoadingNext) return;
+            if (!autoLoadEnabled) return;
+            if (hasLoadedAllChapters) return;
+            lastAutoLoadAt = Date.now();
+
+            const fileEntries = entries.filter(e => !e.isFolder);
+            if (fileEntries.length === 0) return;
+
+            // 确定下一个要加载的章节索引
+            let nextIdx = -1;
+            if (loadedChapterIndices.length === 0) {
+                // 如果没有加载任何章节，从第一个开始
+                nextIdx = 0;
+            } else {
+                const lastIdx = loadedChapterIndices[loadedChapterIndices.length - 1];
+                if (lastIdx >= fileEntries.length - 1) {
+                    hasLoadedAllChapters = true;
+                    // 移除触发锚点，显示"全书完"
+                    const trigger = document.getElementById('loadTrigger');
+                    if (trigger) trigger.remove();
+                    const loadingEl = document.getElementById('nextChapterLoading');
+                    if (loadingEl) loadingEl.style.display = 'none';
+                    const endEl = document.querySelector('.next-chapter-end');
+                    if (!endEl) {
+                        const endDiv = document.createElement('div');
+                        endDiv.className = 'next-chapter-end';
+                        endDiv.textContent = '— 全书完 —';
+                        mainContent.appendChild(endDiv);
+                    }
+                    return;
+                }
+                nextIdx = lastIdx + 1;
+            }
+
+            // 检查是否已经加载过
+            if (loadedChapterIndices.includes(nextIdx)) {
+                // 跳过已加载的
+                const nextUnloaded = fileEntries.findIndex((_, idx) => !loadedChapterIndices.includes(idx));
+                if (nextUnloaded === -1) {
+                    hasLoadedAllChapters = true;
+                    return;
+                }
+                nextIdx = nextUnloaded;
+            }
+
+            const chapter = fileEntries[nextIdx];
+            if (!chapter) {
+                hasLoadedAllChapters = true;
+                return;
+            }
+
+            // 显示加载中
+            const loadingEl = document.getElementById('nextChapterLoading');
+            if (loadingEl) loadingEl.style.display = 'flex';
+
+            isLoadingNext = true;
+
+            try {
+                // 加载章节内容
+                const currentPath = joinPath(pathStack);
+                let content = getCached(pathStack, chapter.name);
+                if (content === null) {
+                    const filePath = currentPath ? `${BOOK_ROOT}/${currentPath}/${encodeURIComponent(chapter.filename)}` :
+                        `${BOOK_ROOT}/${encodeURIComponent(chapter.filename)}`;
+                    const response = await fetchChapter(filePath);
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    content = await response.text();
+                    setCache(pathStack, chapter.name, content);
+                }
+
+                // 添加到已加载列表
+                if (!loadedChapterIndices.includes(nextIdx)) {
+                    loadedChapterIndices.push(nextIdx);
+                    loadedChapterIndices.sort((a, b) => a - b);
+                }
+
+                // 更新 currentReading 中的 loadedChapters
+                if (currentReading) {
+                    if (!currentReading.loadedChapters) {
+                        currentReading.loadedChapters = [];
+                    }
+                    // 检查是否已经存在
+                    const exists = currentReading.loadedChapters.some(ch => ch.name === chapter.name);
+                    if (!exists) {
+                        currentReading.loadedChapters.push({
+                            name: chapter.name,
+                            content: content,
+                            filename: chapter.filename
+                        });
+                        // 按顺序排序
+                        currentReading.loadedChapters.sort((a, b) => {
+                            const idxA = fileEntries.findIndex(f => f.name === a.name);
+                            const idxB = fileEntries.findIndex(f => f.name === b.name);
+                            return idxA - idxB;
+                        });
+                    }
+                }
+
+                // 隐藏加载提示
+                if (loadingEl) loadingEl.style.display = 'none';
+
+                // 追加新章节到页面
+                appendChapterToPage(chapter.name, content, nextIdx, fileEntries.length);
+
+                // 检查是否全部加载完
+                if (loadedChapterIndices.length >= fileEntries.length) {
+                    hasLoadedAllChapters = true;
+                    const trigger = document.getElementById('loadTrigger');
+                    if (trigger) trigger.remove();
+                    const endDiv = document.createElement('div');
+                    endDiv.className = 'next-chapter-end';
+                    endDiv.textContent = '— 全书完 —';
+                    mainContent.appendChild(endDiv);
+                } else {
+                    // 重新设置触发锚点（在追加内容后，需要重新创建触发锚点）
+                    // 因为 appendChapterToPage 会处理触发锚点的重建
+                }
+
+                isLoadingNext = false;
+
+                // 只更新侧栏的 ✓ 标记，不重建整个侧栏（省掉每次续章的全量 DOM）
+                updateSidebarBadges();
+
+            } catch (err) {
+                console.error('加载下一章失败:', err);
+                isLoadingNext = false;
+                if (loadingEl) loadingEl.style.display = 'none';
+
+                // 显示错误信息
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'next-chapter-error';
+                errorDiv.innerHTML = `
+                    ⚠️ 加载下一章失败：${escapeHtml(err.message)}
+                    <button class="retry-btn" onclick="loadNextChapter()">重试</button>
+                `;
+                // 移除旧的错误信息
+                const oldError = document.querySelector('.next-chapter-error');
+                if (oldError) oldError.remove();
+                // 插入到触发锚点之前
+                const trigger = document.getElementById('loadTrigger');
+                if (trigger) {
+                    trigger.parentNode.insertBefore(errorDiv, trigger);
+                } else {
+                    mainContent.appendChild(errorDiv);
+                }
+            }
+        }
+
+        // ================================================================
+        //  追加章节到页面（DOM 操作，不重新渲染整个页面）
+        // ================================================================
+        function appendChapterToPage(name, content, index, total) {
+            const bodyHtml = marked.parse(content);
+            const makeBlock = () => {
+                const div = document.createElement('div');
+                div.className = 'chapter-block';
+                div.dataset.chapterIndex = index;
+                div.dataset.chapterName = name;
+                div.innerHTML = `
+                    <div class="article-title">${escapeHtml(name)}</div>
+                    <div class="article-body"></div>
+                `;
+                const bodyEl = div.querySelector('.article-body');
+                if (bodyEl) {
+                    bodyEl.style.fontSize = fontSize + 'px';
+                    // 正文分帧填充，不阻塞滚动
+                    streamHTML(bodyEl, bodyHtml, 6, () => {
+                        lazyImages(div);
+                        dropDuplicateHeading(div, name);
+                    });
+                }
+                return div;
+            };
+
+            // 找到触发锚点
+            const trigger = document.getElementById('loadTrigger');
+            if (!trigger) {
+                mainContent.appendChild(makeBlock());
+                recreateTrigger();
+                return;
+            }
+
+            // 插入到 trigger 之前
+            trigger.parentNode.insertBefore(makeBlock(), trigger);
+
+            // 移除触发锚点，然后重新创建（在底部）
+            trigger.remove();
+
+            // 重新创建触发锚点（如果还有下一章）
+            const fileEntries = entries.filter(e => !e.isFolder);
+            if (loadedChapterIndices.length < fileEntries.length) {
+                recreateTrigger();
+            } else {
+                // 全部加载完，显示"全书完"
+                const endDiv = document.createElement('div');
+                endDiv.className = 'next-chapter-end';
+                endDiv.textContent = '— 全书完 —';
+                mainContent.appendChild(endDiv);
+                hasLoadedAllChapters = true;
+                // 移除加载中的提示
+                const loadingEl = document.getElementById('nextChapterLoading');
+                if (loadingEl) loadingEl.remove();
+            }
+        }
+
+        // ================================================================
+        //  重新创建触发锚点
+        // ================================================================
+        function recreateTrigger() {
+            // 移除旧的 trigger
+            const oldTrigger = document.getElementById('loadTrigger');
+            if (oldTrigger) oldTrigger.remove();
+
+            // 移除旧的 loading 元素
+            const oldLoading = document.getElementById('nextChapterLoading');
+            if (oldLoading) oldLoading.remove();
+
+            // 创建新的 trigger
+            const trigger = document.createElement('div');
+            trigger.className = 'load-trigger';
+            trigger.id = 'loadTrigger';
+            mainContent.appendChild(trigger);
+
+            // 创建 loading 元素
+            const loading = document.createElement('div');
+            loading.className = 'next-chapter-loading';
+            loading.id = 'nextChapterLoading';
+            loading.style.display = 'none';
+            loading.innerHTML = `
+                <span>正在续接下一章…</span>
+            `;
+            mainContent.appendChild(loading);
+
+            // 重新设置观察
+            if (loadTriggerObserver) {
+                loadTriggerObserver.disconnect();
+                loadTriggerObserver = null;
+            }
+            setupAutoLoad();
+        }
+
+        // ================================================================
+        //  面包屑 HTML
+        // ================================================================
+        function renderBreadcrumbHTML() {
+            const segments = pathStack;
+            if (!segments || segments.length === 0) {
+                return `<div class="main-breadcrumb"><span class="crumb-last">${escapeHtml(BOOK)}</span></div>`;
+            }
+            let html = `<div class="main-breadcrumb">`;
+            html += `<span class="crumb" data-path="root">${escapeHtml(BOOK)}</span>`;
+            for (let i = 0; i < segments.length; i++) {
+                html += `<span class="crumb-sep"> › </span>`;
+                const isLast = (i === segments.length - 1);
+                const pathUpTo = segments.slice(0, i + 1);
+                if (isLast) {
+                    html += `<span class="crumb-last">${escapeHtml(segments[i])}</span>`;
+                } else {
+                    html += `<span class="crumb" data-path="${escapeHtml(joinPath(pathUpTo))}">${escapeHtml(segments[i])}</span>`;
+                }
+            }
+            html += `</div>`;
+            return html;
+        }
+
+        // ================================================================
+        //  更新侧边栏
+        // ================================================================
+        function updateSidebar() {
+            updateSidebarBreadcrumb();
+
+            const folders = entries.filter(e => e.isFolder);
+            const nodes = (indexTree || []).filter(n => !n.isFolder);
+
+            if (!folders.length && !nodes.length) {
+                tocList.innerHTML = `<li class="toc-empty">目录为空</li>`;
+                return;
+            }
+
+            const hasGroup = nodes.some(n => n.children && n.children.length);
+            let html = '';
+            if (hasGroup) {
+                html += `<li style="list-style:none;"><div class="toc-tools">
+                    <button class="tool-btn" data-act="expand-all">全部展开</button>
+                    <button class="tool-btn" data-act="collapse-all">全部收起</button>
+                </div></li>`;
+            }
+            for (const f of folders) {
+                html += `<li class="toc-item">
+                    <span class="toc-link" data-name="${escapeHtml(f.name)}" data-folder="true" data-filename="">
+                        <span class="toc-icon">📕</span>
+                        <span class="toc-name">${escapeHtml(f.name)}</span>
+                    </span>
+                </li>`;
+            }
+            html += tocNodesHTML(nodes, 0);
+
+            tocList.innerHTML = html;
+
+            // 大章展开/收起
+            tocList.querySelectorAll('.toc-head').forEach(el => {
+                el.addEventListener('click', function() {
+                    this.parentElement.classList.toggle('open');
+                });
+            });
+
+            // 全部展开 / 收起
+            tocList.querySelectorAll('.tool-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const act = this.dataset.act;
+                    tocList.querySelectorAll('.toc-group').forEach(g => {
+                        if (act === 'expand-all') g.classList.add('open');
+                        else g.classList.remove('open');
+                    });
+                });
+            });
+
+            tocList.querySelectorAll('.toc-link').forEach(el => {
+                el.addEventListener('click', function() {
+                    const isFolder = this.dataset.folder === 'true';
+                    const name = this.dataset.name;
+                    if (!name) return;
+                    if (isFolder) {
+                        navigateToFolder(name);
+                    } else {
+                        const filename = this.dataset.filename;
+                        if (filename) loadArticle(name, filename);
+                    }
+                    if (window.innerWidth < 768) closeSidebar();
+                });
+            });
+        }
+
+        // 侧栏：只刷新 ✓ 缓存标记，不动结构
+        function updateSidebarBadges() {
+            if (!tocList) return;
+            tocList.querySelectorAll('.toc-link').forEach(el => {
+                const name = el.dataset.name;
+                if (!name || el.dataset.folder === 'true') return;
+                const cached = getCached(pathStack, name) !== null;
+                const badge = el.querySelector('.toc-badge');
+                if (cached && !badge) {
+                    const s = document.createElement('span');
+                    s.className = 'toc-badge';
+                    s.textContent = '✓';
+                    el.appendChild(s);
+                } else if (!cached && badge) {
+                    badge.remove();
+                }
+            });
+        }
+
+        // 侧边栏：目录树
+        function tocNodesHTML(nodes, depth) {
+            let html = '';
+            let loose = [];
+            const flush = () => {
+                for (const f of loose) html += tocLeafHTML(f);
+                loose = [];
+            };
+            for (const n of nodes) {
+                if (n.children && n.children.length) {
+                    flush();
+                    html += tocGroupHTML(n, depth);
+                } else {
+                    loose.push(n);
+                }
+            }
+            flush();
+            return html;
+        }
+
+        function tocLeafHTML(n) {
+            const isActive = currentReading && currentReading.name === n.name &&
+                currentReading.path === joinPath(pathStack);
+            const cached = getCached(pathStack, n.name) !== null;
+            return `
+                <li class="toc-item">
+                    <span class="toc-link ${isActive ? 'active' : ''}" data-name="${escapeHtml(n.name)}" data-folder="false" data-filename="${escapeHtml(n.file || '')}">
+                        <span class="toc-icon">📄</span>
+                        <span class="toc-name">${escapeHtml(n.name)}</span>
+                        ${cached ? `<span class="toc-badge">✓</span>` : ''}
+                    </span>
+                </li>
+            `;
+        }
+
+        function tocGroupHTML(n, depth) {
+            let count = 0;
+            const countLeaf = (x) => x.children.forEach(c => c.children && c.children.length ? countLeaf(c) : count++);
+            countLeaf(n);
+            return `
+                <li class="toc-group">
+                    <div class="toc-head">
+                        <span class="caret">▶</span>
+                        <span class="toc-name">${escapeHtml(n.name)}</span>
+                        <span class="toc-group-count">${count}</span>
+                    </div>
+                    <ul class="toc-sub">${tocNodesHTML(n.children, depth + 1)}</ul>
+                </li>
+            `;
+        }
+
+        function updateSidebarBreadcrumb() {
+            const segments = pathStack;
+            if (!segments || segments.length === 0) {
+                sidebarBreadcrumb.innerHTML = `<span class="crumb-last">${escapeHtml(BOOK)}</span>`;
+                return;
+            }
+            let html = '';
+            html += `<span class="crumb" data-path="root">${escapeHtml(BOOK)}</span>`;
+            for (let i = 0; i < segments.length; i++) {
+                html += `<span class="crumb-sep"> › </span>`;
+                const isLast = (i === segments.length - 1);
+                const pathUpTo = segments.slice(0, i + 1);
+                if (isLast) {
+                    html += `<span class="crumb-last">${escapeHtml(segments[i])}</span>`;
+                } else {
+                    html += `<span class="crumb" data-path="${escapeHtml(joinPath(pathUpTo))}">${escapeHtml(segments[i])}</span>`;
+                }
+            }
+            sidebarBreadcrumb.innerHTML = html;
+
+            sidebarBreadcrumb.querySelectorAll('.crumb').forEach(el => {
+                el.addEventListener('click', function() {
+                    const path = this.dataset.path;
+                    if (path === 'root') {
+                        navigateToRoot();
+                    } else {
+                        const segs = path.split('/');
+                        navigateToPath(segs);
+                    }
+                    if (window.innerWidth < 768) closeSidebar();
+                });
+            });
+        }
+
+        // ================================================================
+        //  导航
+        // ================================================================
+        function navigateToFolder(folderName) {
+            const newPath = [...pathStack, folderName];
+            currentReading = null;
+            resetAutoLoadState();
+            loadDirectory(newPath);
+        }
+
+        function navigateToPath(segments) {
+            currentReading = null;
+            resetAutoLoadState();
+            loadDirectory(segments);
+        }
+
+        function navigateToRoot() {
+            currentReading = null;
+            resetAutoLoadState();
+            loadDirectory([]);
+        }
+
+        function goBack() {
+            if (pathStack.length === 0) return;
+            const newPath = pathStack.slice(0, -1);
+            currentReading = null;
+            resetAutoLoadState();
+            loadDirectory(newPath);
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Backspace' && !e.target.matches('input, textarea, [contenteditable]')) {
+                if (pathStack.length > 0 && !currentReading) {
+                    goBack();
+                    e.preventDefault();
+                } else if (pathStack.length > 0 && currentReading) {
+                    currentReading = null;
+                    resetAutoLoadState();
+                    loadDirectory(pathStack);
+                    e.preventDefault();
+                }
+            }
+        });
+
+        // ================================================================
+        //  加载文章（支持自动加载下一章）
+        // ================================================================
+        async function loadArticle(name, filename) {
+            if (isLoading) return;
+            if (isHtmlFile(filename)) {
+                const filePath = joinPath(pathStack) + '/' + encodeURIComponent(filename);
+                window.location.href = `${BOOK_ROOT}/${filePath}`;
+                return;
+            }
+
+            const currentPath = joinPath(pathStack);
+            const fileEntries = entries.filter(e => !e.isFolder);
+            const chapterIndex = fileEntries.findIndex(e => e.name === name && e.filename === filename);
+
+            // 如果已经在阅读同一章节（并且是在同一路径），滚动到顶部
+            if (currentReading && currentReading.name === name && currentReading.path === currentPath) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+
+            // 如果当前正在阅读其他文章，重置状态
+            if (currentReading) {
+                resetAutoLoadState();
+            }
+
+            isLoading = true;
+
+            mainContent.innerHTML = `
+                <div class="article-title">${escapeHtml(name)}</div>
+                <div class="sk-lines">${'<div class="sk-line"></div>'.repeat(6)}</div>
+            `;
+
+            try {
+                let content = getCached(pathStack, name);
+                if (content === null) {
+                    const filePath = currentPath ? `${BOOK_ROOT}/${currentPath}/${encodeURIComponent(filename)}` :
+                        `${BOOK_ROOT}/${encodeURIComponent(filename)}`;
+                    const response = await fetchChapter(filePath);
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    content = await response.text();
+                    setCache(pathStack, name, content);
+                }
+
+                // 初始化自动加载状态
+                allChapters = fileEntries;
+                loadedChapterIndices = [];
+                hasLoadedAllChapters = false;
+                autoLoadEnabled = true;
+
+                // 加载当前章节
+                if (chapterIndex >= 0 && !loadedChapterIndices.includes(chapterIndex)) {
+                    loadedChapterIndices.push(chapterIndex);
+                    loadedChapterIndices.sort((a, b) => a - b);
+                } else if (chapterIndex === -1) {
+                    // 如果找不到索引，直接加载
+                    loadedChapterIndices = [0];
+                }
+
+                // 创建 currentReading 对象
+                currentReading = {
+                    name: name,
+                    content: content,
+                    filename: filename,
+                    path: currentPath,
+                    loadedChapters: [{ name: name, content: content, filename: filename }],
+                    _keepScroll: false
+                };
+
+                // 渲染
+                renderArticle(currentReading);
+
+                // 预加载下一章（后台静默）
+                if (fileEntries.length > 1) {
+                    const nextIdx = chapterIndex + 1;
+                    if (nextIdx < fileEntries.length) {
+                        const nextChapter = fileEntries[nextIdx];
+                        if (nextChapter) {
+                            // 后台预加载，但不阻塞
+                            preloadChapter(nextChapter);
+                        }
+                    }
+                }
+
+            } catch (err) {
+                console.error('加载文章失败:', err);
+                mainContent.innerHTML = `
+                    <div class="error-wrap">
+                        <span class="icon">⚠️</span>
+                        <div class="msg">加载《${escapeHtml(name)}》失败<br><small>${escapeHtml(err.message)}</small></div>
+                    </div>
+                `;
+            }
+            isLoading = false;
+        }
+
+        // ================================================================
+        //  预加载下一章（后台静默）
+        // ================================================================
+        async function preloadChapter(chapter) {
+            try {
+                const currentPath = joinPath(pathStack);
+                let content = getCached(pathStack, chapter.name);
+                if (content === null) {
+                    const filePath = currentPath ? `${BOOK_ROOT}/${currentPath}/${encodeURIComponent(chapter.filename)}` :
+                        `${BOOK_ROOT}/${encodeURIComponent(chapter.filename)}`;
+                    const response = await fetchChapter(filePath);
+                    if (!response.ok) return;
+                    content = await response.text();
+                    setCache(pathStack, chapter.name, content);
+                }
+                // 缓存已经保存，不进行其他操作
+            } catch (_) { /* 静默失败 */ }
+        }
+
+        // ================================================================
+        //  正文图片懒加载：只给进入视口的图发请求
+        // ================================================================
+        function lazyImages(root) {
+            if (!root) return;
+            root.querySelectorAll('img').forEach(img => {
+                img.loading = 'lazy';
+                img.decoding = 'async';
+                if (!img.getAttribute('alt')) img.setAttribute('alt', '');
+                img.classList.add('chapter-img');
+            });
+        }
+
+        // 正文开头若已有一个同名标题，去掉它，避免和章节标题重复
+        function dropDuplicateHeading(root, name) {
+            if (!root || !name) return;
+            const body = root.querySelector('.article-body') || root;
+            const first = body.querySelector('h1, h2');
+            if (!first) return;
+            const a = (first.textContent || '').replace(/\s+/g, '');
+            const b = (name || '').replace(/\s+/g, '');
+            if (!a || !b) return;
+            if (a === b || b.includes(a) || a.includes(b)) first.remove();
+        }
+
+        // ================================================================
+        //  应用偏好到内容
+        // ================================================================
+        function applyPreferencesToContent() {
+            if (nightMode) {
+                document.body.classList.add('night-mode');
+            } else {
+                document.body.classList.remove('night-mode');
+                document.body.style.background = bgColor;
+            }
+            document.querySelectorAll('.article-body').forEach(el => {
+                el.style.fontSize = fontSize + 'px';
+            });
+        }
+
+        // ================================================================
+        //  初始化
+        // ================================================================
+        async function init() {
+            loadPreferences();
+            applyPreferences();
+            try {
+                await loadDirectory([]);
+            } catch (err) {
+                console.error('初始化失败:', err);
+                mainContent.innerHTML = `
+                    <div class="error-wrap">
+                        <span class="icon">⚠️</span>
+                        <div class="msg">加载书籍失败<br><small>${escapeHtml(err.message)}</small></div>
+                    </div>
+                `;
+                tocList.innerHTML = `<li class="toc-empty">加载失败</li>`;
+            }
+        }
+
+        // 暴露 loadNextChapter 给全局（用于重试按钮）
+        window.loadNextChapter = loadNextChapter;
+
+        init();
+        console.log(`📖 阅读器已启动，书籍：${BOOK}，自动加载下一章已启用`);
+    </script>
+</body>
+</html>

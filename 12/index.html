@@ -1011,9 +1011,9 @@
     </div>
 
     <!-- ===== 本地 MIDI 引擎（无任何 CDN） ===== -->
-    <script src="libs/midi-parser.js?v=7"></script>
-    <script src="libs/sound-bank.js?v=7"></script>
-    <script src="libs/midi-player.js?v=7"></script>
+    <script src="assets/js/midi-parser.js?v=7"></script>
+    <script src="assets/js/sound-bank.js?v=7"></script>
+    <script src="assets/js/midi-player.js?v=7"></script>
     <script>
         // ================================================================
         //  1. DOM 引用
@@ -1060,7 +1060,7 @@
         let currentParsed = null; // 当前曲目的解析结果
         let preparing = false;    // 是否正在加载音色采样
 
-        const soundBank = new SoundBank('sound_bank/');
+        const soundBank = new SoundBank('assets/sound/');
         const player = new MidiPlayer(soundBank);
 
         player.onStateChange = (state) => {
@@ -1178,7 +1178,7 @@
         // ================================================================
         async function loadPlaylist() {
             try {
-                const resp = await fetch('index.txt', { cache: 'no-cache' });
+                const resp = await fetch('assets/data/index.txt', { cache: 'no-cache' });
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const text = await resp.text();
                 const lines = text.split('\n')
@@ -1319,7 +1319,7 @@
             const item = songData[index];
             if (!item) return;
             const picName = item.picture || item.name;
-            const url = `pictures/${picName}.webp`;
+            const url = `assets/img/${picName}.webp`;
 
             if (url === currentCoverUrl && !initial) return;
 
@@ -1472,7 +1472,7 @@
                 midiBufferCache.set(midiFile, cached);
                 return cached;
             }
-            const url = 'MIDI_files/' + encodeURIComponent(midiFile) + '?v=' + MIDI_CACHE_VERSION;
+            const url = 'assets/midi/' + encodeURIComponent(midiFile) + '?v=' + MIDI_CACHE_VERSION;
             const resp = await fetch(url);
             if (!resp.ok) throw new Error(`乐谱文件加载失败 (HTTP ${resp.status})`);
             const buf = await resp.arrayBuffer();

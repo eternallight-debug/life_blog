@@ -472,7 +472,7 @@
                 if (cached) return cached;
 
                 try {
-                    const res = await fetch(`./information/${name}.txt`);
+                    const res = await fetch(`./assets/data/information/${name}.txt`);
                     if (!res.ok) throw new Error('Not found');
                     const text = await res.text();
                     const info = parseInfoText(text);
@@ -591,7 +591,7 @@
                     gridHtml = `<div class="no-result">暂无电影</div>`;
                 } else {
                     gridHtml = movies.map(name => `
-                        <a href="show.html?movie=${encodeURIComponent(name)}" class="movie-card" data-name="${name}">
+                        <a href="pages/show.html?movie=${encodeURIComponent(name)}" class="movie-card" data-name="${name}">
                             <span class="name">${name}</span>
                         </a>
                     `).join('');
@@ -637,7 +637,7 @@
                     if (filteredMovies.length === 0) return;
                     const randomIndex = Math.floor(Math.random() * filteredMovies.length);
                     const randomMovie = filteredMovies[randomIndex];
-                    window.location.href = `show.html?movie=${encodeURIComponent(randomMovie)}`;
+                    window.location.href = `pages/show.html?movie=${encodeURIComponent(randomMovie)}`;
                 });
 
                 // ============================================================
@@ -776,7 +776,7 @@
 
                     let movies = [];
                     try {
-                        const res = await fetch('./index.txt');
+                        const res = await fetch('./assets/data/index.txt');
                         if (!res.ok) throw new Error('HTTP ' + res.status);
                         const text = await res.text();
                         movies = text.split('\n')

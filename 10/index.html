@@ -440,7 +440,7 @@
             // ====================================================
             async function loadQuestions() {
                 try {
-                    const response = await fetch('questions.txt', { cache: 'no-cache' });
+                    const response = await fetch('assets/data/questions.txt', { cache: 'no-cache' });
                     if (!response.ok) {
                         throw new Error(`HTTP ${response.status} — 无法加载 questions.txt`);
                     }
@@ -526,13 +526,13 @@
                 try {
                     // 使用问题文本作为文件名
                     const fileName = getSafeFileName(question);
-                    const url = `answers/${fileName}.txt`;
+                    const url = `assets/data/answers/${fileName}.txt`;
                     const response = await fetch(url, { cache: 'no-cache' });
 
                     let content = '';
                     if (!response.ok) {
                         if (response.status === 404) {
-                            content = `## 答案未找到\n\n抱歉，未找到问题 **${escapeHtml(question)}** 对应的答案文件。\n\n请确保 \`answers/${fileName}.txt\` 文件存在。`;
+                            content = `## 答案未找到\n\n抱歉，未找到问题 **${escapeHtml(question)}** 对应的答案文件。\n\n请确保 \`assets/data/answers/${fileName}.txt\` 文件存在。`;
                         } else {
                             throw new Error(`HTTP ${response.status}`);
                         }

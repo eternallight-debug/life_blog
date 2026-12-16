@@ -20,13 +20,13 @@
 ```
 index.html            主页面（样式 + 交互）
 index.txt             歌单：每行「文件名/作者/封面编号/时长(秒)/响度增益(可选，缺省1)」
-libs/
+assets/js/
   midi-parser.js      MIDI 乐谱解析（速度映射、音色分配、容错）
   sound-bank.js       本地音色采样库（按需加载 + 缓存 + 移调）
   midi-player.js      Web Audio 播放器（调度、暂停/继续/跳转/音量）
-MIDI_files/           200 首 .mid 乐谱
-pictures/             27 张封面图（1.webp ~ 27.webp）
-sound_bank/           本地音色采样（约 2.7 MB）：
+assets/midi/           200 首 .mid 乐谱
+assets/img/             27 张封面图（1.webp ~ 27.webp）
+assets/sound/           本地音色采样（约 2.7 MB）：
                       piano 完整 88 键（零移调）；flute、violin 每 3 个半音 1 个样本（30 个，播放时最多 ±1.5 半音移调）
                       统一为 单声道 44.1kHz 48kbps mp3；曲库中没有用到鼓（tom），故未打包
 .nojekyll             告诉 GitHub Pages 不要用 Jekyll 处理（避免中文/特殊文件名出问题）
@@ -57,8 +57,8 @@ sound_bank/           本地音色采样（约 2.7 MB）：
 
 ## 如何新增歌曲
 
-1. 把 `.mid` 文件放进 `MIDI_files/`。
-2. 封面图放进 `pictures/`，命名为数字编号（如 `28.webp`），或在 `index.txt` 里复用已有编号。
+1. 把 `.mid` 文件放进 `assets/midi/`。
+2. 封面图放进 `assets/img/`，命名为数字编号（如 `28.webp`），或在 `index.txt` 里复用已有编号。
 3. 在 `index.txt` 末尾加一行：`文件名.mid/作者/封面编号/时长秒/响度增益`。
    时长可以写个大概值，真正加载后播放器会按乐谱实际时长刷新进度条；响度增益可省略（默认 1），数值越大越响，用来做整曲音量平衡。
 
