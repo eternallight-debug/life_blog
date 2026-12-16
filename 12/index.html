@@ -1074,14 +1074,11 @@
             let next;
             if (playMode === 'loop') {
                 next = currentSongIndex;
-            } else if (playMode === 'random') {
-                if (songData.length <= 1) {
-                    next = 0;
-                } else {
-                    do { next = Math.floor(Math.random() * songData.length); } while (next === currentSongIndex);
-                }
+            } else if (prefetchedForIndex === currentSongIndex && prefetchedForMode === playMode && prefetchedNextIndex >= 0) {
+                // 使用上一首播放期间已提前准备好的下一首
+                next = prefetchedNextIndex;
             } else {
-                next = (currentSongIndex + 1) % songData.length;
+                next = computeNextIndex(currentSongIndex, playMode);
             }
             selectSong(next, { autoplay: true });
         };
@@ -1408,16 +1405,88 @@
         // ================================================================
         // 曲库版本号：替换过部分 MIDI 文件，带参数避免浏览器继续用旧缓存
         const MIDI_CACHE_VERSION = '7';
+        const midiBufferCache = new Map(); // 文件名 -> ArrayBuffer（最多缓存少量曲目）
+        let prefetchToken = 0;
+        let prefetchTimer = null;
+        let prefetchedNextIndex = -1;
+        let prefetchedForIndex = -1;
+        let prefetchedForMode = '';
+
+        function computeNextIndex(from, mode) {
+            if (songData.length === 0) return -1;
+            if (mode === 'loop') return from;
+            if (mode === 'random') {
+                if (songData.length <= 1) return 0;
+                let n;
+                do { n = Math.floor(Math.random() * songData.length); } while (n === from);
+                return n;
+            }
+            return (from + 1) % songData.length;
+        }
+
+        function resetPrefetch() {
+            if (prefetchTimer) { clearTimeout(prefetchTimer); prefetchTimer = null; }
+            prefetchToken++;
+            prefetchedNextIndex = -1;
+            prefetchedForIndex = -1;
+            prefetchedForMode = '';
+        }
+
+        // 当前曲目播放时，提前解析下一首 MIDI 并预取它用到的全部采样
+        function schedulePrefetchNext(forIndex) {
+            resetPrefetch();
+            if (songData.length <= 1 || playMode === 'loop') return;
+            const next = computeNextIndex(forIndex, playMode);
+            if (next < 0) return;
+            const token = prefetchToken;
+            const mode = playMode;
+            prefetchTimer = setTimeout(async () => {
+                prefetchTimer = null;
+                if (token !== prefetchToken) return;
+                try {
+                    const item = songData[next];
+                    if (!item) return;
+                    const buf = await fetchMidiArrayBuffer(item.midiFile);
+                    if (token !== prefetchToken) return;
+                    let parsed;
+                    try { parsed = MidiParser.parse(buf); } catch (e) { return; }
+                    if (token !== prefetchToken) return;
+                    prefetchedNextIndex = next;
+                    prefetchedForIndex = forIndex;
+                    prefetchedForMode = mode;
+                    const requests = [];
+                    for (const ev of parsed.events) {
+                        if (ev.type === 'noteOn') requests.push([ev.timbre, ev.note]);
+                    }
+                    await soundBank.preload(requests, null);
+                } catch (e) {
+                    // 预取失败不影响当前播放，真正切歌时还会正常加载
+                }
+            }, 600);
+        }
+
         async function fetchMidiArrayBuffer(midiFile) {
+            if (midiBufferCache.has(midiFile)) {
+                const cached = midiBufferCache.get(midiFile);
+                midiBufferCache.delete(midiFile);
+                midiBufferCache.set(midiFile, cached);
+                return cached;
+            }
             const url = 'MIDI_files/' + encodeURIComponent(midiFile) + '?v=' + MIDI_CACHE_VERSION;
             const resp = await fetch(url);
             if (!resp.ok) throw new Error(`乐谱文件加载失败 (HTTP ${resp.status})`);
-            return await resp.arrayBuffer();
+            const buf = await resp.arrayBuffer();
+            midiBufferCache.set(midiFile, buf);
+            if (midiBufferCache.size > 4) {
+                midiBufferCache.delete(midiBufferCache.keys().next().value);
+            }
+            return buf;
         }
 
         async function selectSong(index, { autoplay = true } = {}) {
             if (index < 0 || index >= songData.length) return;
             const token = ++loadToken;
+            resetPrefetch();
 
             // 在用户手势内同步创建/恢复音频上下文
             try {
@@ -1473,6 +1542,7 @@
                 setHint('');
                 if (autoplay) {
                     player.play();
+                    schedulePrefetchNext(index);
                 }
             } catch (err) {
                 if (token !== loadToken) return;
@@ -1621,6 +1691,7 @@
                 document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
                 playMode = btn.dataset.mode;
+                if (currentParsed) schedulePrefetchNext(currentSongIndex);
             });
         });
 
