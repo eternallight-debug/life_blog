@@ -213,7 +213,13 @@
     </footer>
 <script>
 // ========== 全局配置 ==========
-const BASE_PATH = "/life_blog";
+// 自动适配访问路径：GitHub Pages 下是 "/life_blog"，本地以仓库根目录起服务时是 ""
+const BASE_PATH = (() => {
+    const p = window.location.pathname;
+    if (p.endsWith("/")) return p.slice(0, -1);
+    if (/\.html?$/i.test(p)) return p.slice(0, p.lastIndexOf("/"));
+    return p;
+})();
 const MAX_FOLDER_NUM = 99;
 const BATCH_SIZE = 5;
 // 全局数据
@@ -339,19 +345,25 @@ function getChildCateNames(pathArr) {
     return node ? node.children.map(child => child.name) : [];
 }
 
-// 读取单篇文章
+// 读取单篇文章（优先两位编号 04，兼容旧的一位编号 4）
 async function loadArticle(folderName) {
-    try {
-        const url = `${BASE_PATH}/${folderName}/config.txt`;
-        const res = await fetch(url);
-        if (!res.ok) return null;
-        const text = await res.text();
-        const cfg = parseConfig(text);
-        cfg.folder = folderName;
-        return cfg;
-    } catch (err) {
-        return null;
+    const candidates = [folderName];
+    const plain = String(parseInt(folderName, 10));
+    if (plain !== folderName) candidates.push(plain);
+    for (const name of candidates) {
+        try {
+            const url = `${BASE_PATH}/${name}/config.txt`;
+            const res = await fetch(url);
+            if (!res.ok) continue;
+            const text = await res.text();
+            const cfg = parseConfig(text);
+            cfg.folder = name;
+            return cfg;
+        } catch (err) {
+            // 尝试下一个候选目录
+        }
     }
+    return null;
 }
 
 // 流式分批加载
@@ -362,7 +374,7 @@ async function streamLoadArticles() {
         const loadingTip = container.querySelector(".loading");
         if (loadingTip) loadingTip.textContent = `正在加载第 ${startIdx}~${endIdx} 号文章...`;
         const batchPromises = [];
-        for (let i = startIdx; i <= endIdx; i++) batchPromises.push(loadArticle(i));
+        for (let i = startIdx; i <= endIdx; i++) batchPromises.push(loadArticle(String(i).padStart(2, "0")));
         const batchResult = await Promise.all(batchPromises);
         const validArts = batchResult.filter(item => item !== null);
         if (validArts.length > 0) {
