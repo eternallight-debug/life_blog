@@ -220,7 +220,8 @@ const BASE_PATH = (() => {
     if (/\.html?$/i.test(p)) return p.slice(0, p.lastIndexOf("/"));
     return p;
 })();
-const MAX_FOLDER_NUM = 99;
+const MAX_CATEGORY_FOLDER = 8; // 大文件夹 1~8，对应一级分类（顺序同 categories.txt）
+const MAX_ARTICLE_NUM = 15;    // 每个分类下的文章编号 00~15
 const BATCH_SIZE = 5;
 // 全局数据
 let allArticles = [];
@@ -345,43 +346,45 @@ function getChildCateNames(pathArr) {
     return node ? node.children.map(child => child.name) : [];
 }
 
-// 读取单篇文章（优先两位编号 04，兼容旧的一位编号 4）
-async function loadArticle(folderName) {
-    const candidates = [folderName];
-    const plain = String(parseInt(folderName, 10));
-    if (plain !== folderName) candidates.push(plain);
-    for (const name of candidates) {
-        try {
-            const url = `${BASE_PATH}/${name}/config.txt`;
-            const res = await fetch(url);
-            if (!res.ok) continue;
-            const text = await res.text();
-            const cfg = parseConfig(text);
-            cfg.folder = name;
-            return cfg;
-        } catch (err) {
-            // 尝试下一个候选目录
-        }
+// 读取单篇文章：relPath 形如 "1/00"
+async function loadArticle(relPath) {
+    try {
+        const url = `${BASE_PATH}/${relPath}/config.txt`;
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const text = await res.text();
+        const cfg = parseConfig(text);
+        cfg.folder = relPath;
+        return cfg;
+    } catch (err) {
+        return null;
     }
-    return null;
 }
 
-// 流式分批加载
+// 读取某分类下某编号的文章（优先两位 00~15，兼容旧的一位 0~9）
+async function loadArticleSlot(catFolder, num) {
+    const padded = `${catFolder}/${String(num).padStart(2, "0")}`;
+    let art = await loadArticle(padded);
+    if (!art && num < 10) art = await loadArticle(`${catFolder}/${num}`);
+    return art;
+}
+
+// 流式分批加载：大文件夹 1~8（一级分类），每个下面编号 00~15
 async function streamLoadArticles() {
-    let startIdx = 1;
-    while (startIdx <= MAX_FOLDER_NUM) {
-        const endIdx = Math.min(startIdx + BATCH_SIZE - 1, MAX_FOLDER_NUM);
+    const slots = [];
+    for (let c = 1; c <= MAX_CATEGORY_FOLDER; c++) {
+        for (let n = 0; n <= MAX_ARTICLE_NUM; n++) slots.push([c, n]);
+    }
+    for (let start = 0; start < slots.length; start += BATCH_SIZE) {
+        const batch = slots.slice(start, start + BATCH_SIZE);
         const loadingTip = container.querySelector(".loading");
-        if (loadingTip) loadingTip.textContent = `正在加载第 ${startIdx}~${endIdx} 号文章...`;
-        const batchPromises = [];
-        for (let i = startIdx; i <= endIdx; i++) batchPromises.push(loadArticle(String(i).padStart(2, "0")));
-        const batchResult = await Promise.all(batchPromises);
+        if (loadingTip) loadingTip.textContent = `正在加载文章...（${Math.min(start + BATCH_SIZE, slots.length)}/${slots.length}）`;
+        const batchResult = await Promise.all(batch.map(([c, n]) => loadArticleSlot(c, n)));
         const validArts = batchResult.filter(item => item !== null);
         if (validArts.length > 0) {
             allArticles = allArticles.concat(validArts);
             refreshAllUI();
         }
-        startIdx = endIdx + 1;
     }
     const loadingTip = container.querySelector(".loading");
     if (loadingTip) loadingTip.remove();
