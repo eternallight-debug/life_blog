@@ -1,5 +1,0 @@
-title:电影简介
-description:什么，你找不到好看的电影了？
-time:2026-09-05
-label:电影,艺术,推荐,解说
-category:电影

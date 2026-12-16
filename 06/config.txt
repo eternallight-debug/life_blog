@@ -1,5 +1,5 @@
-title:图书馆热议
-description:我无权拒绝他们入内读书，但您有权利选择离开。
-time:2026-07-30
-label:图书馆,书,拾荒,资源分配,读书,推荐
-category:杂谈/社会
+title:奇思妙想
+description:呃呃呃，，，突然有个疑问
+time:2026-08-04
+label:百科,奇思妙想,有趣,无聊,推荐
+category:知识/百科
