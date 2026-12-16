@@ -227,26 +227,116 @@ const level1TabBox = document.getElementById("level1TabBox");
 const layerNavBox = document.getElementById("layerNavBox");
 const pathBar = document.getElementById("pathBar");
 
-// 【改动2】解析config：支持多行category
+// 解析config：支持多行category
+// 兼容全角冒号/逗号；值中再出现冒号不会被截断
 function parseConfig(text) {
-    const lines = text.trim().split(/\r?\n/);
+    const lines = text.replace(/^\uFEFF/, "").trim().split(/\r?\n/);
     const data = { title: "", description: "", time: "", label: [], catePaths: [] };
     lines.forEach(line => {
-        if (!line.includes(":")) return;
-        const [key, val] = line.split(":", 2);
-        const k = key.trim();
-        const v = val.trim();
+        const trimmedLine = line.trim();
+        if (!trimmedLine || trimmedLine.startsWith("#")) return;
+        const sepIdx = trimmedLine.search(/[:：]/);
+        if (sepIdx === -1) return;
+        const k = trimmedLine.slice(0, sepIdx).trim();
+        const v = trimmedLine.slice(sepIdx + 1).trim();
         if (k === "title") data.title = v;
         if (k === "description") data.description = v;
         if (k === "time") data.time = v;
-        if (k === "label") data.label = v.split(",").map(s => s.trim()).filter(Boolean);
+        if (k === "label") data.label = v.split(/[,，]/).map(s => s.trim()).filter(Boolean);
         if (k === "category" && v) {
             const singlePath = v.split("/").map(p => p.trim()).filter(Boolean);
-            data.catePaths.push(singlePath);
+            if (singlePath.length) data.catePaths.push(singlePath);
         }
     });
     if (data.catePaths.length === 0) data.catePaths = [[]];
     return data;
+}
+
+// ========== 分类树 ==========
+// 优先读取根目录 categories.txt（缩进定义层级和顺序）；
+// 文件不存在时，回退为从所有文章的 category 自动推导
+const CATEGORY_FILE = "categories.txt";
+let catTree = null;
+
+function createCatNode(name) {
+    return { name, children: [], childMap: Object.create(null) };
+}
+
+// 确保某条分类路径存在于树中（不存在则按顺序追加到末尾）
+function ensureCatePath(root, segs) {
+    let node = root;
+    for (const seg of segs) {
+        if (!node.childMap[seg]) {
+            const child = createCatNode(seg);
+            node.childMap[seg] = child;
+            node.children.push(child);
+        }
+        node = node.childMap[seg];
+    }
+    return node;
+}
+
+function parseCategoriesTxt(text) {
+    const root = createCatNode("");
+    const stack = [{ indent: -1, node: root }];
+    text.replace(/^\uFEFF/, "").split(/\r?\n/).forEach(raw => {
+        const line = raw.replace(/\t/g, "  ");
+        const name = line.trim();
+        if (!name || name.startsWith("#")) return;
+        const indent = line.length - line.trimStart().length;
+        while (stack.length > 1 && stack[stack.length - 1].indent >= indent) stack.pop();
+        const parent = stack[stack.length - 1].node;
+        let node = parent.childMap[name];
+        if (!node) {
+            node = createCatNode(name);
+            parent.childMap[name] = node;
+            parent.children.push(node);
+        }
+        stack.push({ indent, node });
+    });
+    return root;
+}
+
+function buildCategoryTreeFromArticles() {
+    const root = createCatNode("");
+    allArticles.forEach(art => art.catePaths.forEach(path => {
+        if (path.length) ensureCatePath(root, path);
+    }));
+    return root;
+}
+
+async function initCategoryTree() {
+    let root = null;
+    try {
+        const res = await fetch(`${BASE_PATH}/${CATEGORY_FILE}`);
+        if (res.ok) root = parseCategoriesTxt(await res.text());
+    } catch (err) {
+        root = null;
+    }
+    if (!root) {
+        catTree = buildCategoryTreeFromArticles();
+        return;
+    }
+    // categories.txt 中未声明的文章分类补到末尾，避免文章“消失”
+    allArticles.forEach(art => art.catePaths.forEach(path => {
+        if (path.length) ensureCatePath(root, path);
+    }));
+    catTree = root;
+}
+
+function getCateNode(pathArr) {
+    if (!catTree) catTree = buildCategoryTreeFromArticles();
+    let node = catTree;
+    for (const seg of pathArr) {
+        if (!node.childMap[seg]) return null;
+        node = node.childMap[seg];
+    }
+    return node;
+}
+
+function getChildCateNames(pathArr) {
+    const node = getCateNode(pathArr);
+    return node ? node.children.map(child => child.name) : [];
 }
 
 // 读取单篇文章
@@ -326,31 +416,6 @@ function filterArticleByPath(artList, pathArr, search = "") {
     });
 }
 
-// 获取全部一级分类（去重）
-function getAllLevel1Cate() {
-    const set = new Set();
-    allArticles.forEach(art => {
-        art.catePaths.forEach(path => {
-            if (path[0]) set.add(path[0]);
-        });
-    });
-    return Array.from(set);
-}
-
-// 获取当前层级下一层所有子分类
-function getSubCateUnderPath(pathArr) {
-    const set = new Set();
-    const targetDepth = pathArr.length;
-    allArticles.forEach(art => {
-        art.catePaths.forEach(catePath => {
-            if (catePath.length > targetDepth && isPathMatchTarget(catePath, pathArr)) {
-                set.add(catePath[targetDepth]);
-            }
-        });
-    });
-    return Array.from(set);
-}
-
 // 面包屑路径渲染
 function renderPathBar() {
     if (currentPath.length === 0) {
@@ -374,7 +439,7 @@ function renderNav() {
     level1TabBox.innerHTML = "";
     layerNavBox.innerHTML = "";
     if (currentPath.length === 0) {
-        const level1List = getAllLevel1Cate();
+        const level1List = getChildCateNames([]);
         let html = `<div class="tab-item active" data-path="[]">推荐</div>`;
         level1List.forEach(name => {
             const targetPath = [name];
@@ -388,7 +453,7 @@ function renderNav() {
     }
     const prevPath = currentPath.slice(0, -1);
     let navHtml = `<div class="back-btn" data-path='${JSON.stringify(prevPath)}'>← </div>`;
-    const subList = getSubCateUnderPath(currentPath);
+    const subList = getChildCateNames(currentPath);
     subList.forEach(name => {
         const newPath = [...currentPath, name];
         navHtml += `<div class="sub-tab-item" data-path='${JSON.stringify(newPath)}'>${name}</div>`;
@@ -444,6 +509,7 @@ searchInput.addEventListener("input", e => {
 // 初始化
 window.onload = async () => {
     await streamLoadArticles();
+    await initCategoryTree();
     refreshAllUI();
 };
 </script>

@@ -2,4 +2,4 @@ title:导线计算器
 description:一个非常方便的导线计算器
 time:2026-07-21
 label:导线,计算
-category:工具/测绘/导线
+category:工具/测绘/计算
