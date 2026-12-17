@@ -1,3 +1,2 @@
-# 大文件夹配置：标题 + 点击跳转路径（同目录 index.html）
+# 大文件夹配置：不写 link 时，点击标题读取同目录 card.txt 显示卡片
 title: 杂谈
-link: index

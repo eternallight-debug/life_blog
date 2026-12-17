@@ -10,16 +10,16 @@ life_blog 目录登记表
 - 已去掉分类字段 category，分类由大文件夹自然形成
 
 1（工具）
-  config.txt → link: 00/index
-  入口：1/00/index.html（工具箱）
+  config.txt（不写 link，读取 card.txt）
+  card.txt：00/index → 工具箱
 
 2（书架）
   config.txt → link: 00/index
   入口：2/00/index.html（书架）
 
 3（杂谈）
-  config.txt → link: index
-  入口：3/index.html（杂谈调度页，读取 3/index.txt，支持 md / txt / html）
+  config.txt（不写 link，读取 card.txt）
+  card.txt：/index → 图书馆热议
 
 4（知识）
   config.txt（不写 link，读取 card.txt）
@@ -33,13 +33,13 @@ life_blog 目录登记表
   入口：5/00/index.html（音乐）
 
 6（游戏）
-  config.txt → link: 00/index
-  入口：6/00/index.html（游戏）
+  config.txt（不写 link，读取 card.txt）
+  card.txt：00/index → 游戏
 
 7（电影）
-  config.txt → link: 00/index
-  入口：7/00/index.html（电影简介）
+  config.txt（不写 link，读取 card.txt）
+  card.txt：00/index → 电影简介
 
 8（生活）
-  config.txt → link: 00/index
-  入口：8/00/index.html（烹饪）
+  config.txt（不写 link，读取 card.txt）
+  card.txt：00/index → 烹饪
