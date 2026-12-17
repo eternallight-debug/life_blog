@@ -7,7 +7,9 @@ life_blog 目录登记表
     link: 点击标题只直接跳转的 html 路径（相对本文件夹；写 index 表示同目录 index.html）
     link+: 点击标题直接跳转，同时读取同目录 card.txt（写 recommend 字段的卡片进推荐页）
   不写 link / link+ 时，点击标题读取同目录 card.txt 并显示卡片
-- card.txt 里每张卡片用空行分隔，写明 title / description / time / category / label / recommend / html
+- card.txt 里每张卡片用空行分隔，字段：title / description / time / category / label / recommend / html
+- 只有 html 必填；title 可留空（默认取文件名），description / time / category / label / recommend 均可留空
+- html 支持站外链接（https://...），可用于把其他地方的页面放到推荐页
 - 分类保留在每张卡片的 category 字段里
 - recommend: 推荐分（1~10，数字越大越靠前）；不写或为空表示不推荐，同分按时间新→旧、再按原顺序排
 

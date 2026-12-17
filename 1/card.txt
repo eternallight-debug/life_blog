@@ -1,4 +1,5 @@
-# 卡片清单：每张卡片一个块，块与块之间空一行
+# 卡片清单：每个块只需 html（必填），其余字段均可留空
+# html 支持本站相对路径或站外链接（https://...）；recommend: 1~10 才进推荐页
 title: 工具箱
 description: 常用小工具合集，一个入口全搞定
 time: 2026-12-16
@@ -6,3 +7,9 @@ category: 工具
 label: 工具,合集
 recommend: 8
 html: 00/index
+
+title: 二维码
+description: 把字符变成二维码，或者反过来哦
+time: 2026-12-16
+recommend: 8
+html: 00/二维码/index

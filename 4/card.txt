@@ -1,7 +1,6 @@
 # 卡片清单：每张卡片一个块，块与块之间空一行
-# html: 相对本大文件夹的页面路径（例如 00/index 或 /index）
-# category: 分类
-# label: 标签，逗号分隔
+# html: 必填；相对本大文件夹的页面路径（如 00/index、/index），也支持站外链接 https://...
+# title: 可留空（默认取文件名）；description / time / category / label: 可留空
 # recommend: 推荐分 1~10，数字越大越靠前；不写或留空表示不推荐
 # 也支持单行写法：标题 | html | 标签
 
