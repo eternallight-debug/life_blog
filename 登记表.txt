@@ -6,8 +6,8 @@ life_blog 目录登记表
     title: 大标题名
     link: 点击标题直接跳转的 html 路径（相对本文件夹；写 index 表示同目录 index.html）
   不写 link 时，点击标题会读取同目录 card.txt 并显示卡片
-- card.txt 里每张卡片用空行分隔，写明 title / description / time / label / html
-- 已去掉分类字段 category，分类由大文件夹自然形成
+- card.txt 里每张卡片用空行分隔，写明 title / description / time / category / label / html
+- 分类保留在每张卡片的 category 字段里
 
 1（工具）
   config.txt（不写 link，读取 card.txt）

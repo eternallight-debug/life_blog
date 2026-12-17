@@ -317,6 +317,7 @@ function parseCardTxt(text, section) {
                 title: cur.title || baseName(html),
                 description: cur.description || "",
                 time: cur.time || "",
+                category: cur.category || section.title,
                 labels: cur.labels || [],
                 html,
                 url: resolveFolderPath(section.folder, html),
@@ -356,6 +357,8 @@ function parseCardTxt(text, section) {
             cur.description = value;
         } else if (key === "time" || key === "date") {
             cur.time = value;
+        } else if (key === "category" || key === "cate") {
+            cur.category = value;
         } else if (key === "label" || key === "labels" || key === "tag" || key === "tags") {
             cur.labels = (cur.labels || []).concat(splitLabels(value));
         } else if (key === "html" || key === "link" || key === "file" || key === "url") {
@@ -436,9 +439,10 @@ function filterCards(cards) {
     return cards.filter(card => {
         const inTitle = card.title.toLowerCase().includes(s);
         const inDesc = card.description.toLowerCase().includes(s);
+        const inCategory = card.category.toLowerCase().includes(s);
         const inLabels = card.labels.some(label => label.toLowerCase().includes(s));
         const inSection = card.section && card.section.title.toLowerCase().includes(s);
-        return inTitle || inDesc || inLabels || inSection;
+        return inTitle || inDesc || inCategory || inLabels || inSection;
     });
 }
 
@@ -504,6 +508,7 @@ function makeCard(card) {
         <p class="article-desc">${escapeHtml(card.description)}</p>
         <div class="article-meta">
             <span>${escapeHtml(card.time)}</span>
+            <span>${escapeHtml(card.category)}</span>
         </div>
     `;
     return div;
