@@ -270,18 +270,7 @@
             color: #9aa2b1;
             font-size: 14px;
         }
-        footer {
-            margin-top: 56px;
-            padding-top: 18px;
-            border-top: 1px solid var(--line);
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-            color: #9aa2b1;
-            font-size: 12px;
-        }
-
+        
         @media (max-width: 760px) {
             .layout { grid-template-columns: 1fr; }
             .sidebar {
@@ -316,7 +305,6 @@
         <header class="hero">
             <div>
                 <h1>工具箱</h1>
-                <p id="subtitle">常用小工具合集</p>
             </div>
             <div class="search">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>
@@ -330,11 +318,6 @@
                 <div class="tip">正在加载…</div>
             </main>
         </div>
-
-        <footer>
-            <span>© 2026 个人静态博客</span>
-            <span>工具箱</span>
-        </footer>
     </div>
 
 <script>
@@ -371,8 +354,7 @@
 
     const contentEl = document.getElementById("content");
     const filtersEl = document.getElementById("filters");
-    const subtitleEl = document.getElementById("subtitle");
-    const searchInput = document.getElementById("search-input");
+        const searchInput = document.getElementById("search-input");
 
     let allTools = [];
     let groups = [];
@@ -506,7 +488,6 @@
             });
             groups = Array.from(map, ([name, list]) => ({ name, tools: list }));
 
-            subtitleEl.textContent = `常用小工具合集 · ${allTools.length} 个工具`;
             renderFilters();
             render();
         } catch (err) {
