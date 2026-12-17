@@ -531,6 +531,42 @@
                 0 0 0 8px rgba(180, 140, 100, 0.08),
                 0 0 0 12px rgba(10, 6, 4, 0.35);
         }
+        /* 白色唱片：背景过暗时使用 */
+        .record.white {
+            background:
+                repeating-radial-gradient(circle at center,
+                    transparent 0 32.69%,
+                    rgba(150, 150, 155, 0.32) 32.69% 33.27%,
+                    transparent 33.27% 50%
+                ),
+                radial-gradient(circle at center,
+                    transparent 0 34.62%,
+                    #f7f5f0 34.62% 100%
+                );
+            box-shadow:
+                0 0 0 2px rgba(255, 255, 255, 0.55),
+                0 0 0 6px rgba(255, 255, 255, 0.16),
+                0 0 0 8px rgba(255, 255, 255, 0.08),
+                0 0 0 12px rgba(0, 0, 0, 0.22);
+        }
+        .record.white:hover {
+            box-shadow:
+                0 0 0 2px rgba(255, 255, 255, 0.75),
+                0 0 0 6px rgba(255, 255, 255, 0.24),
+                0 0 0 8px rgba(255, 255, 255, 0.12),
+                0 0 0 12px rgba(0, 0, 0, 0.3);
+        }
+        .record.white .record-label {
+            background: radial-gradient(ellipse at 40% 35%, rgba(255, 255, 255, 0.75), rgba(220, 220, 220, 0.2) 70%, transparent 100%);
+            box-shadow: 0 0 0 1px rgba(100, 105, 110, 0.12);
+        }
+        .record.white .center-hole {
+            background: radial-gradient(circle at 45% 40%, #f0eee9, #c9c5bd 80%);
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.65);
+        }
+        .record.white .center-hole::after {
+            background: radial-gradient(ellipse, rgba(255, 255, 255, 0.55), transparent);
+        }
 
         @keyframes spin {
             0% {
@@ -1332,6 +1368,7 @@
                 bgBlurLayer.style.backgroundColor = '#1a0e0e';
                 colorOverlay.style.backgroundColor = '#2a1a14';
                 document.body.style.backgroundColor = '#1a0e0e';
+                updateRecordTone('#1a0e0e');
                 currentCoverUrl = '';
             }
 
@@ -1350,6 +1387,7 @@
                 getImageAverageColor(img, (avgColor) => {
                     colorOverlay.style.backgroundColor = avgColor;
                     document.body.style.backgroundColor = avgColor;
+                    updateRecordTone(avgColor);
                 });
                 currentCoverUrl = url;
             } catch {
@@ -1359,8 +1397,40 @@
                 bgBlurLayer.style.backgroundColor = '#1a0e0e';
                 colorOverlay.style.backgroundColor = '#2a1a14';
                 document.body.style.backgroundColor = '#1a0e0e';
+                updateRecordTone('#1a0e0e');
                 currentCoverUrl = '';
             }
+        }
+
+        // 背景过暗时把唱片切换成白色，保证对比度
+        function parseColorToRgb(color) {
+            const str = String(color || '').trim();
+            const rgbMatch = str.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+            if (rgbMatch) {
+                return [Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3])];
+            }
+            const hexMatch = str.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+            if (hexMatch) {
+                let hex = hexMatch[1];
+                if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+                return [
+                    parseInt(hex.slice(0, 2), 16),
+                    parseInt(hex.slice(2, 4), 16),
+                    parseInt(hex.slice(4, 6), 16)
+                ];
+            }
+            return null;
+        }
+
+        function updateRecordTone(bgColor) {
+            const rgb = parseColorToRgb(bgColor);
+            if (!rgb) {
+                vinylDisk.classList.add('white');
+                return;
+            }
+            const [r, g, b] = rgb;
+            const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            vinylDisk.classList.toggle('white', luminance < 105);
         }
 
         function getImageAverageColor(imgSrc, callback) {
@@ -1736,6 +1806,7 @@
                 }
             } catch (e) {}
             player.setVolume(parseFloat(volumeSlider.value));
+            updateRecordTone('#1a0e0e');
 
             await loadPlaylist();
             applyLayout();
