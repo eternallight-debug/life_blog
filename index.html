@@ -71,24 +71,40 @@
             color: #999;
             font-size:14px;
         }
-        /* 2. 一级分类横向标签栏（仅首页显示全部一级） */
+        /* 2. 主布局：横屏时分类标签在右侧侧栏 */
+        .page-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 196px;
+            gap: 24px;
+            align-items: start;
+        }
+        .nav-panel {
+            position: sticky;
+            top: 24px;
+            max-height: calc(100vh - 48px);
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+        /* 3. 分类标签区（首页显示一级，进入层级后显示返回+子分类） */
         .level1-tabs {
             display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin-bottom: 24px;
+            flex-direction: column;
+            gap: 8px;
         }
-        /* 3. 层级导航容器（进入层级后显示返回+子分类） */
         .layer-nav-wrap {
             display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin-bottom: 24px;
-            align-items: center;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .level1-tabs:empty, .layer-nav-wrap:empty {
+            display: none;
         }
         /* 统一标签基础样式：无蓝色、纯白底色 */
         .tab-item, .back-btn, .sub-tab-item {
-            padding: 8px 18px;
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 9px 14px;
             background: #ffffff;
             border: 1px solid #e5e7eb;
             border-radius: 8px;
@@ -96,9 +112,15 @@
             transition: 0.2s ease;
             color: #222;
             text-shadow: none;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .sub-tab-item {
-            padding: 6px 14px;
+            padding: 7px 14px 7px 24px;
+            font-size: 13px;
+            color: #555;
         }
         .back-btn {
             color: #409eff;
@@ -115,6 +137,7 @@
         /* 文章内容主区域 */
         .article-main {
             width:100%;
+            min-width: 0;
         }
         /* 文章卡片容器 */
         .article-wrap {
@@ -178,6 +201,31 @@
             color: #aaa;
             font-size: 13px;
         }
+        /* 竖屏：标签移到内容上方 */
+        @media (orientation: portrait) {
+            .page-layout {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+            .nav-panel {
+                order: -1;
+                position: static;
+                max-height: none;
+                overflow: visible;
+            }
+            .level1-tabs, .layer-nav-wrap {
+                flex-direction: row;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .tab-item, .back-btn, .sub-tab-item {
+                display: inline-flex;
+                align-items: center;
+                width: auto;
+                padding: 7px 14px;
+                font-size: 14px;
+            }
+        }
         /* 移动端适配 */
         @media (max-width: 768px) {
             .blog-head {
@@ -200,14 +248,18 @@
     <div class="path-bar" id="pathBar">
         <span class="path-tip">当前位置：推荐首页</span>
     </div>
-    <!-- 首页一级标签容器 -->
-    <div class="level1-tabs" id="level1TabBox"></div>
-    <!-- 进入层级后：返回按钮+子分类 -->
-    <div class="layer-nav-wrap" id="layerNavBox"></div>
-    <!-- 文章主内容区 -->
-    <section class="article-main" id="blog-container">
-        <div class="loading">正在分批加载文章...</div>
-    </section>
+    <!-- 文章主内容区 + 分类标签侧栏（横屏在右，竖屏在上） -->
+    <div class="page-layout">
+        <section class="article-main" id="blog-container">
+            <div class="loading">正在分批加载文章...</div>
+        </section>
+        <aside class="nav-panel" aria-label="分类导航">
+            <!-- 首页一级标签容器 -->
+            <div class="level1-tabs" id="level1TabBox"></div>
+            <!-- 进入层级后：返回按钮+子分类 -->
+            <div class="layer-nav-wrap" id="layerNavBox"></div>
+        </aside>
+    </div>
     <footer>
         © 2026 个人静态博客 | GitHub Pages 部署
     </footer>
