@@ -248,7 +248,7 @@ const MAX_BIG_FOLDERS = 99;
 // 全局数据
 let sections = [];        // 大文件夹：{ index, folder, title, link, linkUrl, cards }
 let currentSection = null; // null = 推荐首页；否则为某个大文件夹对象
-let currentSub = null;     // 当前选中的二级标题名；null = 显示该大文件夹全部卡片
+let currentCategoryPath = []; // 当前选中的分类路径（相对大文件夹，支持多级）
 let currentSearchKey = "";
 
 // DOM容器
@@ -379,6 +379,54 @@ function parseCardTxt(text, section) {
     return cards;
 }
 
+// 取一张卡片相对大文件夹的分类路径（支持多级）
+// 例：知识/心理学 → [心理学]；生活/美食/菜谱 → [美食, 菜谱]
+function getCardCategoryPath(card, section) {
+    const raw = String(card.category || "").trim();
+    if (!raw) return [];
+    const parts = raw.split("/").map(s => s.trim()).filter(Boolean);
+    if (parts.length && parts[0] === section.title) parts.shift();
+    return parts;
+}
+
+// 构建某个大文件夹的多级分类树
+function buildCategoryTree(section) {
+    const root = { name: "", path: [], children: [] };
+    section.cards.forEach(card => {
+        let node = root;
+        getCardCategoryPath(card, section).forEach(seg => {
+            let child = node.children.find(c => c.name === seg);
+            if (!child) {
+                child = { name: seg, path: node.path.concat(seg), children: [] };
+                node.children.push(child);
+            }
+            node = child;
+        });
+    });
+    return root;
+}
+
+// 把分类树按顺序拍平，保留层级深度供缩进展示
+function flattenCategoryTree(node, depth = 0) {
+    let out = [];
+    node.children.forEach(child => {
+        out.push({ name: child.name, path: child.path, depth });
+        out = out.concat(flattenCategoryTree(child, depth + 1));
+    });
+    return out;
+}
+
+function samePath(a, b) {
+    return a.length === b.length && a.every((seg, i) => seg === b[i]);
+}
+
+function cardMatchesCategory(card, section, path) {
+    if (!path || path.length === 0) return true;
+    const cardPath = getCardCategoryPath(card, section);
+    if (cardPath.length < path.length) return false;
+    return path.every((seg, i) => cardPath[i] === seg);
+}
+
 async function loadCardTxt(section) {
     try {
         const res = await fetch(`${BASE_PATH}/${section.folder}/card.txt`, { cache: "no-cache" });
@@ -420,6 +468,10 @@ async function loadSections() {
         if (/^(false|0|no|off|否)$/i.test(linkValue)) linkValue = "";
         const isLinkPlus = Boolean(linkPlusRaw && linkValue);
 
+        // 分类开关：config.txt 里写 category: yes 才启用分类
+        const categoryRaw = String(data.category || data.categories || "").trim();
+        const categoryEnabled = /^(yes|true|1|on)$/i.test(categoryRaw);
+
         const section = {
             index: i,
             folder: String(i),
@@ -427,11 +479,18 @@ async function loadSections() {
             link: linkValue,
             linkPlus: isLinkPlus,
             linkUrl: linkValue ? resolveFolderPath(String(i), linkValue) : "",
+            categoryEnabled,
+            categoryTree: null,
+            hasCategories: false,
             cards: []
         };
         // 没有直接跳转时读 card.txt；link+ 虽然直接跳转，也读 card.txt 供推荐页使用
         if (!section.linkUrl || section.linkPlus) {
             section.cards = await loadCardTxt(section);
+        }
+        if (section.categoryEnabled) {
+            section.categoryTree = buildCategoryTree(section);
+            section.hasCategories = section.categoryTree.children.length > 0;
         }
         list.push(section);
     }
@@ -442,24 +501,6 @@ function getAllCards() {
     const result = [];
     sections.forEach(section => section.cards.forEach(card => result.push(card)));
     return result;
-}
-
-// 取一张卡片的二级标题：分类路径的第二段；没有多级时用分类本身
-function getCardSubName(card, section) {
-    const parts = String(card.category || section.title)
-        .split("/").map(s => s.trim()).filter(Boolean);
-    if (parts.length > 1) return parts[1];
-    return parts[0] || section.title;
-}
-
-// 某个大文件夹下的全部二级标题（按卡片顺序去重）
-function getSectionSubNames(section) {
-    const names = [];
-    section.cards.forEach(card => {
-        const name = getCardSubName(card, section);
-        if (name && !names.includes(name)) names.push(name);
-    });
-    return names;
 }
 
 function getRecommendedCards() {
@@ -497,7 +538,7 @@ function renderPathBar() {
             label: "推荐首页",
             onClick: () => {
                 currentSection = null;
-                currentSub = null;
+                currentCategoryPath = [];
                 currentSearchKey = "";
                 searchInput.value = "";
                 refreshAllUI();
@@ -506,13 +547,19 @@ function renderPathBar() {
         crumbs.push({
             label: currentSection.title,
             onClick: () => {
-                currentSub = null;
+                currentCategoryPath = [];
                 refreshAllUI();
             }
         });
-        if (currentSub) {
-            crumbs.push({ label: currentSub, onClick: () => refreshAllUI() });
-        }
+        currentCategoryPath.forEach((name, idx) => {
+            crumbs.push({
+                label: name,
+                onClick: () => {
+                    currentCategoryPath = currentCategoryPath.slice(0, idx + 1);
+                    refreshAllUI();
+                }
+            });
+        });
     }
     crumbs.forEach((crumb, i) => {
         if (i > 0) {
@@ -529,12 +576,13 @@ function renderPathBar() {
     });
 }
 
-// 大标题渲染：推荐 + 每个大文件夹一个一级标题；点进去后改为返回箭头 + 二级标题
+// 大标题渲染：推荐 + 每个大文件夹一个一级标题；
+// 仅当 config.txt 写了 category: yes 且 card.txt 里有分类时，才隐藏一级标题并显示返回箭头 + 分类
 function renderNav() {
     navBox.innerHTML = "";
 
-    // 已点开某个一级标题：一级标题隐藏，显示返回箭头 + 二级标题
-    if (currentSection) {
+    // 启用分类的标题：一级标题隐藏，显示返回箭头 + 多级分类
+    if (currentSection && currentSection.hasCategories) {
         const back = document.createElement("div");
         back.className = "tab-item";
         back.textContent = "←";
@@ -542,21 +590,28 @@ function renderNav() {
         back.setAttribute("aria-label", "返回一级标题");
         back.onclick = () => {
             currentSection = null;
-            currentSub = null;
+            currentCategoryPath = [];
             currentSearchKey = "";
             searchInput.value = "";
             refreshAllUI();
         };
         navBox.appendChild(back);
 
-        getSectionSubNames(currentSection).forEach(name => {
+        const items = flattenCategoryTree(currentSection.categoryTree);
+        items.forEach(item => {
             const el = document.createElement("div");
             el.className = "tab-item";
-            if (currentSub === name) el.classList.add("active");
-            el.textContent = name;
-            el.title = name;
+            if (samePath(currentCategoryPath, item.path)) el.classList.add("active");
+            const indent = Math.min(item.depth, 2) * 8;
+            if (indent > 0) {
+                el.style.marginLeft = `${indent}px`;
+                el.style.width = `calc(100% - ${indent}px)`;
+                el.style.fontSize = "13px";
+            }
+            el.textContent = item.name;
+            el.title = item.path.join(" / ");
             el.onclick = () => {
-                currentSub = name;
+                currentCategoryPath = item.path.slice();
                 currentSearchKey = "";
                 searchInput.value = "";
                 refreshAllUI();
@@ -566,26 +621,28 @@ function renderNav() {
         return;
     }
 
-    // 一级标题列表
+    // 一级标题列表（未启用分类的标题点击后仍保留一级列表）
     const entries = [{ title: "推荐", section: null }].concat(
         sections.map(section => ({ title: section.title, section }))
     );
     entries.forEach(entry => {
         const el = document.createElement("div");
         el.className = "tab-item";
-        const isActive = entry.section === null;
+        const isActive = entry.section === null
+            ? currentSection === null
+            : currentSection === entry.section;
         if (isActive) el.classList.add("active");
         el.textContent = entry.title;
         el.title = entry.title;
         el.onclick = () => {
-            // 配了 link：直接跳转到对应 html
+            // 配了 link / link+：直接跳转到对应 html
             if (entry.section && entry.section.linkUrl) {
                 window.location.href = entry.section.linkUrl;
                 return;
             }
-            // 否则显示该大文件夹的二级标题和卡片
+            // 否则显示该大文件夹的卡片
             currentSection = entry.section;
-            currentSub = null;
+            currentCategoryPath = [];
             currentSearchKey = "";
             searchInput.value = "";
             refreshAllUI();
@@ -620,12 +677,14 @@ function makeCard(card) {
 function renderArticleCards() {
     container.innerHTML = "";
     let source = currentSection ? currentSection.cards : getRecommendedCards();
-    if (currentSection && currentSub) {
-        source = source.filter(card => getCardSubName(card, currentSection) === currentSub);
+    if (currentSection && currentCategoryPath.length > 0) {
+        source = source.filter(card => cardMatchesCategory(card, currentSection, currentCategoryPath));
     }
     const list = filterCards(source);
     if (list.length === 0) {
-        const emptyText = currentSub ? "该分类下暂无卡片" : (currentSection ? "该标题下暂无卡片" : "暂无推荐文章");
+        const emptyText = currentCategoryPath.length > 0
+            ? "该分类下暂无卡片"
+            : (currentSection ? "该标题下暂无卡片" : "暂无推荐文章");
         container.innerHTML = `<div class="empty-tip">${emptyText}</div>`;
         return;
     }

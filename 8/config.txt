@@ -1,2 +1,3 @@
-# 大文件夹配置：不写 link 时，点击标题读取同目录 card.txt 显示卡片
+# 大文件夹配置：category: yes 启用分类显示（读取 card.txt 的 category，支持多级）
 title: 生活
+category: yes

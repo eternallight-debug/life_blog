@@ -7,6 +7,7 @@ life_blog 目录登记表
     link: 点击标题只直接跳转的 html 路径（相对本文件夹；写 index 表示同目录 index.html）
     link+: 点击标题直接跳转，同时读取同目录 card.txt（写 recommend 字段的卡片进推荐页）
   不写 link / link+ 时，点击标题读取同目录 card.txt 并显示卡片
+- category: yes（写在大文件夹 config.txt）：启用分类显示；只有同时满足 config.txt 写了 category: yes 且 card.txt 的 category 有分类（支持 A/B/C 多级），点击一级标题后才会隐藏一级标题并显示分类 + 返回箭头
 - card.txt 里每张卡片用空行分隔，字段：title / description / time / category / label / recommend / html
 - 只有 html 必填；title 可留空（默认取文件名），description / time / category / label / recommend 均可留空
 - html 支持站外链接（https://...），可用于把其他地方的页面放到推荐页
@@ -24,15 +25,15 @@ life_blog 目录登记表
   card.txt：00/index → 书架（推荐）
 
 3（杂谈）
-  config.txt（不写 link，读取 card.txt）
-  card.txt：/index → 图书馆热议
+  config.txt（category: yes，读取 card.txt）
+  card.txt：/index → 图书馆热议（分类：社会）
 
 4（知识）
-  config.txt（不写 link，读取 card.txt）
+  config.txt（category: yes，读取 card.txt）
   card.txt：
-    00/index → 认知误差
-    01/index → 徐霞客与木增
-    02/index → 奇思妙想
+    00/index → 认知误差（分类：心理学）
+    01/index → 徐霞客与木增（分类：历史）
+    02/index → 奇思妙想（分类：百科）
 
 5（音乐）
   config.txt → link+: 00/index
@@ -48,5 +49,5 @@ life_blog 目录登记表
   card.txt：00/index → 电影简介
 
 8（生活）
-  config.txt（不写 link，读取 card.txt）
-  card.txt：00/index → 烹饪
+  config.txt（category: yes，读取 card.txt）
+  card.txt：00/index → 烹饪（分类：美食/菜谱）
