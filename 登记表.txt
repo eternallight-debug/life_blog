@@ -1,29 +1,45 @@
 life_blog 目录登记表
 
+规则：
+- 有几个一级大标题，就有几个大文件夹（1、2、3…按顺序读取）
+- 每个大文件夹根目录放一个 config.txt：
+    title: 大标题名
+    link: 点击标题直接跳转的 html 路径（相对本文件夹；写 index 表示同目录 index.html）
+  不写 link 时，点击标题会读取同目录 card.txt 并显示卡片
+- card.txt 里每张卡片用空行分隔，写明 title / description / time / label / html
+- 已去掉分类字段 category，分类由大文件夹自然形成
+
 1（工具）
-  00：工具箱（工具）
+  config.txt → link: 00/index
+  入口：1/00/index.html（工具箱）
 
 2（书架）
-  00：书架（书架/名著）
+  config.txt → link: 00/index
+  入口：2/00/index.html（书架）
 
 3（杂谈）
-  00：图书馆热议（杂谈/社会）
+  config.txt → link: index
+  入口：3/index.html（杂谈调度页，读取 3/index.txt，支持 md / txt / html）
 
 4（知识）
-  00：认知误差（知识/心理学）
-  01：徐霞客与木增（知识/历史）
-  02：奇思妙想（知识/百科）
+  config.txt（不写 link，读取 card.txt）
+  card.txt：
+    00/index → 认知误差
+    01/index → 徐霞客与木增
+    02/index → 奇思妙想
 
 5（音乐）
-  00：音乐（音乐）
+  config.txt → link: 00/index
+  入口：5/00/index.html（音乐）
 
 6（游戏）
-  00：游戏（游戏）
+  config.txt → link: 00/index
+  入口：6/00/index.html（游戏）
 
 7（电影）
-  00：电影简介（电影）
+  config.txt → link: 00/index
+  入口：7/00/index.html（电影简介）
 
 8（生活）
-  00：烹饪（生活/美食/菜谱）
-
-说明：大文件夹 1~8 = 一级分类（顺序同 categories.txt）；每个大文件夹内文章编号 00~15（两位补零）。
+  config.txt → link: 00/index
+  入口：8/00/index.html（烹饪）

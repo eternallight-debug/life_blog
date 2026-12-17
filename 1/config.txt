@@ -1,0 +1,6 @@
+# 大文件夹配置
+# title: 大标题名
+# link: 点击标题直接跳转的路径（相对本文件夹；写 index 表示同目录 index.html）
+#       不写 link 时，点击标题会读取同目录 card.txt 并显示卡片
+title: 工具
+link: 00/index

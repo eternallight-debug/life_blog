@@ -43,7 +43,7 @@
             border-color: #409eff;
             box-shadow: 0 0 0 3px rgba(64, 158, 0.15);
         }
-        /* 1. 资源管理器面包屑路径栏 */
+        /* 1. 面包屑路径栏 */
         .path-bar {
             background: #fff;
             padding: 12px 16px;
@@ -69,9 +69,9 @@
         }
         .path-tip {
             color: #999;
-            font-size:14px;
+            font-size: 14px;
         }
-        /* 2. 主布局：横屏时分类标签在右侧侧栏 */
+        /* 2. 主布局：横屏时大标题在右侧侧栏 */
         .page-layout {
             display: grid;
             grid-template-columns: minmax(0, 1fr) 196px;
@@ -85,22 +85,17 @@
             overflow-y: auto;
             scrollbar-width: thin;
         }
-        /* 3. 分类标签区（首页显示一级，进入层级后显示返回+子分类） */
+        /* 3. 大标题按钮区 */
         .level1-tabs {
             display: flex;
             flex-direction: column;
             gap: 8px;
         }
-        .layer-nav-wrap {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .level1-tabs:empty, .layer-nav-wrap:empty {
+        .level1-tabs:empty {
             display: none;
         }
-        /* 统一标签基础样式：无蓝色、纯白底色 */
-        .tab-item, .back-btn, .sub-tab-item {
+        /* 统一标签样式：白底、简洁描边 */
+        .tab-item {
             display: block;
             width: 100%;
             text-align: left;
@@ -117,35 +112,25 @@
             overflow: hidden;
             text-overflow: ellipsis;
         }
-        .sub-tab-item {
-            padding: 7px 14px 7px 24px;
-            font-size: 13px;
-            color: #555;
-        }
-        .back-btn {
-            color: #409eff;
-            font-weight: 500;
-        }
-        /* hover 仅阴影，不变背景 */
-        .tab-item:hover, .back-btn:hover, .sub-tab-item:hover {
+        .tab-item:hover {
             box-shadow: 0 2px 8px rgba(0,0,0,0.08);
         }
-        .tab-item.active, .sub-tab-item.active {
+        .tab-item.active {
             border-color: #409eff;
             color: #409eff;
         }
         /* 文章内容主区域 */
         .article-main {
-            width:100%;
+            width: 100%;
             min-width: 0;
         }
-        /* 文章卡片容器 */
+        /* 卡片容器 */
         .article-wrap {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
             gap: 20px;
         }
-        /* 单篇文章卡片 */
+        /* 单张卡片 */
         .article-card {
             background: #fff;
             padding: 20px;
@@ -177,13 +162,6 @@
             font-size: 12px;
             color: #888;
         }
-        .tag-list span {
-            background: #eef5ff;
-            color: #409eff;
-            padding: 2px 6px;
-            border-radius: 4px;
-            margin-right: 4px;
-        }
         .empty-tip {
             color: #999;
             text-align: center;
@@ -195,7 +173,7 @@
             text-align: center;
             padding: 20px 0;
         }
-                /* 竖屏：标签移到内容上方 */
+        /* 竖屏：大标题移到内容上方 */
         @media (orientation: portrait) {
             .page-layout {
                 grid-template-columns: 1fr;
@@ -207,12 +185,12 @@
                 max-height: none;
                 overflow: visible;
             }
-            .level1-tabs, .layer-nav-wrap {
+            .level1-tabs {
                 flex-direction: row;
                 flex-wrap: wrap;
                 gap: 8px;
             }
-            .tab-item, .back-btn, .sub-tab-item {
+            .tab-item {
                 display: inline-flex;
                 align-items: center;
                 width: auto;
@@ -238,20 +216,17 @@
             <input type="text" id="search-input" placeholder="搜索标题 / 标签...">
         </div>
     </header>
-    <!-- 资源管理器路径面包屑 -->
+    <!-- 路径栏 -->
     <div class="path-bar" id="pathBar">
         <span class="path-tip">当前位置：推荐首页</span>
     </div>
-    <!-- 文章主内容区 + 分类标签侧栏（横屏在右，竖屏在上） -->
+    <!-- 文章主内容区 + 大标题侧栏（横屏在右，竖屏在上） -->
     <div class="page-layout">
         <section class="article-main" id="blog-container">
-            <div class="loading">正在分批加载文章...</div>
+            <div class="loading">正在加载...</div>
         </section>
-        <aside class="nav-panel" aria-label="分类导航">
-            <!-- 首页一级标签容器 -->
+        <aside class="nav-panel" aria-label="大标题导航">
             <div class="level1-tabs" id="level1TabBox"></div>
-            <!-- 进入层级后：返回按钮+子分类 -->
-            <div class="layer-nav-wrap" id="layerNavBox"></div>
         </aside>
     </div>
 <script>
@@ -263,292 +238,290 @@ const BASE_PATH = (() => {
     if (/\.html?$/i.test(p)) return p.slice(0, p.lastIndexOf("/"));
     return p;
 })();
-const MAX_CATEGORY_FOLDER = 8; // 大文件夹 1~8，对应一级分类（顺序同 categories.txt）
-const MAX_ARTICLE_NUM = 15;    // 每个分类下的文章编号 00~15
-const BATCH_SIZE = 5;
+// 大文件夹按 1、2、3… 顺序读取各自的 config.txt，直到某个编号不存在为止
+const MAX_BIG_FOLDERS = 99;
+
 // 全局数据
-let allArticles = [];
-let currentPath = []; // []=推荐首页，["物理"]=一级，["物理","电磁"]=二级
+let sections = [];        // 大文件夹：{ index, folder, title, link, linkUrl, cards }
+let currentSection = null; // null = 推荐首页；否则为某个大文件夹对象
 let currentSearchKey = "";
+
 // DOM容器
 const container = document.getElementById("blog-container");
-const searchInput = document.getElementById('search-input');
-const level1TabBox = document.getElementById("level1TabBox");
-const layerNavBox = document.getElementById("layerNavBox");
+const searchInput = document.getElementById("search-input");
+const navBox = document.getElementById("level1TabBox");
 const pathBar = document.getElementById("pathBar");
 
-// 解析config：支持多行category
-// 兼容全角冒号/逗号；值中再出现冒号不会被截断
-function parseConfig(text) {
-    const lines = text.replace(/^\uFEFF/, "").trim().split(/\r?\n/);
-    const data = { title: "", description: "", time: "", label: [], catePaths: [] };
-    lines.forEach(line => {
-        const trimmedLine = line.trim();
-        if (!trimmedLine || trimmedLine.startsWith("#")) return;
-        const sepIdx = trimmedLine.search(/[:：]/);
+function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[ch]));
+}
+
+function encodePath(path) {
+    return path.split("/").map(encodeURIComponent).join("/");
+}
+
+function splitLabels(value) {
+    return String(value || "").split(/[,，]/).map(s => s.trim()).filter(Boolean);
+}
+
+function baseName(path) {
+    const name = path.split("/").pop();
+    return name.replace(/\.[^.]+$/, "");
+}
+
+// 解析 key:value 文本（支持全角冒号；值里的冒号不会被截断）
+function parseKeyValue(text) {
+    const data = {};
+    text.replace(/^\uFEFF/, "").split(/\r?\n/).forEach(raw => {
+        const line = raw.trim();
+        if (!line || line.startsWith("#")) return;
+        const sepIdx = line.search(/[:：]/);
         if (sepIdx === -1) return;
-        const k = trimmedLine.slice(0, sepIdx).trim();
-        const v = trimmedLine.slice(sepIdx + 1).trim();
-        if (k === "title") data.title = v;
-        if (k === "description") data.description = v;
-        if (k === "time") data.time = v;
-        if (k === "label") data.label = v.split(/[,，]/).map(s => s.trim()).filter(Boolean);
-        if (k === "category" && v) {
-            const singlePath = v.split("/").map(p => p.trim()).filter(Boolean);
-            if (singlePath.length) data.catePaths.push(singlePath);
-        }
+        const key = line.slice(0, sepIdx).trim().toLowerCase();
+        const value = line.slice(sepIdx + 1).trim();
+        if (key) data[key] = value;
     });
-    if (data.catePaths.length === 0) data.catePaths = [[]];
     return data;
 }
 
-// ========== 分类树 ==========
-// 优先读取根目录 categories.txt（缩进定义层级和顺序）；
-// 文件不存在时，回退为从所有文章的 category 自动推导
-const CATEGORY_FILE = "categories.txt";
-let catTree = null;
-
-function createCatNode(name) {
-    return { name, children: [], childMap: Object.create(null) };
+// 把大文件夹内写的路径解析成可访问 URL
+// 支持：index、/index、00/index、00/index.html、带 ?query / #hash
+function resolveFolderPath(folder, raw) {
+    let p = String(raw || "").trim();
+    if (!p) return "";
+    if (/^(https?:)?\/\//i.test(p) || p.startsWith("#") || p.startsWith("mailto:")) return p;
+    const m = p.match(/^([^?#]*)(.*)$/);
+    let pathPart = m[1].replace(/^\.?\//, "");
+    const suffix = m[2] || "";
+    if (!pathPart) return "";
+    if (pathPart.endsWith("/")) pathPart += "index";
+    if (!/\.[a-z0-9]+$/i.test(pathPart)) pathPart += ".html";
+    return `${BASE_PATH}/${folder}/${encodePath(pathPart)}${suffix}`;
 }
 
-// 确保某条分类路径存在于树中（不存在则按顺序追加到末尾）
-function ensureCatePath(root, segs) {
-    let node = root;
-    for (const seg of segs) {
-        if (!node.childMap[seg]) {
-            const child = createCatNode(seg);
-            node.childMap[seg] = child;
-            node.children.push(child);
+// 解析某个大文件夹的 card.txt
+function parseCardTxt(text, section) {
+    const cards = [];
+    let cur = {};
+
+    function flush() {
+        if (!cur || Object.keys(cur).length === 0) {
+            cur = {};
+            return;
         }
-        node = node.childMap[seg];
+        if (cur.html) {
+            const html = cur.html;
+            cards.push({
+                title: cur.title || baseName(html),
+                description: cur.description || "",
+                time: cur.time || "",
+                labels: cur.labels || [],
+                html,
+                url: resolveFolderPath(section.folder, html),
+                section
+            });
+        }
+        cur = {};
     }
-    return node;
-}
 
-function parseCategoriesTxt(text) {
-    const root = createCatNode("");
-    const stack = [{ indent: -1, node: root }];
     text.replace(/^\uFEFF/, "").split(/\r?\n/).forEach(raw => {
-        const line = raw.replace(/\t/g, "  ");
-        const name = line.trim();
-        if (!name || name.startsWith("#")) return;
-        const indent = line.length - line.trimStart().length;
-        while (stack.length > 1 && stack[stack.length - 1].indent >= indent) stack.pop();
-        const parent = stack[stack.length - 1].node;
-        let node = parent.childMap[name];
-        if (!node) {
-            node = createCatNode(name);
-            parent.childMap[name] = node;
-            parent.children.push(node);
+        const line = raw.trim();
+        if (!line) {
+            flush();
+            return;
         }
-        stack.push({ indent, node });
+        if (line.startsWith("#")) return;
+
+        // 单行紧凑写法：标题 | html | 标签
+        if (!/[:：]/.test(line) && /[|｜]/.test(line)) {
+            flush();
+            const parts = line.split(/[|｜]/).map(s => s.trim());
+            cur.title = parts[0] || "";
+            cur.html = parts[1] || "";
+            cur.labels = splitLabels(parts[2] || "");
+            flush();
+            return;
+        }
+
+        const sepIdx = line.search(/[:：]/);
+        if (sepIdx === -1) return;
+        const key = line.slice(0, sepIdx).trim().toLowerCase();
+        const value = line.slice(sepIdx + 1).trim();
+        if (key === "title") {
+            if (cur.title) flush();
+            cur.title = value;
+        } else if (key === "description" || key === "desc") {
+            cur.description = value;
+        } else if (key === "time" || key === "date") {
+            cur.time = value;
+        } else if (key === "label" || key === "labels" || key === "tag" || key === "tags") {
+            cur.labels = (cur.labels || []).concat(splitLabels(value));
+        } else if (key === "html" || key === "link" || key === "file" || key === "url") {
+            cur.html = value;
+        }
     });
-    return root;
+    flush();
+    return cards;
 }
 
-function buildCategoryTreeFromArticles() {
-    const root = createCatNode("");
-    allArticles.forEach(art => art.catePaths.forEach(path => {
-        if (path.length) ensureCatePath(root, path);
-    }));
-    return root;
-}
-
-async function initCategoryTree() {
-    let root = null;
+async function loadCardTxt(section) {
     try {
-        const res = await fetch(`${BASE_PATH}/${CATEGORY_FILE}`);
-        if (res.ok) root = parseCategoriesTxt(await res.text());
+        const res = await fetch(`${BASE_PATH}/${section.folder}/card.txt`, { cache: "no-cache" });
+        if (!res.ok) return [];
+        return parseCardTxt(await res.text(), section);
     } catch (err) {
-        root = null;
-    }
-    if (!root) {
-        catTree = buildCategoryTreeFromArticles();
-        return;
-    }
-    // categories.txt 中未声明的文章分类补到末尾，避免文章“消失”
-    allArticles.forEach(art => art.catePaths.forEach(path => {
-        if (path.length) ensureCatePath(root, path);
-    }));
-    catTree = root;
-}
-
-function getCateNode(pathArr) {
-    if (!catTree) catTree = buildCategoryTreeFromArticles();
-    let node = catTree;
-    for (const seg of pathArr) {
-        if (!node.childMap[seg]) return null;
-        node = node.childMap[seg];
-    }
-    return node;
-}
-
-function getChildCateNames(pathArr) {
-    const node = getCateNode(pathArr);
-    return node ? node.children.map(child => child.name) : [];
-}
-
-// 读取单篇文章：relPath 形如 "1/00"
-async function loadArticle(relPath) {
-    try {
-        const url = `${BASE_PATH}/${relPath}/config.txt`;
-        const res = await fetch(url);
-        if (!res.ok) return null;
-        const text = await res.text();
-        const cfg = parseConfig(text);
-        cfg.folder = relPath;
-        return cfg;
-    } catch (err) {
-        return null;
+        return [];
     }
 }
 
-// 读取某分类下某编号的文章（优先两位 00~15，兼容旧的一位 0~9）
-async function loadArticleSlot(catFolder, num) {
-    const padded = `${catFolder}/${String(num).padStart(2, "0")}`;
-    let art = await loadArticle(padded);
-    if (!art && num < 10) art = await loadArticle(`${catFolder}/${num}`);
-    return art;
-}
-
-// 流式分批加载：大文件夹 1~8（一级分类），每个下面编号 00~15
-async function streamLoadArticles() {
-    const slots = [];
-    for (let c = 1; c <= MAX_CATEGORY_FOLDER; c++) {
-        for (let n = 0; n <= MAX_ARTICLE_NUM; n++) slots.push([c, n]);
-    }
-    for (let start = 0; start < slots.length; start += BATCH_SIZE) {
-        const batch = slots.slice(start, start + BATCH_SIZE);
-        const loadingTip = container.querySelector(".loading");
-        if (loadingTip) loadingTip.textContent = `正在加载文章...（${Math.min(start + BATCH_SIZE, slots.length)}/${slots.length}）`;
-        const batchResult = await Promise.all(batch.map(([c, n]) => loadArticleSlot(c, n)));
-        const validArts = batchResult.filter(item => item !== null);
-        if (validArts.length > 0) {
-            allArticles = allArticles.concat(validArts);
-            refreshAllUI();
+async function loadSections() {
+    const list = [];
+    for (let i = 1; i <= MAX_BIG_FOLDERS; i++) {
+        let res;
+        try {
+            res = await fetch(`${BASE_PATH}/${i}/config.txt`, { cache: "no-cache" });
+        } catch (err) {
+            break;
         }
-    }
-    const loadingTip = container.querySelector(".loading");
-    if (loadingTip) loadingTip.remove();
-    if (allArticles.length === 0) container.innerHTML = `<div class="empty-tip">未读取到任何文章</div>`;
-}
+        if (!res.ok) break;
 
-// 判断一条分类路径是否属于当前路径下级
-function isPathMatchTarget(catePathArr, targetPathArr) {
-    if (targetPathArr.length === 0) return true;
-    if (catePathArr.length < targetPathArr.length) return false;
-    for (let i = 0; i < targetPathArr.length; i++) {
-        if (catePathArr[i] !== targetPathArr[i]) return false;
-    }
-    return true;
-}
+        const data = parseKeyValue(await res.text());
+        const title = data.title || String(i);
 
-// 【改动3】筛选逻辑 + 新增：推荐页只保留带“推荐”标签文章
-function filterArticleByPath(artList, pathArr, search = "") {
-    let list = [...artList];
-    // 推荐首页专属过滤：只保留label包含“推荐”的文章
-    if (pathArr.length === 0) {
-        list = list.filter(art => art.label.includes("推荐"));
-    } else {
-        // 非推荐页：只保留当前层级及下级文章
-        list = list.filter(art => {
-            return art.catePaths.some(catePath => isPathMatchTarget(catePath, pathArr));
-        });
-    }
-    // 搜索过滤
-    if (!search.trim()) return list;
-    const s = search.toLowerCase();
-    return list.filter(art => {
-        const matchTitle = art.title.toLowerCase().includes(s);
-        const matchDesc = art.description.toLowerCase().includes(s);
-        const matchLabel = art.label.some(tag => tag.toLowerCase().includes(s));
-        let matchCate = false;
-        for (const p of art.catePaths) {
-            if (p.some(name => name.toLowerCase().includes(s))) {
-                matchCate = true;
-                break;
-            }
+        // 直接跳转：支持 link / jump / target / path，或者 direct: true
+        let linkValue = data.link || data.jump || data.target || data.path || "";
+        if (data.direct !== undefined) {
+            const d = data.direct.trim();
+            if (/^(false|0|no|off|否)$/i.test(d)) linkValue = "";
+            else if (/^(true|1|yes|on|是|index)$/i.test(d)) linkValue = "index";
+            else linkValue = d;
         }
-        return matchTitle || matchDesc || matchLabel || matchCate;
+        linkValue = String(linkValue || "").trim();
+        if (/^(true|1|yes|on|是)$/i.test(linkValue)) linkValue = "index";
+        if (/^(false|0|no|off|否)$/i.test(linkValue)) linkValue = "";
+
+        const section = {
+            index: i,
+            folder: String(i),
+            title,
+            link: linkValue,
+            linkUrl: linkValue ? resolveFolderPath(String(i), linkValue) : "",
+            cards: []
+        };
+        // 没有直接跳转时，读取同目录 card.txt
+        if (!section.linkUrl) {
+            section.cards = await loadCardTxt(section);
+        }
+        list.push(section);
+    }
+    return list;
+}
+
+function getAllCards() {
+    const result = [];
+    sections.forEach(section => section.cards.forEach(card => result.push(card)));
+    return result;
+}
+
+function getRecommendedCards() {
+    const recommended = getAllCards().filter(card => card.labels.includes("推荐"));
+    return recommended.length ? recommended : getAllCards();
+}
+
+function filterCards(cards) {
+    const s = currentSearchKey.trim().toLowerCase();
+    if (!s) return cards;
+    return cards.filter(card => {
+        const inTitle = card.title.toLowerCase().includes(s);
+        const inDesc = card.description.toLowerCase().includes(s);
+        const inLabels = card.labels.some(label => label.toLowerCase().includes(s));
+        const inSection = card.section && card.section.title.toLowerCase().includes(s);
+        return inTitle || inDesc || inLabels || inSection;
     });
 }
 
-// 面包屑路径渲染
+// 路径栏渲染
 function renderPathBar() {
-    if (currentPath.length === 0) {
+    if (!currentSection) {
         pathBar.innerHTML = `<span class="path-tip">当前位置：推荐首页</span>`;
         return;
     }
-    let html = `<span class="path-item" data-path="[]">推荐首页</span>`;
-    let tempPath = [];
-    currentPath.forEach(name => {
-        tempPath.push(name);
-        html += `<span class="path-sep">/</span><span class="path-item" data-path='${JSON.stringify(tempPath)}'>${name}</span>`;
-    });
-    pathBar.innerHTML = html;
-    pathBar.querySelectorAll(".path-item").forEach(el => {
-        el.onclick = () => { currentPath = JSON.parse(el.dataset.path); refreshAllUI(); };
+    pathBar.innerHTML = `
+        <span class="path-item" id="homeCrumb">推荐首页</span>
+        <span class="path-sep">/</span>
+        <span class="path-tip">${escapeHtml(currentSection.title)}</span>
+    `;
+    const homeCrumb = document.getElementById("homeCrumb");
+    if (homeCrumb) {
+        homeCrumb.onclick = () => {
+            currentSection = null;
+            currentSearchKey = "";
+            searchInput.value = "";
+            refreshAllUI();
+        };
+    }
+}
+
+// 大标题渲染：推荐 + 每个大文件夹一个标题按钮
+function renderNav() {
+    navBox.innerHTML = "";
+    const entries = [{ title: "推荐", section: null }].concat(
+        sections.map(section => ({ title: section.title, section }))
+    );
+    entries.forEach(entry => {
+        const el = document.createElement("div");
+        el.className = "tab-item";
+        const isActive = entry.section === null
+            ? currentSection === null
+            : currentSection === entry.section;
+        if (isActive) el.classList.add("active");
+        el.textContent = entry.title;
+        el.title = entry.title;
+        el.onclick = () => {
+            // 配了 link：直接跳转到对应 html
+            if (entry.section && entry.section.linkUrl) {
+                window.location.href = entry.section.linkUrl;
+                return;
+            }
+            // 否则显示该大文件夹 card.txt 里的卡片
+            currentSection = entry.section;
+            currentSearchKey = "";
+            searchInput.value = "";
+            refreshAllUI();
+        };
+        navBox.appendChild(el);
     });
 }
 
-// 渲染导航（首页/层级两种模式）
-function renderNav() {
-    level1TabBox.innerHTML = "";
-    layerNavBox.innerHTML = "";
-    if (currentPath.length === 0) {
-        const level1List = getChildCateNames([]);
-        let html = `<div class="tab-item active" data-path="[]">推荐</div>`;
-        level1List.forEach(name => {
-            const targetPath = [name];
-            html += `<div class="tab-item" data-path='${JSON.stringify(targetPath)}'>${name}</div>`;
-        });
-        level1TabBox.innerHTML = html;
-        level1TabBox.querySelectorAll(".tab-item").forEach(el => {
-            el.onclick = () => { currentPath = JSON.parse(el.dataset.path); refreshAllUI(); };
-        });
-        return;
-    }
-    const prevPath = currentPath.slice(0, -1);
-    let navHtml = `<div class="back-btn" data-path='${JSON.stringify(prevPath)}'>← </div>`;
-    const subList = getChildCateNames(currentPath);
-    subList.forEach(name => {
-        const newPath = [...currentPath, name];
-        navHtml += `<div class="sub-tab-item" data-path='${JSON.stringify(newPath)}'>${name}</div>`;
-    });
-    layerNavBox.innerHTML = navHtml;
-    layerNavBox.querySelectorAll("div").forEach(el => {
-        el.onclick = () => { currentPath = JSON.parse(el.dataset.path); refreshAllUI(); };
-    });
+function makeCard(card) {
+    const div = document.createElement("div");
+    div.className = "article-card";
+    div.onclick = () => window.location.href = card.url;
+    div.innerHTML = `
+        <h3>${escapeHtml(card.title)}</h3>
+        <p class="article-desc">${escapeHtml(card.description)}</p>
+        <div class="article-meta">
+            <span>${escapeHtml(card.time)}</span>
+        </div>
+    `;
+    return div;
 }
 
 // 渲染文章卡片
 function renderArticleCards() {
     container.innerHTML = "";
-    const filterArts = filterArticleByPath(allArticles, currentPath, currentSearchKey);
-    if (filterArts.length === 0) {
-        container.innerHTML = `<div class="empty-tip">暂无匹配文章</div>`;
+    const source = currentSection ? currentSection.cards : getRecommendedCards();
+    const list = filterCards(source);
+    if (list.length === 0) {
+        container.innerHTML = `<div class="empty-tip">${currentSection ? "该标题下暂无卡片" : "暂无推荐文章"}</div>`;
         return;
     }
     const wrap = document.createElement("div");
     wrap.className = "article-wrap";
-    filterArts.forEach(art => wrap.appendChild(makeCard(art)));
+    list.forEach(card => wrap.appendChild(makeCard(card)));
     container.appendChild(wrap);
-}
-
-// 【改动1】卡片不渲染标签
-function makeCard(art) {
-    const div = document.createElement("div");
-    div.className = "article-card";
-    div.onclick = () => window.location.href = `${BASE_PATH}/${art.folder}/index.html`;
-    div.innerHTML = `
-        <h3>${art.title}</h3>
-        <p class="article-desc">${art.description}</p>
-        <div class="article-meta">
-            <span>${art.time}</span>
-        </div>
-    `;
-    return div;
 }
 
 // 统一刷新
@@ -566,8 +539,10 @@ searchInput.addEventListener("input", e => {
 
 // 初始化
 window.onload = async () => {
-    await streamLoadArticles();
-    await initCategoryTree();
+    sections = await loadSections();
+    if (sections.length === 0) {
+        container.innerHTML = `<div class="empty-tip">未读取到任何大文件夹</div>`;
+    }
     refreshAllUI();
 };
 </script>
