@@ -465,28 +465,47 @@ function filterCards(cards) {
     });
 }
 
-// 路径栏渲染
+// 路径栏渲染：每一段都可以点击
 function renderPathBar() {
+    pathBar.innerHTML = "";
+    const crumbs = [];
     if (!currentSection) {
-        pathBar.innerHTML = `<span class="path-tip">当前位置：推荐首页</span>`;
-        return;
+        crumbs.push({ label: "推荐首页", onClick: () => refreshAllUI() });
+    } else {
+        crumbs.push({
+            label: "推荐首页",
+            onClick: () => {
+                currentSection = null;
+                currentSub = null;
+                currentSearchKey = "";
+                searchInput.value = "";
+                refreshAllUI();
+            }
+        });
+        crumbs.push({
+            label: currentSection.title,
+            onClick: () => {
+                currentSub = null;
+                refreshAllUI();
+            }
+        });
+        if (currentSub) {
+            crumbs.push({ label: currentSub, onClick: () => refreshAllUI() });
+        }
     }
-    pathBar.innerHTML = `
-        <span class="path-item" id="homeCrumb">推荐首页</span>
-        <span class="path-sep">/</span>
-        <span class="path-tip">${escapeHtml(currentSection.title)}</span>
-        ${currentSub ? `<span class="path-sep">/</span><span class="path-tip">${escapeHtml(currentSub)}</span>` : ""}
-    `;
-    const homeCrumb = document.getElementById("homeCrumb");
-    if (homeCrumb) {
-        homeCrumb.onclick = () => {
-            currentSection = null;
-            currentSub = null;
-            currentSearchKey = "";
-            searchInput.value = "";
-            refreshAllUI();
-        };
-    }
+    crumbs.forEach((crumb, i) => {
+        if (i > 0) {
+            const sep = document.createElement("span");
+            sep.className = "path-sep";
+            sep.textContent = "/";
+            pathBar.appendChild(sep);
+        }
+        const el = document.createElement("span");
+        el.className = "path-item";
+        el.textContent = crumb.label;
+        el.onclick = crumb.onClick;
+        pathBar.appendChild(el);
+    });
 }
 
 // 大标题渲染：推荐 + 每个大文件夹一个一级标题；点进去后改为返回箭头 + 二级标题
@@ -563,7 +582,6 @@ function makeCard(card) {
         <p class="article-desc">${escapeHtml(card.description)}</p>
         <div class="article-meta">
             <span>${escapeHtml(card.time)}</span>
-            <span>${escapeHtml(card.category)}</span>
         </div>
     `;
     return div;
