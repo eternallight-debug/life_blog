@@ -5,10 +5,11 @@ life_blog 目录登记表
 - 每个大文件夹根目录放一个 config.txt：
     title: 大标题名
     link: 点击标题只直接跳转的 html 路径（相对本文件夹；写 index 表示同目录 index.html）
-    link+: 点击标题直接跳转，同时读取同目录 card.txt（带「推荐」标签的卡片进推荐页）
+    link+: 点击标题直接跳转，同时读取同目录 card.txt（写 recommend 字段的卡片进推荐页）
   不写 link / link+ 时，点击标题读取同目录 card.txt 并显示卡片
-- card.txt 里每张卡片用空行分隔，写明 title / description / time / category / label / html
+- card.txt 里每张卡片用空行分隔，写明 title / description / time / category / label / recommend / html
 - 分类保留在每张卡片的 category 字段里
+- recommend: 推荐分（1~10，数字越大越靠前）；不写或为空表示不推荐，同分按时间新→旧、再按原顺序排
 
 1（工具）
   config.txt → link+: 00/index

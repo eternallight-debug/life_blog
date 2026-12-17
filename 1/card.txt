@@ -3,5 +3,6 @@ title: 工具箱
 description: 常用小工具合集，一个入口全搞定
 time: 2026-12-16
 category: 工具
-label: 工具,合集,推荐
+label: 工具,合集
+recommend: 10
 html: 00/index

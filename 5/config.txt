@@ -1,3 +1,3 @@
-# 大文件夹配置：link+ = 点击标题直接跳转，同时读取同目录 card.txt（带「推荐」的卡片进推荐页）
+# 大文件夹配置：link+ = 点击标题直接跳转，同时读取同目录 card.txt（写 recommend 字段的卡片进推荐页）
 title: 音乐
 link+: 00/index

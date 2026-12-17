@@ -1,7 +1,8 @@
-# 卡片清单：link+ 模式下用于推荐页，需写「推荐」标签才会展示
+# 卡片清单：link+ 模式下用于推荐页，需写 recommend 字段才会展示
 title: 音乐
 description: 来听会歌吧
 time: 2026-08-05
 category: 音乐
-label: 音乐,放松,歌曲,推荐
+label: 音乐,放松,歌曲
+recommend: 4
 html: 00/index

@@ -321,6 +321,8 @@ function parseCardTxt(text, section) {
                 time: cur.time || "",
                 category: cur.category || section.title,
                 labels: cur.labels || [],
+                recommend: cur.recommend || 0,
+                order: section.index * 100000 + cards.length,
                 html,
                 url: resolveFolderPath(section.folder, html),
                 section
@@ -361,6 +363,9 @@ function parseCardTxt(text, section) {
             cur.time = value;
         } else if (key === "category" || key === "cate") {
             cur.category = value;
+        } else if (key === "recommend" || key === "recommendation") {
+            const n = Number(value);
+            cur.recommend = Number.isFinite(n) && n > 0 ? Math.min(10, Math.max(1, Math.round(n))) : 0;
         } else if (key === "label" || key === "labels" || key === "tag" || key === "tags") {
             cur.labels = (cur.labels || []).concat(splitLabels(value));
         } else if (key === "html" || key === "link" || key === "file" || key === "url") {
@@ -397,7 +402,7 @@ async function loadSections() {
 
         // 点击行为：
         //   link  或 direct: true → 只直接跳转
-        //   link+                 → 直接跳转，同时读取 card.txt；其中带「推荐」的卡片进推荐页
+        //   link+                 → 直接跳转，同时读取 card.txt；其中写了 recommend 字段的卡片进推荐页
         //   都不写                 → 只读取 card.txt 显示卡片
         const linkPlusRaw = String(data["link+"] || data.linkplus || "").trim();
         let linkValue = linkPlusRaw || data.link || data.jump || data.target || data.path || "";
@@ -455,8 +460,14 @@ function getSectionSubNames(section) {
 }
 
 function getRecommendedCards() {
-    const recommended = getAllCards().filter(card => card.labels.includes("推荐"));
-    return recommended.length ? recommended : getAllCards();
+    const recommended = getAllCards().filter(card => card.recommend > 0);
+    recommended.sort((a, b) => {
+        if (b.recommend !== a.recommend) return b.recommend - a.recommend;
+        const timeCmp = String(b.time || "").localeCompare(String(a.time || ""));
+        if (timeCmp !== 0) return timeCmp;
+        return a.order - b.order;
+    });
+    return recommended;
 }
 
 function filterCards(cards) {
