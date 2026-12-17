@@ -5,9 +5,8 @@
 
     const TRIM = { piano: 3.0, violin: 2.4, flute: 2.4, tom: 1.8 }; // 针对采样响度做增益补偿
     const LOOP_INSTRUMENTS = { violin: true, flute: true };          // 持续音色：循环采样
-    const RELEASE = { piano: 0.26, violin: 0.16, flute: 0.16, tom: 0.09 };
-    const PEDAL_RELEASE = 0.38;                                       // 抬起延音踏板后的止音时间
-    const LEGATO_GAP = 0.12;                                          // 同通道连奏判定间隔（秒）
+    const RELEASE = { piano: 0.22, violin: 0.1, flute: 0.1, tom: 0.08 };
+    const PEDAL_RELEASE = 0.35;                                       // 抬起延音踏板后的止音时间
 
     class MidiPlayer {
         constructor(soundBank) {
@@ -28,15 +27,13 @@
             this._anchorSong = 0;    // 播放锚点：对应的歌曲时间
             this._idx = 0;           // 下一个待调度事件索引
             this._timer = null;
-            this._active = new Map(); // "ch:note" -> rec[]（FIFO，处理同音重叠）
+            this._active = new Map(); // "ch:note" -> {source, gain, target, timbre}
             this._pedal = new Array(16).fill(false);                 // 各通道延音踏板是否踩下
-            this._pedalHeld = Array.from({ length: 16 }, () => new Map()); // 踏板延留中的音：key -> rec[]
-            this._lastEnded = new Array(16).fill(null);              // 各通道上一个结束的音，用于连奏判定
-            this._loopCache = new WeakMap();                         // 采样 -> 循环点缓存
+            this._pedalHeld = Array.from({ length: 16 }, () => new Map()); // 踏板延留中的音
 
             this._volume = 0.8;
-            this._ahead = 0.8;       // 提前调度窗口（秒），留足余量避免主线程卡顿造成断音
-            this._interval = 35;     // 调度器间隔（毫秒）
+            this._ahead = 0.45;      // 提前调度窗口（秒）
+            this._interval = 40;     // 调度器间隔（毫秒）
             this._tail = 0.4;        // 结尾余音
 
             this.onStateChange = null; // (state) => void
@@ -249,45 +246,17 @@
             if (!info || !info.buffer) return; // 采样缺失：静默跳过，不崩溃
 
             const key = ev.channel + ':' + ev.note;
-            let queue = this._active.get(key);
-            if (!queue) {
-                queue = [];
-                this._active.set(key, queue);
-            }
-            // 同音重新触发：旧音快速淡出，但保留它的队列位置等待对应 noteOff，
-            // 避免旧音的 noteOff 把新音提前掐断（同音重叠时会出现不自然的气口）
-            for (const old of queue) {
-                if (!old.released) this._release(old, when, 0.025);
+            const prev = this._active.get(key);
+            if (prev) {
+                this._active.delete(key);
+                this._release(prev, when, 0.02);
             }
             // 同音若仍被延音踏板延留着，重新按下时先收掉旧的
             const heldMap = this._pedalHeld[ev.channel];
-            const heldQueue = heldMap && heldMap.get(key);
-            if (heldQueue && heldQueue.length) {
-                for (const old of heldQueue) {
-                    if (!old.released) this._release(old, when, 0.025);
-                }
+            const prevHeld = heldMap && heldMap.get(key);
+            if (prevHeld) {
                 heldMap.delete(key);
-            }
-
-            // 弦乐/长笛：紧接上一音时从稳定段进入，避免每个音都重新起音造成“换气”断层
-            const isSustained = ev.timbre === 'violin' || ev.timbre === 'flute';
-            let legato = false;
-            if (isSustained) {
-                const last = this._lastEnded[ev.channel];
-                if (last && last.timbre === ev.timbre && when - last.endAt >= -0.03 && when - last.endAt <= LEGATO_GAP) {
-                    legato = true;
-                }
-                if (!legato) {
-                    outer: for (const [k, q] of this._active) {
-                        if (k === key) continue;
-                        for (const rec of q) {
-                            if (rec.channel === ev.channel && rec.timbre === ev.timbre && !rec.released) {
-                                legato = true;
-                                break outer;
-                            }
-                        }
-                    }
-                }
+                this._release(prevHeld, when, 0.02);
             }
 
             let source;
@@ -295,12 +264,12 @@
             source.buffer = info.buffer;
             source.playbackRate.value = info.rate;
 
-            let loopPoints = null;
             if (LOOP_INSTRUMENTS[ev.timbre]) {
-                loopPoints = this._getLoopPoints(info.buffer);
+                const d = info.buffer.duration;
                 source.loop = true;
-                source.loopStart = loopPoints.start;
-                source.loopEnd = loopPoints.end;
+                // 在音量平稳的段落里循环，避开起音和尾部衰减
+                source.loopStart = Math.min(0.8, d * 0.3);
+                source.loopEnd = Math.max(source.loopStart + 0.2, Math.min(d - 0.2, 2.4));
             }
 
             const gain = this.ctx.createGain();
@@ -309,45 +278,34 @@
             const noteComp = (ev.timbre === 'piano' && ev.note > 60)
                 ? Math.min(2.0, Math.pow(2, (ev.note - 60) / 36)) : 1;
             const target = Math.max(0.0005, vel * (TRIM[ev.timbre] || 2.5) * noteComp);
-            const attack = legato ? 0.02 : 0.006;
             gain.gain.setValueAtTime(0.0001, when);
-            gain.gain.linearRampToValueAtTime(target, when + attack);
+            gain.gain.linearRampToValueAtTime(target, when + 0.006);
 
             source.connect(gain);
             gain.connect(this.trackGain || this.master);
-            const startOffset = legato && loopPoints ? loopPoints.start : 0;
-            try { source.start(when, startOffset); } catch (e) { return; }
+            try { source.start(when); } catch (e) { return; }
 
-            const rec = {
-                source, gain, target,
-                timbre: ev.timbre, channel: ev.channel, note: ev.note,
-                endAt: Infinity, released: false
-            };
-            queue.push(rec);
+            const rec = { source, gain, target, timbre: ev.timbre };
+            this._active.set(key, rec);
             source.onended = () => {
+                if (this._active.get(key) === rec) this._active.delete(key);
+                const hm = this._pedalHeld[ev.channel];
+                if (hm && hm.get(key) === rec) hm.delete(key);
                 try { gain.disconnect(); } catch (e) {}
             };
         }
 
         _noteOff(ev, when) {
             const key = ev.channel + ':' + ev.note;
-            const queue = this._active.get(key);
-            if (!queue || queue.length === 0) return;
-            const rec = queue.shift();
-            if (queue.length === 0) this._active.delete(key);
-            this._lastEnded[ev.channel] = { endAt: when, timbre: rec.timbre };
+            const rec = this._active.get(key);
+            if (!rec) return;
+            this._active.delete(key);
             // 钢琴 + 延音踏板踩下：先不松音，等踏板抬起再统一止音
-            if (rec.timbre === 'piano' && this._pedal[ev.channel] && !rec.released) {
-                let heldMap = this._pedalHeld[ev.channel];
-                let heldQueue = heldMap.get(key);
-                if (!heldQueue) {
-                    heldQueue = [];
-                    heldMap.set(key, heldQueue);
-                }
-                heldQueue.push(rec);
+            if (rec.timbre === 'piano' && this._pedal[ev.channel]) {
+                this._pedalHeld[ev.channel].set(key, rec);
                 return;
             }
-            if (!rec.released) this._release(rec, when, RELEASE[rec.timbre] || 0.2);
+            this._release(rec, when, RELEASE[rec.timbre] || 0.2);
         }
 
         // 延音踏板 CC64
@@ -359,11 +317,7 @@
             this._pedal[channel] = false;
             const held = this._pedalHeld[channel];
             if (held && held.size > 0) {
-                held.forEach(queue => {
-                    for (const rec of queue) {
-                        if (!rec.released) this._release(rec, when, PEDAL_RELEASE);
-                    }
-                });
+                held.forEach(rec => this._release(rec, when, PEDAL_RELEASE));
                 held.clear();
             }
         }
@@ -372,45 +326,10 @@
             for (let ch = 0; ch < 16; ch++) {
                 this._pedal[ch] = false;
                 if (this._pedalHeld[ch]) this._pedalHeld[ch].clear();
-                this._lastEnded[ch] = null;
             }
-        }
-
-        _getLoopPoints(buffer) {
-            const cached = this._loopCache.get(buffer);
-            if (cached) return cached;
-            const sr = buffer.sampleRate;
-            const dur = buffer.duration;
-            const data = buffer.getChannelData(0);
-            const targetStart = Math.min(0.7, dur * 0.22);
-            let targetEnd = Math.max(targetStart + 0.6, Math.min(dur - 0.15, 2.85));
-            if (targetEnd > dur - 0.05) targetEnd = dur - 0.05;
-            const findUpZero = (time) => {
-                const center = Math.max(1, Math.min(data.length - 2, Math.round(time * sr)));
-                const span = Math.max(64, Math.round(sr * 0.05));
-                for (let off = 0; off < span; off++) {
-                    for (const idx of [center + off, center - off]) {
-                        if (idx > 0 && idx < data.length - 1 && data[idx] <= 0 && data[idx + 1] > 0) {
-                            return idx / sr;
-                        }
-                    }
-                }
-                return time;
-            };
-            let start = findUpZero(targetStart);
-            let end = findUpZero(targetEnd);
-            if (end <= start + 0.3) {
-                start = targetStart;
-                end = targetEnd;
-            }
-            const result = { start, end };
-            this._loopCache.set(buffer, result);
-            return result;
         }
 
         _release(rec, when, release) {
-            if (rec.released) return;
-            rec.released = true;
             const ctx = this.ctx;
             const t = Math.max(when, ctx.currentTime);
             const g = rec.gain.gain;
@@ -421,10 +340,8 @@
                     g.cancelScheduledValues(t);
                     g.setValueAtTime(rec.target, t);
                 }
-                g.exponentialRampToValueAtTime(0.0001, t + release);
-            } catch (e) {
-                try { g.linearRampToValueAtTime(0.0001, t + release); } catch (e2) {}
-            }
+                g.linearRampToValueAtTime(0.0001, t + release);
+            } catch (e) {}
             try { rec.source.stop(t + release + 0.05); } catch (e) {}
         }
 
@@ -434,26 +351,16 @@
                 this._resetPedal();
                 return;
             }
-            const now = this.ctx.currentTime;
-            this._active.forEach(queue => {
-                for (const rec of queue) {
-                    if (!rec.released) this._release(rec, now, fade);
-                }
-            });
+            this._active.forEach(rec => this._release(rec, this.ctx.currentTime, fade));
             this._active.clear();
             for (let ch = 0; ch < 16; ch++) {
                 const held = this._pedalHeld[ch];
                 if (held && held.size > 0) {
-                    held.forEach(queue => {
-                        for (const rec of queue) {
-                            if (!rec.released) this._release(rec, now, fade);
-                        }
-                    });
+                    held.forEach(rec => this._release(rec, this.ctx.currentTime, fade));
                     held.clear();
                 }
                 this._pedal[ch] = false;
             }
-            this._lastEnded.fill(null);
         }
 
         _handleEnded() {
