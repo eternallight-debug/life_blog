@@ -71,14 +71,15 @@
             color: #999;
             font-size: 14px;
         }
-        /* 2. 主布局：横屏时大标题在右侧侧栏 */
+        /* 2. 主布局：横屏时大标题在左侧侧栏 */
         .page-layout {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) 80px;
+            grid-template-columns: 80px minmax(0, 1fr);
             gap: 24px;
             align-items: start;
         }
         .nav-panel {
+            order: -1;
             position: sticky;
             top: 24px;
             max-height: calc(100vh - 48px);
