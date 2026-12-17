@@ -4,18 +4,21 @@ life_blog 目录登记表
 - 有几个一级大标题，就有几个大文件夹（1、2、3…按顺序读取）
 - 每个大文件夹根目录放一个 config.txt：
     title: 大标题名
-    link: 点击标题直接跳转的 html 路径（相对本文件夹；写 index 表示同目录 index.html）
-  不写 link 时，点击标题会读取同目录 card.txt 并显示卡片
+    link: 点击标题只直接跳转的 html 路径（相对本文件夹；写 index 表示同目录 index.html）
+    link+: 点击标题直接跳转，同时读取同目录 card.txt（带「推荐」标签的卡片进推荐页）
+  不写 link / link+ 时，点击标题读取同目录 card.txt 并显示卡片
 - card.txt 里每张卡片用空行分隔，写明 title / description / time / category / label / html
 - 分类保留在每张卡片的 category 字段里
 
 1（工具）
-  config.txt（不写 link，读取 card.txt）
-  card.txt：00/index → 工具箱
+  config.txt → link+: 00/index
+  入口：1/00/index.html（工具箱）
+  card.txt：00/index → 工具箱（推荐）
 
 2（书架）
-  config.txt → link: 00/index
+  config.txt → link+: 00/index
   入口：2/00/index.html（书架）
+  card.txt：00/index → 书架（推荐）
 
 3（杂谈）
   config.txt（不写 link，读取 card.txt）
@@ -29,8 +32,9 @@ life_blog 目录登记表
     02/index → 奇思妙想
 
 5（音乐）
-  config.txt → link: 00/index
+  config.txt → link+: 00/index
   入口：5/00/index.html（音乐）
+  card.txt：00/index → 音乐（推荐）
 
 6（游戏）
   config.txt（不写 link，读取 card.txt）

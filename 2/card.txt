@@ -1,0 +1,7 @@
+# 卡片清单：link+ 模式下用于推荐页，需写「推荐」标签才会展示
+title: 书架
+description: 黄金屋，颜如玉
+time: 2026-08-12
+category: 书架/名著
+label: 阅读,名著,读书,看书,推荐
+html: 00/index

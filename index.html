@@ -395,9 +395,13 @@ async function loadSections() {
         const data = parseKeyValue(await res.text());
         const title = data.title || String(i);
 
-        // 直接跳转：支持 link / jump / target / path，或者 direct: true
-        let linkValue = data.link || data.jump || data.target || data.path || "";
-        if (data.direct !== undefined) {
+        // 点击行为：
+        //   link  或 direct: true → 只直接跳转
+        //   link+                 → 直接跳转，同时读取 card.txt；其中带「推荐」的卡片进推荐页
+        //   都不写                 → 只读取 card.txt 显示卡片
+        const linkPlusRaw = String(data["link+"] || data.linkplus || "").trim();
+        let linkValue = linkPlusRaw || data.link || data.jump || data.target || data.path || "";
+        if (data.direct !== undefined && !linkPlusRaw) {
             const d = data.direct.trim();
             if (/^(false|0|no|off|否)$/i.test(d)) linkValue = "";
             else if (/^(true|1|yes|on|是|index)$/i.test(d)) linkValue = "index";
@@ -406,17 +410,19 @@ async function loadSections() {
         linkValue = String(linkValue || "").trim();
         if (/^(true|1|yes|on|是)$/i.test(linkValue)) linkValue = "index";
         if (/^(false|0|no|off|否)$/i.test(linkValue)) linkValue = "";
+        const isLinkPlus = Boolean(linkPlusRaw && linkValue);
 
         const section = {
             index: i,
             folder: String(i),
             title,
             link: linkValue,
+            linkPlus: isLinkPlus,
             linkUrl: linkValue ? resolveFolderPath(String(i), linkValue) : "",
             cards: []
         };
-        // 没有直接跳转时，读取同目录 card.txt
-        if (!section.linkUrl) {
+        // 没有直接跳转时读 card.txt；link+ 虽然直接跳转，也读 card.txt 供推荐页使用
+        if (!section.linkUrl || section.linkPlus) {
             section.cards = await loadCardTxt(section);
         }
         list.push(section);
