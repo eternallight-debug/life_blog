@@ -4,5 +4,5 @@ description: 什么，你找不到好看的电影了？
 time: 2026-09-05
 category: 电影
 label: 电影,艺术,解说
-recommend: 2
+recommend: 7
 html: 00/index

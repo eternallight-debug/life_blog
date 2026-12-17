@@ -4,5 +4,5 @@ description: 黄金屋，颜如玉
 time: 2026-08-12
 category: 书架/名著
 label: 阅读,名著,读书,看书
-recommend: 9
+recommend: 10
 html: 00/index

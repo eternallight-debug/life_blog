@@ -10,7 +10,7 @@ description: 事情可能不是你认为的那样
 time: 2026-07-22
 category: 知识/心理学
 label: 心理学,认知,认知误差,真相
-recommend: 7
+recommend: 4
 html: 00/index
 
 title: 徐霞客与木增
@@ -18,7 +18,7 @@ description: 来时千里知心客，送别家乡骨肉亲
 time: 2026-07-31
 category: 知识/历史
 label: 徐霞客,木增,回家,情谊,义气,丽江
-recommend: 6
+recommend: 3
 html: 01/index
 
 title: 奇思妙想
@@ -26,5 +26,5 @@ description: 呃呃呃，，，突然有个疑问
 time: 2026-08-04
 category: 知识/百科
 label: 百科,奇思妙想,有趣,无聊
-recommend: 5
+recommend: 2
 html: 02/index

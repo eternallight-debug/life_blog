@@ -4,5 +4,5 @@ description: 来玩
 time: 2026-09-19
 category: 游戏
 label: 游戏,棋,娱乐,汉诺塔
-recommend: 3
+recommend: 6
 html: 00/index
