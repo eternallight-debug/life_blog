@@ -244,6 +244,7 @@ const MAX_BIG_FOLDERS = 99;
 // 全局数据
 let sections = [];        // 大文件夹：{ index, folder, title, link, linkUrl, cards }
 let currentSection = null; // null = 推荐首页；否则为某个大文件夹对象
+let currentSub = null;     // 当前选中的二级标题名；null = 显示该大文件夹全部卡片
 let currentSearchKey = "";
 
 // DOM容器
@@ -428,6 +429,24 @@ function getAllCards() {
     return result;
 }
 
+// 取一张卡片的二级标题：分类路径的第二段；没有多级时用分类本身
+function getCardSubName(card, section) {
+    const parts = String(card.category || section.title)
+        .split("/").map(s => s.trim()).filter(Boolean);
+    if (parts.length > 1) return parts[1];
+    return parts[0] || section.title;
+}
+
+// 某个大文件夹下的全部二级标题（按卡片顺序去重）
+function getSectionSubNames(section) {
+    const names = [];
+    section.cards.forEach(card => {
+        const name = getCardSubName(card, section);
+        if (name && !names.includes(name)) names.push(name);
+    });
+    return names;
+}
+
 function getRecommendedCards() {
     const recommended = getAllCards().filter(card => card.labels.includes("推荐"));
     return recommended.length ? recommended : getAllCards();
@@ -456,11 +475,13 @@ function renderPathBar() {
         <span class="path-item" id="homeCrumb">推荐首页</span>
         <span class="path-sep">/</span>
         <span class="path-tip">${escapeHtml(currentSection.title)}</span>
+        ${currentSub ? `<span class="path-sep">/</span><span class="path-tip">${escapeHtml(currentSub)}</span>` : ""}
     `;
     const homeCrumb = document.getElementById("homeCrumb");
     if (homeCrumb) {
         homeCrumb.onclick = () => {
             currentSection = null;
+            currentSub = null;
             currentSearchKey = "";
             searchInput.value = "";
             refreshAllUI();
@@ -468,18 +489,51 @@ function renderPathBar() {
     }
 }
 
-// 大标题渲染：推荐 + 每个大文件夹一个标题按钮
+// 大标题渲染：推荐 + 每个大文件夹一个一级标题；点进去后改为返回箭头 + 二级标题
 function renderNav() {
     navBox.innerHTML = "";
+
+    // 已点开某个一级标题：一级标题隐藏，显示返回箭头 + 二级标题
+    if (currentSection) {
+        const back = document.createElement("div");
+        back.className = "tab-item";
+        back.textContent = "←";
+        back.title = "返回一级标题";
+        back.setAttribute("aria-label", "返回一级标题");
+        back.onclick = () => {
+            currentSection = null;
+            currentSub = null;
+            currentSearchKey = "";
+            searchInput.value = "";
+            refreshAllUI();
+        };
+        navBox.appendChild(back);
+
+        getSectionSubNames(currentSection).forEach(name => {
+            const el = document.createElement("div");
+            el.className = "tab-item";
+            if (currentSub === name) el.classList.add("active");
+            el.textContent = name;
+            el.title = name;
+            el.onclick = () => {
+                currentSub = name;
+                currentSearchKey = "";
+                searchInput.value = "";
+                refreshAllUI();
+            };
+            navBox.appendChild(el);
+        });
+        return;
+    }
+
+    // 一级标题列表
     const entries = [{ title: "推荐", section: null }].concat(
         sections.map(section => ({ title: section.title, section }))
     );
     entries.forEach(entry => {
         const el = document.createElement("div");
         el.className = "tab-item";
-        const isActive = entry.section === null
-            ? currentSection === null
-            : currentSection === entry.section;
+        const isActive = entry.section === null;
         if (isActive) el.classList.add("active");
         el.textContent = entry.title;
         el.title = entry.title;
@@ -489,8 +543,9 @@ function renderNav() {
                 window.location.href = entry.section.linkUrl;
                 return;
             }
-            // 否则显示该大文件夹 card.txt 里的卡片
+            // 否则显示该大文件夹的二级标题和卡片
             currentSection = entry.section;
+            currentSub = null;
             currentSearchKey = "";
             searchInput.value = "";
             refreshAllUI();
@@ -517,10 +572,14 @@ function makeCard(card) {
 // 渲染文章卡片
 function renderArticleCards() {
     container.innerHTML = "";
-    const source = currentSection ? currentSection.cards : getRecommendedCards();
+    let source = currentSection ? currentSection.cards : getRecommendedCards();
+    if (currentSection && currentSub) {
+        source = source.filter(card => getCardSubName(card, currentSection) === currentSub);
+    }
     const list = filterCards(source);
     if (list.length === 0) {
-        container.innerHTML = `<div class="empty-tip">${currentSection ? "该标题下暂无卡片" : "暂无推荐文章"}</div>`;
+        const emptyText = currentSub ? "该分类下暂无卡片" : (currentSection ? "该标题下暂无卡片" : "暂无推荐文章");
+        container.innerHTML = `<div class="empty-tip">${emptyText}</div>`;
         return;
     }
     const wrap = document.createElement("div");
