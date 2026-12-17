@@ -536,9 +536,9 @@
             background:
                 radial-gradient(circle at 32% 28%, rgba(255, 250, 238, 0.28), transparent 58%),
                 repeating-radial-gradient(circle at center,
-                    transparent 0 4.55%,
-                    rgba(128, 108, 80, 0.16) 4.55% 5.05%,
-                    transparent 5.05% 9.1%
+                    transparent 0 4.3%,
+                    rgba(100, 80, 52, 0.36) 4.3% 5.1%,
+                    transparent 5.1% 9.1%
                 ),
                 radial-gradient(circle at center,
                     rgba(250, 240, 218, 0.38) 0 34.62%,
@@ -1431,7 +1431,7 @@
             }
             const [r, g, b] = rgb;
             const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-            vinylDisk.classList.toggle('white', luminance < 150);
+            vinylDisk.classList.toggle('white', luminance < 85);
         }
 
         function getImageAverageColor(imgSrc, callback) {
