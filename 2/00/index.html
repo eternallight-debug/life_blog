@@ -170,6 +170,69 @@
             opacity: 0.6;
         }
 
+        /* ===== 纯 CSS 封面：按书名生成配色 + 竖排书名，无需图片 ===== */
+        .book-card .cover-wrap.cover-css {
+            align-items: stretch;
+            justify-content: flex-start;
+            background: linear-gradient(155deg, hsl(var(--h) 42% 56%), hsl(var(--h2) 38% 36%));
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 3px 10px rgba(0, 0, 0, 0.05);
+            padding: 14px 12px 14px 20px;
+        }
+        .cover-css::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 10px;
+            background: linear-gradient(90deg, rgba(0, 0, 0, 0.34), rgba(255, 255, 255, 0.16));
+        }
+        .cover-css::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.055) 0 1px, transparent 1px 4px),
+                linear-gradient(200deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.16));
+            opacity: 0.9;
+        }
+        .cover-css .cover-seal {
+            position: absolute;
+            left: 22px;
+            top: 14px;
+            width: 26px;
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.36);
+            color: #fff;
+            font-family: "Songti SC", "STSong", "Source Han Serif SC", serif;
+            font-size: 15px;
+            line-height: 1;
+        }
+        .cover-css .cover-vtitle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            font-family: "Songti SC", "STSong", "Source Han Serif SC", serif;
+            font-size: 17px;
+            line-height: 1.45;
+            letter-spacing: 3px;
+            color: rgba(255, 255, 255, 0.95);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+            overflow: hidden;
+            white-space: nowrap;
+            word-break: keep-all;
+            overflow-wrap: normal;
+        }
+
         .book-card .title {
             font-size: 17px;
             font-weight: 600;
@@ -363,13 +426,13 @@
             return str.replace(/[&<>"']/g, m => map[m]);
         }
 
-        function getFallbackIcon(title) {
-            const emojis = ['📕', '📗', '📘', '📙', '📒', '📓', '📔', '📖', '📚', '📜', '📄', '📑', '📰', '🔖'];
+        // 按书名生成稳定的封面色相（同一本书永远是同一个颜色）
+        function getCoverHue(title) {
             let hash = 0;
-            for (let i = 0; i < title.length; i++) {
-                hash = (hash * 31 + title.charCodeAt(i)) & 0xffff;
+            for (const ch of String(title)) {
+                hash = (hash * 131 + ch.codePointAt(0)) % 360;
             }
-            return emojis[hash % emojis.length] || '📖';
+            return hash;
         }
 
         // ================================================================
@@ -399,7 +462,7 @@
                         body.match(/^\[([\s\S]*?)\]\(([^)]*)\)$/);
                     let title = (m ? m[1] : body).trim();
                     title = title.replace(/\/$/, '').trim();
-                    if (title) books.push({ title, fallbackIcon: getFallbackIcon(title) });
+                    if (title) books.push({ title, hue: getCoverHue(title) });
                 }
 
                 if (books.length === 0) {
@@ -418,13 +481,16 @@
 
         function bookCardHTML(book) {
             const encoded = encodeURIComponent(book.title);
-            const imgSrc = `assets/img/picture/${encodeURIComponent(book.title)}.webp`;
+            const hue = book.hue;
+            const hue2 = (hue + 26) % 360;
+            const chars = Array.from(book.title);
+            const seal = chars[0] || '书';
+            const shown = chars.length > 9 ? chars.slice(0, 9).join('') + '…' : book.title;
             return `
                 <div class="book-card" data-book="${encoded}" data-title="${escapeHtml(book.title)}">
-                    <div class="cover-wrap">
-                        <img data-src="${imgSrc}" alt="${escapeHtml(book.title)}" loading="lazy" decoding="async"
-                             onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
-                        <span class="fallback-icon" style="display:none;">${book.fallbackIcon}</span>
+                    <div class="cover-wrap cover-css" style="--h:${hue}; --h2:${hue2}">
+                        <span class="cover-seal">${escapeHtml(seal)}</span>
+                        <span class="cover-vtitle">${escapeHtml(shown)}</span>
                     </div>
                     <div class="title">${escapeHtml(book.title)}</div>
                 </div>

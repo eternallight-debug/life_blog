@@ -527,6 +527,69 @@
             word-break: break-word;
             line-height: 1.3;
         }
+
+        /* ===== 纯 CSS 分册封面：按名称生成配色 + 竖排书名 ===== */
+        .card-item .cover-wrap.cover-css {
+            align-items: stretch;
+            justify-content: flex-start;
+            background: linear-gradient(155deg, hsl(var(--h) 42% 56%), hsl(var(--h2) 38% 36%));
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 3px 10px rgba(0, 0, 0, 0.05);
+            padding: 12px 10px 12px 18px;
+        }
+        .card-item .cover-css::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 9px;
+            background: linear-gradient(90deg, rgba(0, 0, 0, 0.34), rgba(255, 255, 255, 0.16));
+        }
+        .card-item .cover-css::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.055) 0 1px, transparent 1px 4px),
+                linear-gradient(200deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.16));
+            opacity: 0.9;
+        }
+        .card-item .cover-css .cover-seal {
+            position: absolute;
+            left: 20px;
+            top: 12px;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.36);
+            color: #fff;
+            font-family: "Songti SC", "STSong", "Source Han Serif SC", serif;
+            font-size: 14px;
+            line-height: 1;
+        }
+        .card-item .cover-css .cover-vtitle {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            font-family: "Songti SC", "STSong", "Source Han Serif SC", serif;
+            font-size: 16px;
+            line-height: 1.45;
+            letter-spacing: 3px;
+            color: rgba(255, 255, 255, 0.95);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+            overflow: hidden;
+            white-space: nowrap;
+            word-break: keep-all;
+            overflow-wrap: normal;
+        }
         .card-item .card-name {
             font-size: 16px;
             font-weight: 600;
@@ -1543,7 +1606,7 @@
             return params.get('book') || '';
         }
         const BOOK = getBookName();
-const BOOK_ROOT = '../../books/' + BOOK;
+const BOOK_ROOT = '../../books/' + encodeURIComponent(BOOK);
         if (!BOOK) {
             document.getElementById('mainContent').innerHTML = `
                 <div class="error-wrap">
@@ -1631,6 +1694,15 @@ const BOOK_ROOT = '../../books/' + BOOK;
         function escapeHtml(str) {
             const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
             return str.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        // 按名称生成稳定的封面色相（与书架页同一套算法，配色一致）
+        function coverHue(name) {
+            let hash = 0;
+            for (const ch of String(name)) {
+                hash = (hash * 131 + ch.codePointAt(0)) % 360;
+            }
+            return hash;
         }
 
         function resolveFilename(title) {
@@ -1983,7 +2055,7 @@ const BOOK_ROOT = '../../books/' + BOOK;
             if (isLoading) return;
             isLoading = true;
             const pathStr = joinPath(segments);
-            const base = pathStr ? `${BOOK_ROOT}/${pathStr}` : `${BOOK}`;
+            const base = pathStr ? `${BOOK_ROOT}/${pathStr}` : `${BOOK_ROOT}`;
 
             mainContent.innerHTML = `
                 <div class="sk-grid">${'<div class="sk-card"></div>'.repeat(8)}</div>
@@ -2092,13 +2164,16 @@ const BOOK_ROOT = '../../books/' + BOOK;
                 html += `<div style="font-size:15px;font-weight:500;color:#666;margin:4px 0 12px;">分册</div>`;
                 html += `<div class="cards-grid">`;
                 for (const f of folders) {
-                    const basePath = pathStack.length ? `${BOOK_ROOT}/${pathStack.join('/')}` : `${BOOK}`;
-                    const coverPath = `${basePath}/picture/${encodeURIComponent(f.name)}.webp`;
+                    const hue = coverHue(f.name);
+                    const hue2 = (hue + 26) % 360;
+                    const chars = Array.from(f.name);
+                    const seal = chars[0] || '书';
+                    const shown = chars.length > 9 ? chars.slice(0, 9).join('') + '…' : f.name;
                     html += `
                         <div class="card-item" data-folder="${escapeHtml(f.name)}">
-                            <div class="cover-wrap">
-                                <img src="${coverPath}" alt="${escapeHtml(f.name)}" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
-                                <div class="no-image" style="display:none;">${escapeHtml(f.name)}</div>
+                            <div class="cover-wrap cover-css" style="--h:${hue}; --h2:${hue2}">
+                                <span class="cover-seal">${escapeHtml(seal)}</span>
+                                <span class="cover-vtitle">${escapeHtml(shown)}</span>
                             </div>
                             <div class="card-name">${escapeHtml(f.name)}</div>
                             <div class="card-sub">点击进入</div>

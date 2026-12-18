@@ -172,6 +172,36 @@
             padding: 60px 0;
             font-size: 15px;
         }
+        /* 加载占位骨架：数据还没到时先撑住版面，避免整页空白 */
+        .skeleton-card {
+            cursor: default;
+            pointer-events: none;
+        }
+        .skeleton-card:hover {
+            transform: none;
+            box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+        }
+        .sk-line {
+            height: 12px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #f0f0f0 25%, #f7f7f7 37%, #f0f0f0 63%);
+            background-size: 400% 100%;
+            animation: sk-shimmer 1.4s ease infinite;
+        }
+        .sk-line.sk-title {
+            height: 18px;
+            width: 62%;
+            margin-bottom: 14px;
+        }
+        .sk-line.sk-short {
+            width: 40%;
+            margin-bottom: 0;
+        }
+        @keyframes sk-shimmer {
+            0% { background-position: 100% 50%; }
+            100% { background-position: 0 50%; }
+        }
         .loading {
             color: #666;
             text-align: center;
@@ -250,6 +280,9 @@ let sections = [];        // 大文件夹：{ index, folder, title, link, linkUr
 let currentSection = null; // null = 推荐首页；否则为某个大文件夹对象
 let currentCategoryPath = []; // 当前选中的分类路径（相对大文件夹，支持多级）
 let currentSearchKey = "";
+let isLoadingSections = true;   // 流式加载是否还在进行
+let lastCardsKey = "";          // 卡片列表指纹，内容没变就不重建 DOM
+let renderQueued = false;       // 渲染节流标记
 
 // DOM容器
 const container = document.getElementById("blog-container");
@@ -437,64 +470,105 @@ async function loadCardTxt(section) {
     }
 }
 
-async function loadSections() {
-    const list = [];
-    for (let i = 1; i <= MAX_BIG_FOLDERS; i++) {
-        let res;
-        try {
-            res = await fetch(`${BASE_PATH}/${i}/config.txt`, { cache: "no-cache" });
-        } catch (err) {
+// 解析单个大文件夹的 config.txt
+function buildSection(i, data) {
+    const title = data.title || String(i);
+
+    // 点击行为：
+    //   link  或 direct: true → 只直接跳转
+    //   link+                 → 直接跳转，同时读取 card.txt；其中写了 recommend 字段的卡片进推荐页
+    //   都不写                 → 只读取 card.txt 显示卡片
+    const linkPlusRaw = String(data["link+"] || data.linkplus || "").trim();
+    let linkValue = linkPlusRaw || data.link || data.jump || data.target || data.path || "";
+    if (data.direct !== undefined && !linkPlusRaw) {
+        const d = data.direct.trim();
+        if (/^(false|0|no|off|否)$/i.test(d)) linkValue = "";
+        else if (/^(true|1|yes|on|是|index)$/i.test(d)) linkValue = "index";
+        else linkValue = d;
+    }
+    linkValue = String(linkValue || "").trim();
+    if (/^(true|1|yes|on|是)$/i.test(linkValue)) linkValue = "index";
+    if (/^(false|0|no|off|否)$/i.test(linkValue)) linkValue = "";
+    const isLinkPlus = Boolean(linkPlusRaw && linkValue);
+
+    // 分类开关：config.txt 里写 category: yes 才启用分类
+    const categoryRaw = String(data.category || data.categories || "").trim();
+    const categoryEnabled = /^(yes|true|1|on)$/i.test(categoryRaw);
+
+    return {
+        index: i,
+        folder: String(i),
+        title,
+        link: linkValue,
+        linkPlus: isLinkPlus,
+        linkUrl: linkValue ? resolveFolderPath(String(i), linkValue) : "",
+        categoryEnabled,
+        categoryTree: null,
+        hasCategories: false,
+        cards: [],
+        cardsLoaded: false
+    };
+}
+
+// 流式加载：config.txt 一到就渲染一级标题，card.txt 并行加载、到一批补一批卡片
+// onProgress: 有新数据时回调（调用方负责节流渲染）
+const CONFIG_CONCURRENCY = 4;
+
+async function loadSections(onProgress) {
+    let stopped = false;
+    let next = 1;
+    const inflight = new Map();
+
+    // 同时挂起多个 config.txt 请求，避免一个个排队等往返
+    const launch = i => {
+        if (stopped || i > MAX_BIG_FOLDERS || inflight.has(i)) return;
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const p = fetch(`${BASE_PATH}/${i}/config.txt`, {
+            cache: "no-cache",
+            signal: ctrl ? ctrl.signal : undefined
+        })
+            .then(res => (res.ok ? res.text() : null))
+            .catch(() => null);
+        inflight.set(i, { promise: p, ctrl });
+    };
+    for (let k = 0; k < CONFIG_CONCURRENCY; k++) launch(next + k);
+
+    while (!stopped) {
+        const job = inflight.get(next);
+        if (!job) break;
+        const text = await job.promise;
+        inflight.delete(next);
+        if (text === null) {
+            stopped = true;
+            // 已经确定后面没有更多编号了，取消多余的探测请求
+            inflight.forEach(item => { try { item.ctrl && item.ctrl.abort(); } catch (e) {} });
+            inflight.clear();
             break;
         }
-        if (!res.ok) break;
 
-        const data = parseKeyValue(await res.text());
-        const title = data.title || String(i);
+        const section = buildSection(next, parseKeyValue(text));
+        sections.push(section);
+        next++;
+        if (onProgress) onProgress();     // 一级标题立刻出现
 
-        // 点击行为：
-        //   link  或 direct: true → 只直接跳转
-        //   link+                 → 直接跳转，同时读取 card.txt；其中写了 recommend 字段的卡片进推荐页
-        //   都不写                 → 只读取 card.txt 显示卡片
-        const linkPlusRaw = String(data["link+"] || data.linkplus || "").trim();
-        let linkValue = linkPlusRaw || data.link || data.jump || data.target || data.path || "";
-        if (data.direct !== undefined && !linkPlusRaw) {
-            const d = data.direct.trim();
-            if (/^(false|0|no|off|否)$/i.test(d)) linkValue = "";
-            else if (/^(true|1|yes|on|是|index)$/i.test(d)) linkValue = "index";
-            else linkValue = d;
-        }
-        linkValue = String(linkValue || "").trim();
-        if (/^(true|1|yes|on|是)$/i.test(linkValue)) linkValue = "index";
-        if (/^(false|0|no|off|否)$/i.test(linkValue)) linkValue = "";
-        const isLinkPlus = Boolean(linkPlusRaw && linkValue);
-
-        // 分类开关：config.txt 里写 category: yes 才启用分类
-        const categoryRaw = String(data.category || data.categories || "").trim();
-        const categoryEnabled = /^(yes|true|1|on)$/i.test(categoryRaw);
-
-        const section = {
-            index: i,
-            folder: String(i),
-            title,
-            link: linkValue,
-            linkPlus: isLinkPlus,
-            linkUrl: linkValue ? resolveFolderPath(String(i), linkValue) : "",
-            categoryEnabled,
-            categoryTree: null,
-            hasCategories: false,
-            cards: []
-        };
         // 没有直接跳转时读 card.txt；link+ 虽然直接跳转，也读 card.txt 供推荐页使用
         if (!section.linkUrl || section.linkPlus) {
-            section.cards = await loadCardTxt(section);
+            loadCardTxt(section).then(cards => {
+                section.cards = cards;
+                section.cardsLoaded = true;
+                if (section.categoryEnabled) {
+                    section.categoryTree = buildCategoryTree(section);
+                    section.hasCategories = section.categoryTree.children.length > 0;
+                }
+                if (onProgress) onProgress();   // 卡片到货，增量补上
+            });
+        } else {
+            section.cardsLoaded = true;
         }
-        if (section.categoryEnabled) {
-            section.categoryTree = buildCategoryTree(section);
-            section.hasCategories = section.categoryTree.children.length > 0;
-        }
-        list.push(section);
+
+        for (let k = 0; k < CONFIG_CONCURRENCY; k++) launch(next + k);
     }
-    return list;
+    return sections;
 }
 
 function getAllCards() {
@@ -673,24 +747,56 @@ function makeCard(card) {
     return div;
 }
 
+// 加载骨架：数据还没到时先占位
+function renderSkeleton(count) {
+    const wrap = document.createElement("div");
+    wrap.className = "article-wrap";
+    for (let i = 0; i < (count || 6); i++) {
+        const sk = document.createElement("div");
+        sk.className = "article-card skeleton-card";
+        sk.innerHTML = '<div class="sk-line sk-title"></div><div class="sk-line"></div><div class="sk-line sk-short"></div>';
+        wrap.appendChild(sk);
+    }
+    container.innerHTML = "";
+    container.appendChild(wrap);
+}
+
 // 渲染文章卡片
 function renderArticleCards() {
-    container.innerHTML = "";
     let source = currentSection ? currentSection.cards : getRecommendedCards();
     if (currentSection && currentCategoryPath.length > 0) {
         source = source.filter(card => cardMatchesCategory(card, currentSection, currentCategoryPath));
     }
     const list = filterCards(source);
+
+    // 还在加载、且当前区域一张卡都没有：显示骨架而不是“暂无”
+    const waiting = isLoadingSections
+        && (currentSection ? !currentSection.cardsLoaded : sections.length === 0)
+        && !currentSearchKey;
+    if (list.length === 0 && waiting) {
+        if (!container.querySelector(".skeleton-card")) renderSkeleton(6);
+        lastCardsKey = "";
+        return;
+    }
+
     if (list.length === 0) {
+        lastCardsKey = "";
         const emptyText = currentCategoryPath.length > 0
             ? "该分类下暂无卡片"
             : (currentSection ? "该标题下暂无卡片" : "暂无推荐文章");
         container.innerHTML = `<div class="empty-tip">${emptyText}</div>`;
         return;
     }
+
+    // 内容没变就不重建 DOM，避免流式加载时反复闪动
+    const key = list.map(card => card.url + "|" + card.title).join("\n");
+    if (key === lastCardsKey) return;
+    lastCardsKey = key;
+
     const wrap = document.createElement("div");
     wrap.className = "article-wrap";
     list.forEach(card => wrap.appendChild(makeCard(card)));
+    container.innerHTML = "";
     container.appendChild(wrap);
 }
 
@@ -701,17 +807,37 @@ function refreshAllUI() {
     renderArticleCards();
 }
 
+// 流式加载期间合并渲染，一帧最多刷一次
+function scheduleRender() {
+    if (renderQueued) return;
+    renderQueued = true;
+    requestAnimationFrame(() => {
+        renderQueued = false;
+        refreshAllUI();
+    });
+}
+
 // 搜索监听
 searchInput.addEventListener("input", e => {
     currentSearchKey = e.target.value.trim();
     renderArticleCards();
 });
 
-// 初始化
+// 初始化：先出骨架，再流式补齐标题和卡片
 window.onload = async () => {
-    sections = await loadSections();
+    if (sections.length === 0 && !container.querySelector(".skeleton-card")) renderSkeleton(6);
+    try {
+        await loadSections(scheduleRender);
+    } catch (err) {
+        console.warn("加载大文件夹失败:", err);
+    }
+    isLoadingSections = false;
     if (sections.length === 0) {
+        lastCardsKey = "";
         container.innerHTML = `<div class="empty-tip">未读取到任何大文件夹</div>`;
+        renderNav();
+        renderPathBar();
+        return;
     }
     refreshAllUI();
 };
