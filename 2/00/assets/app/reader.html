@@ -528,74 +528,59 @@
             line-height: 1.3;
         }
 
-        /* ===== 分册封面：实拍照片打底 + 竖排书名 ===== */
+        /* ===== 分册封面：左图右条（图片占 2/3，右侧色条竖排书名，字号统一） ===== */
         .card-item .cover-wrap.cover-css {
+            display: flex;
             align-items: stretch;
-            justify-content: flex-start;
             container-type: size;
-            background-color: hsl(var(--h) 34% 28%);
+            background: #16161a;
+            box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06), 0 3px 10px rgba(0, 0, 0, 0.06);
+        }
+        .card-item .cover-css .cover-photo {
+            flex: 1 1 auto;
+            min-width: 0;
             background-image: var(--img, none);
             background-size: cover;
             background-position: center;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 3px 10px rgba(0, 0, 0, 0.05);
-            padding: 12px 10px 12px 18px;
+            box-shadow: inset 5px 0 9px -7px rgba(0, 0, 0, 0.75);
         }
-        .card-item .cover-css::before {
-            content: "";
-            position: absolute;
-            left: 0;
-            top: 0;
-            bottom: 0;
-            width: 9px;
-            background: linear-gradient(90deg, rgba(0, 0, 0, 0.45), rgba(255, 255, 255, 0.12));
-            z-index: 2;
-        }
-        .card-item .cover-css::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            background-image:
-                linear-gradient(270deg, rgba(0, 0, 0, 0.74) 0%, rgba(0, 0, 0, 0.46) 34%, rgba(0, 0, 0, 0.14) 66%, rgba(0, 0, 0, 0.04) 86%),
-                linear-gradient(200deg, rgba(0, 0, 0, 0.10), rgba(0, 0, 0, 0.46));
-            z-index: 1;
+        .card-item .cover-css .cover-band {
+            position: relative;
+            flex: 0 0 38%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(180deg, hsl(var(--h) 30% 38%), hsl(var(--h2) 26% 24%));
+            box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.14);
         }
         .card-item .cover-css .cover-vtitle {
-            position: absolute;
-            top: 3%;
-            bottom: 14%;
-            right: 12%;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 0;
             font-family: "Songti SC", "STSong", "Source Han Serif SC", serif;
-            font-size: var(--fs, 20px);
-            font-size: min(40px, calc(80cqh / var(--n, 5)));
-            line-height: 1;
-            color: rgba(255, 255, 255, 0.96);
-            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 12px rgba(0, 0, 0, 0.35);
+            font-size: 18px;
+            line-height: 1.04;
+            color: rgba(255, 255, 255, 0.95);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
             overflow: hidden;
-            z-index: 3;
         }
         .card-item .cover-css .cover-vtitle span {
             display: block;
         }
         .card-item .cover-css .cover-sub {
             position: absolute;
-            left: 19px;
-            right: 12%;
+            left: 0;
+            right: 0;
             bottom: 6px;
-            font-size: 8.5px;
+            padding: 0 3px;
+            text-align: center;
+            font-size: 8px;
             line-height: 1.2;
-            letter-spacing: 0.04em;
-            color: rgba(255, 255, 255, 0.72);
-            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+            color: rgba(255, 255, 255, 0.55);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            z-index: 3;
         }
         .card-item .card-name {
             font-size: 16px;
@@ -1712,8 +1697,25 @@ const BOOK_ROOT = '../../books/' + encodeURIComponent(BOOK);
             return hash;
         }
 
-        // 按名称固定分配封面照片（同名永远同一张，路径相对 assets/app/）
+        // 封面登记表：assets/data/covers.txt 里手写的「书名 | 图 | 显示名」优先
         const COVER_COUNT = 27;
+        const coverConfig = new Map();
+
+        async function loadCoverConfig() {
+            try {
+                const resp = await fetch('../data/covers.txt', { cache: 'no-cache' });
+                if (!resp.ok) return;
+                const text = await resp.text();
+                for (const raw of text.split(/\r?\n/)) {
+                    const line = raw.trim();
+                    if (!line || line.startsWith('#')) continue;
+                    const cols = line.split('|').map(s => s.trim());
+                    if (!cols[0]) continue;
+                    coverConfig.set(cols[0], { img: cols[1] || '', name: cols[2] || '' });
+                }
+            } catch (e) { /* 没有登记表就用自动分配 */ }
+        }
+
         function coverIndex(name) {
             let hash = 0;
             for (const ch of String(name)) {
@@ -1721,18 +1723,27 @@ const BOOK_ROOT = '../../books/' + encodeURIComponent(BOOK);
             }
             return hash % COVER_COUNT;
         }
-        function coverImage(name, recent) {
-            let idx = coverIndex(name);
-            let guard = 0;
-            while (recent && recent.includes(idx) && guard < COVER_COUNT) {
-                idx = (idx + 1) % COVER_COUNT;
-                guard++;
+
+        // 返回 { img, name }：登记表优先，否则按名称哈希分配并避开相邻撞图
+        function resolveCover(name, recent) {
+            const cfg = coverConfig.get(name) || {};
+            const fixed = parseInt(cfg.img, 10);
+            let idx;
+            if (fixed >= 1 && fixed <= COVER_COUNT) {
+                idx = fixed - 1;
+            } else {
+                idx = coverIndex(name);
+                let guard = 0;
+                while (recent && recent.includes(idx) && guard < COVER_COUNT) {
+                    idx = (idx + 1) % COVER_COUNT;
+                    guard++;
+                }
             }
             if (recent) {
                 recent.push(idx);
                 if (recent.length > 12) recent.shift();
             }
-            return `../cover/${idx + 1}.webp`;
+            return { img: `../cover/${idx + 1}.webp`, name: cfg.name || name };
         }
 
         // 封面文字分级：括号/破折号后的部分当副标题，主标题过长才截断
@@ -1749,6 +1760,12 @@ const BOOK_ROOT = '../../books/' + encodeURIComponent(BOOK);
             let chars = Array.from(main || full);
             if (chars.length > 12) chars = chars.slice(0, 11).concat('…');
             return { chars, sub };
+        }
+
+        // 封面竖排书名：超过 11 字才截断（字号统一，靠登记表的简称收缩长度）
+        function coverChars(name) {
+            const chars = Array.from(String(name).trim());
+            return chars.length > 11 ? chars.slice(0, 10).concat('…') : chars;
         }
 
         function resolveFilename(title) {
@@ -2215,14 +2232,16 @@ const BOOK_ROOT = '../../books/' + encodeURIComponent(BOOK);
                 for (const f of folders) {
                     const hue = (seriesHue + (coverHue(f.name) % 26) - 13 + 360) % 360;
                     const hue2 = (hue + 22) % 360;
-                    const img = coverImage(f.name, usedCovers);
-                    const { chars, sub } = coverText(f.name);
+                    const cov = resolveCover(f.name, usedCovers);
+                    const { sub } = coverText(f.name);
+                    const chars = coverChars(cov.name);
                     const vtitle = chars.map(ch => `<span>${escapeHtml(ch)}</span>`).join('');
                     const subHTML = sub ? `<span class="cover-sub">${escapeHtml(sub)}</span>` : '';
                     html += `
                         <div class="card-item" data-folder="${escapeHtml(f.name)}">
-                            <div class="cover-wrap cover-css" style="--h:${hue}; --h2:${hue2}; --n:${chars.length}; --img:url('${img}')">
-                                <span class="cover-vtitle">${vtitle}</span>${subHTML}
+                            <div class="cover-wrap cover-css" style="--h:${hue}; --h2:${hue2}; --img:url('${cov.img}')">
+                                <span class="cover-photo"></span>
+                                <span class="cover-band"><span class="cover-vtitle">${vtitle}</span>${subHTML}</span>
                             </div>
                             <div class="card-name">${escapeHtml(f.name)}</div>
                             <div class="card-sub">点击进入</div>
@@ -3203,6 +3222,7 @@ const BOOK_ROOT = '../../books/' + encodeURIComponent(BOOK);
             loadPreferences();
             applyPreferences();
             try {
+                await loadCoverConfig();
                 await loadDirectory([]);
             } catch (err) {
                 console.error('初始化失败:', err);

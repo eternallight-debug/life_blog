@@ -170,77 +170,60 @@
             opacity: 0.6;
         }
 
-        /* ===== 封面：实拍照片打底 + 竖排书名（照片按书名固定分配） ===== */
+        /* ===== 封面：左图右条（图片占 2/3，右侧色条竖排书名，字号统一） ===== */
         .book-card .cover-wrap.cover-css {
+            display: flex;
             align-items: stretch;
-            justify-content: flex-start;
             container-type: size;
-            background-color: hsl(var(--h) 34% 28%);
+            background: #16161a;
+            box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06), 0 3px 10px rgba(0, 0, 0, 0.06);
+        }
+        .cover-css .cover-photo {
+            flex: 1 1 auto;
+            min-width: 0;
             background-image: var(--img, none);
             background-size: cover;
             background-position: center;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 3px 10px rgba(0, 0, 0, 0.05);
-            padding: 14px 12px 14px 20px;
+            box-shadow: inset 5px 0 9px -7px rgba(0, 0, 0, 0.75);
         }
-        .cover-css::before {
-            content: "";
-            position: absolute;
-            left: 0;
-            top: 0;
-            bottom: 0;
-            width: 10px;
-            background: linear-gradient(90deg, rgba(0, 0, 0, 0.45), rgba(255, 255, 255, 0.12));
-            z-index: 2;
-        }
-        /* 压暗照片：整体压一层 + 右侧加重，保证竖排白字在任何照片上都读得清 */
-        .cover-css::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            background-image:
-                linear-gradient(270deg, rgba(0, 0, 0, 0.74) 0%, rgba(0, 0, 0, 0.46) 34%, rgba(0, 0, 0, 0.14) 66%, rgba(0, 0, 0, 0.04) 86%),
-                linear-gradient(200deg, rgba(0, 0, 0, 0.10), rgba(0, 0, 0, 0.46));
-            z-index: 1;
+        .cover-css .cover-band {
+            position: relative;
+            flex: 0 0 36%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(180deg, hsl(var(--h) 30% 38%), hsl(var(--h2) 26% 24%));
+            box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.14);
         }
         .cover-css .cover-vtitle {
-            position: absolute;
-            top: 3%;
-            bottom: 14%;
-            right: 12%;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 0;
             font-family: "Songti SC", "STSong", "Source Han Serif SC", serif;
-            font-size: var(--fs, 20px);
-            /* 字号按字数撑满书名区：字少的自然大、字多的自然小，间距恒定不拉伸 */
-            font-size: min(40px, calc(80cqh / var(--n, 5)));
-            line-height: 1;
-            color: rgba(255, 255, 255, 0.96);
-            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 12px rgba(0, 0, 0, 0.35);
+            font-size: 20px;
+            line-height: 1.04;
+            color: rgba(255, 255, 255, 0.95);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
             overflow: hidden;
-            z-index: 3;
         }
         .cover-css .cover-vtitle span {
             display: block;
         }
-        /* 副标题：括号内的丛书名/译者等，缩到 9px 横排压在封面底部 */
+        /* 副标题：括号里的丛书名等，压色条底部 */
         .cover-css .cover-sub {
             position: absolute;
-            left: 22px;
-            right: 12%;
+            left: 0;
+            right: 0;
             bottom: 7px;
-            font-size: 9px;
+            padding: 0 4px;
+            text-align: center;
+            font-size: 8.5px;
             line-height: 1.2;
-            letter-spacing: 0.04em;
-            color: rgba(255, 255, 255, 0.72);
-            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+            color: rgba(255, 255, 255, 0.55);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            z-index: 3;
         }
 
         .book-card .title {
@@ -481,6 +464,7 @@
                     return;
                 }
                 allBooks = books;
+                await loadCoverConfig();
                 assignCovers(allBooks, 12);
                 applyFilter('');
             } catch (err) {
@@ -508,6 +492,24 @@
 
         // 按书名固定分配一张实拍封面（同名永远同一张），并避免相邻几本撞图
         const COVER_COUNT = 27;
+        // 封面登记表：assets/data/covers.txt 里手写的「书名 | 图 | 显示名」优先
+        const coverConfig = new Map();
+
+        async function loadCoverConfig() {
+            try {
+                const resp = await fetch('assets/data/covers.txt', { cache: 'no-cache' });
+                if (!resp.ok) return;
+                const text = await resp.text();
+                for (const raw of text.split(/\r?\n/)) {
+                    const line = raw.trim();
+                    if (!line || line.startsWith('#')) continue;
+                    const cols = line.split('|').map(s => s.trim());
+                    if (!cols[0]) continue;
+                    coverConfig.set(cols[0], { img: cols[1] || '', name: cols[2] || '' });
+                }
+            } catch (e) { /* 没有登记表就用自动分配 */ }
+        }
+
         function coverIndex(name) {
             let hash = 0;
             for (const ch of String(name)) {
@@ -515,33 +517,50 @@
             }
             return hash % COVER_COUNT;
         }
+
         function assignCovers(items, recentWindow) {
             const recent = [];
             for (const it of items) {
-                let idx = coverIndex(it.title);
-                let guard = 0;
-                while (recent.includes(idx) && guard < COVER_COUNT) {
-                    idx = (idx + 1) % COVER_COUNT;
-                    guard++;
+                const cfg = coverConfig.get(it.title) || {};
+                it.coverName = cfg.name || it.title;
+                const fixed = parseInt(cfg.img, 10);
+                let idx;
+                if (fixed >= 1 && fixed <= COVER_COUNT) {
+                    idx = fixed - 1;
+                } else {
+                    idx = coverIndex(it.title);
+                    let guard = 0;
+                    while (recent.includes(idx) && guard < COVER_COUNT) {
+                        idx = (idx + 1) % COVER_COUNT;
+                        guard++;
+                    }
                 }
                 recent.push(idx);
-                if (recent.length > (recentWindow || 6)) recent.shift();
+                if (recent.length > (recentWindow || 12)) recent.shift();
                 it.cover = `assets/cover/${idx + 1}.webp`;
             }
+        }
+
+        // 封面书名：优先用登记表里的简称，超过 11 字才截断
+        function coverChars(name) {
+            const chars = Array.from(String(name).trim());
+            return chars.length > 11 ? chars.slice(0, 10).concat('…') : chars;
         }
 
         function bookCardHTML(book) {
             const encoded = encodeURIComponent(book.title);
             const hue = book.hue;
             const hue2 = (hue + 22) % 360;
-            const img = book.cover || `assets/cover/1.webp`;
-            const { chars, sub } = coverText(book.title);
+            const img = book.cover || 'assets/cover/1.webp';
+            const { sub } = coverText(book.title);
+            const chars = coverChars(book.coverName || book.title);
             const vtitle = chars.map(ch => `<span>${escapeHtml(ch)}</span>`).join('');
             const subHTML = sub ? `<span class="cover-sub">${escapeHtml(sub)}</span>` : '';
             return `
                 <div class="book-card" data-book="${encoded}" data-title="${escapeHtml(book.title)}">
-                    <div class="cover-wrap cover-css" style="--h:${hue}; --h2:${hue2}; --n:${chars.length}; --img:url('${img}')">
-                        <span class="cover-vtitle">${vtitle}</span>${subHTML}
+                    <div class="cover-wrap cover-css" style="--h:${hue}; --h2:${hue2}; --img:url('${img}')">
+                        <span class="cover-photo"></span>
+                        <span class="cover-band"><span class="cover-vtitle">${vtitle}</span>${subHTML}</span>
                     </div>
                     <div class="title">${escapeHtml(book.title)}</div>
                 </div>
