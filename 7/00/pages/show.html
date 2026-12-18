@@ -616,6 +616,13 @@
             }
 
             function applyAverageColor(r, g, b) {
+                // 压暗：亮海报（整张白底）取到的平均色太亮，浅色文字会看不清
+                // 把亮度上限压到 85 左右，暗海报不受影响
+                const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                const ratio = luma > 85 ? Math.max(0.26, 85 / luma) : 1;
+                r = Math.round(r * ratio);
+                g = Math.round(g * ratio);
+                b = Math.round(b * ratio);
                 const color = `rgb(${r}, ${g}, ${b})`;
                 bgOverlay.style.background = color;
                 bgOverlay.style.opacity = '1';
