@@ -5,3 +5,10 @@ time: 2026-09-05
 label: 电影,艺术,解说
 recommend: 7
 html: 00/index
+
+title: 影评
+description: 看完之后还想说点什么，就写在这里。
+time: 2026-12-18
+label: 影评,电影,随笔
+recommend: 6
+html: 01/index
