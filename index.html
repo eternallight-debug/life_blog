@@ -439,14 +439,15 @@ function buildCategoryTree(section) {
     return root;
 }
 
-// 把分类树按顺序拍平，保留层级深度供缩进展示
-function flattenCategoryTree(node, depth = 0) {
-    let out = [];
-    node.children.forEach(child => {
-        out.push({ name: child.name, path: child.path, depth });
-        out = out.concat(flattenCategoryTree(child, depth + 1));
-    });
-    return out;
+// 按路径找分类节点，找不到就退回最近的一层
+function findCategoryNode(node, path) {
+    let cur = node;
+    for (const seg of path) {
+        const child = cur.children.find(c => c.name === seg);
+        if (!child) return cur;
+        cur = child;
+    }
+    return cur;
 }
 
 function samePath(a, b) {
@@ -663,25 +664,32 @@ function renderNav() {
         back.title = "返回一级标题";
         back.setAttribute("aria-label", "返回一级标题");
         back.onclick = () => {
-            currentSection = null;
-            currentCategoryPath = [];
+            // 有分类路径：退一层；已在这一级的顶层：回到一级标题
+            if (currentCategoryPath.length > 0) {
+                currentCategoryPath = currentCategoryPath.slice(0, -1);
+            } else {
+                currentSection = null;
+            }
             currentSearchKey = "";
             searchInput.value = "";
             refreshAllUI();
         };
         navBox.appendChild(back);
 
-        const items = flattenCategoryTree(currentSection.categoryTree);
+        // 只显示当前这一级的下一层：点进去就把这一层换掉，不把各级摊在一起
+        const node = findCategoryNode(currentSection.categoryTree, currentCategoryPath);
+        let listParent = node;
+        let items = node.children;
+        // 到了叶子（没有下一级）：留在原地显示同辈，当前项高亮，不至于侧栏只剩一个箭头
+        if (!items.length && currentCategoryPath.length > 0) {
+            listParent = findCategoryNode(currentSection.categoryTree, currentCategoryPath.slice(0, -1));
+            items = listParent.children;
+        }
+
         items.forEach(item => {
             const el = document.createElement("div");
             el.className = "tab-item";
             if (samePath(currentCategoryPath, item.path)) el.classList.add("active");
-            const indent = Math.min(item.depth, 2) * 8;
-            if (indent > 0) {
-                el.style.marginLeft = `${indent}px`;
-                el.style.width = `calc(100% - ${indent}px)`;
-                el.style.fontSize = "13px";
-            }
             el.textContent = item.name;
             el.title = item.path.join(" / ");
             el.onclick = () => {
