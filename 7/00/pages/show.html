@@ -135,6 +135,25 @@
             color: #e8e0d5;
             background: rgba(0, 0, 0, 0.6);
         }
+        .film-title {
+            display: flex;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 4px 14px;
+            margin: 0 0 16px;
+            padding-left: 2px;
+            font-size: 1.5rem;
+            font-weight: 500;
+            letter-spacing: 4px;
+            color: #f0d5b0;
+            line-height: 1.35;
+        }
+        .film-title span {
+            font-size: 0.78rem;
+            font-weight: 300;
+            letter-spacing: 2px;
+            color: rgba(160, 138, 120, 0.75);
+        }
         .hamburger-wrap {
             position: relative;
         }
@@ -420,6 +439,14 @@
             .top-bar {
                 gap: 8px;
             }
+            .film-title {
+                font-size: 1.25rem;
+                letter-spacing: 3px;
+                margin-bottom: 12px;
+            }
+            .film-title span {
+                font-size: 0.72rem;
+            }
             .hamburger-dropdown {
                 min-width: 150px;
                 right: 0;
@@ -701,6 +728,11 @@
 
                 const titleEnHtml = info.other ? `<div class="title-en">${info.other}</div>` : '';
 
+                // 有海报时，片名单独一行放在海报上方；无海报时沿用海报框里的大字标题
+                const titleBarHtml = imageUrl ?
+                    `<div class="film-title">${movieName}${info.other ? `<span>${info.other}</span>` : ''}</div>` :
+                    '';
+
                 const metaParts = [];
                 if (info.director) metaParts.push(info.director);
                 if (info.year) metaParts.push(info.year);
@@ -757,6 +789,7 @@
 
                 const html = `
                     ${topBarHtml}
+                    ${titleBarHtml}
                     <div class="poster">
                         ${posterImgHtml}
                         <div class="${posterTextClass}">
