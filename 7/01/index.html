@@ -329,6 +329,22 @@
 
     /* 一篇影评 */
     .rev { padding-top: 6px; }
+    .rev-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 18px;
+        margin: 38px 0 6px;
+    }
+    .rev-head .rev-name { margin: 0; flex: 1 1 auto; min-width: 0; }
+    .rev-date {
+        flex: 0 0 auto;
+        font-size: 11.5px;
+        letter-spacing: 1.5px;
+        color: var(--ink-3);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
     .rev-name {
         font-family: var(--serif);
         font-size: 19px;
@@ -683,17 +699,34 @@ function parseManifest(text) {
     return films;
 }
 
-// 影评条目：1 / 散记.txt / 特稿.html，不写后缀按 md 处理
+// 影评条目：1 / 散记.txt / 特稿.html | 2026-12-18，不写后缀按 md 处理
+// 竖线后面是这篇的日期，可省；省了就不显示
 function parseRef(v) {
-    const m = String(v).match(/^(.+?)\.(md|markdown|txt|text|html?)$/i);
+    let raw = String(v);
+    let date = '';
+    const bar = raw.search(/[|｜][^|｜]*$/);
+    if (bar > 0) {
+        date = normDate(raw.slice(bar + 1));
+        raw = raw.slice(0, bar);
+    }
+    raw = raw.trim();
+    const m = raw.match(/^(.+?)\.(md|markdown|txt|text|html?)$/i);
     if (m) {
         let ext = m[2].toLowerCase();
         if (ext === 'htm' || ext === 'html') ext = 'html';
         else if (ext === 'txt' || ext === 'text') ext = 'txt';
         else ext = 'md';
-        return { file: m[1].trim(), ext };
+        return { file: m[1].trim(), ext, date };
     }
-    return { file: String(v).trim(), ext: 'md' };
+    return { file: raw, ext: 'md', date };
+}
+
+// 2026-12-18 / 2026/12/18 / 2026.12.18 → 2026.12.18；认不出就原样留着
+function normDate(s) {
+    const t = String(s).trim();
+    const m = t.match(/^(\d{4})[-./年](\d{1,2})[-./月](\d{1,2})日?$/);
+    if (!m) return t;
+    return `${m[1]}.${String(m[2]).padStart(2, '0')}.${String(m[3]).padStart(2, '0')}`;
 }
 
 
@@ -810,12 +843,27 @@ const listState = document.getElementById('listState');
 const countEl = document.getElementById('count');
 const searchInput = document.getElementById('searchInput');
 
+// 最近一篇的日期（清单行、详情页头都只用这一个）
+function latestDate(film) {
+    let d = '';
+    for (const f of film.files) if (f.date && f.date > d) d = f.date;
+    return d;
+}
+
+// 一篇影评的标题行：左标题、右日期（没写日期就只有标题）
+function revHead(title, r, idAttr) {
+    const t = `<h2 class="rev-name"${idAttr || ''}>${esc(title)}</h2>`;
+    return `<div class="rev-head">${t}${r && r.date ? `<time class="rev-date">${esc(r.date)}</time>` : ''}</div>`;
+}
+
 function metaHTML(film) {
     const parts = [];
     if (film.year) parts.push(`<span>${film.year}</span>`);
     const n = film.files.length;
     if (n > 0) parts.push(`<span class="n">${n} 篇</span>`);
     else parts.push(`<span class="todo">待写</span>`);
+    const d = latestDate(film);
+    if (d) parts.push(`<span class="date">${esc(d)}</span>`);
     return `<div class="row-meta">${parts.join('<span class="dot"></span>')}</div>`;
 }
 
@@ -881,7 +929,7 @@ async function paintReview(i, toTop) {
     const key = `${r.file}.${r.ext}`;
 
     if (r.ext === 'html') {
-        box.innerHTML = `<section class="rev"><h2 class="rev-name">${esc(r.file)}</h2>${htmlCard(r)}</section>`;
+        box.innerHTML = `<section class="rev">${revHead(r.file, r)}${htmlCard(r)}</section>`;
         return;
     }
 
@@ -889,14 +937,14 @@ async function paintReview(i, toTop) {
     if (revCache.has(key)) {
         const text = revCache.get(key);
         box.innerHTML = text === null
-            ? `<section class="rev"><h2 class="rev-name">${esc(r.file)}</h2><div class="rev-empty">《${esc(r.file)}》还没写完。</div></section>`
-            : `<section class="rev"><h2 class="rev-name">${esc(mdHeading(text) || r.file)}</h2>${fullBody(r, text)}</section>`;
+            ? `<section class="rev">${revHead(r.file, r)}<div class="rev-empty">《${esc(r.file)}》还没写完。</div></section>`
+            : `<section class="rev">${revHead(mdHeading(text) || r.file, r)}${fullBody(r, text)}</section>`;
         return;
     }
 
     // 第一次读：先给骨架，来一段铺一段
     box.innerHTML = `<section class="rev">
-            <h2 class="rev-name" id="revName">${esc(r.file)}</h2>
+            ${revHead(r.file, r, ' id="revName"')}
             <div class="sk" id="revSk"><i></i><i></i><i></i><i></i></div>
             <div id="revHold"></div>
         </section>`;
@@ -940,7 +988,7 @@ async function paintReview(i, toTop) {
     revCache.set(key, text);
     if (currentRev !== my) return;
     if (text === null) {
-        box.innerHTML = `<section class="rev"><h2 class="rev-name">${esc(r.file)}</h2><div class="rev-empty">《${esc(r.file)}》还没写完。</div></section>`;
+        box.innerHTML = `<section class="rev">${revHead(r.file, r)}<div class="rev-empty">《${esc(r.file)}》还没写完。</div></section>`;
     }
 }
 
