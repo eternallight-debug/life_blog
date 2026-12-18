@@ -170,12 +170,15 @@
             opacity: 0.6;
         }
 
-        /* ===== 纯 CSS 封面：书系模板（统一版式 + 竖排书名 + 副标题分级） ===== */
+        /* ===== 封面：实拍照片打底 + 竖排书名（照片按书名固定分配） ===== */
         .book-card .cover-wrap.cover-css {
             align-items: stretch;
             justify-content: flex-start;
             container-type: size;
-            background: linear-gradient(155deg, hsl(var(--h) 40% 54%), hsl(var(--h2) 36% 36%));
+            background-color: hsl(var(--h) 34% 28%);
+            background-image: var(--img, none);
+            background-size: cover;
+            background-position: center;
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 3px 10px rgba(0, 0, 0, 0.05);
             padding: 14px 12px 14px 20px;
         }
@@ -186,17 +189,19 @@
             top: 0;
             bottom: 0;
             width: 10px;
-            background: linear-gradient(90deg, rgba(0, 0, 0, 0.34), rgba(255, 255, 255, 0.16));
+            background: linear-gradient(90deg, rgba(0, 0, 0, 0.45), rgba(255, 255, 255, 0.12));
+            z-index: 2;
         }
+        /* 压暗照片：整体压一层 + 右侧加重，保证竖排白字在任何照片上都读得清 */
         .cover-css::after {
             content: "";
             position: absolute;
             inset: 0;
             pointer-events: none;
             background-image:
-                repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.055) 0 1px, transparent 1px 4px),
-                linear-gradient(200deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.16));
-            opacity: 0.9;
+                linear-gradient(270deg, rgba(0, 0, 0, 0.74) 0%, rgba(0, 0, 0, 0.46) 34%, rgba(0, 0, 0, 0.14) 66%, rgba(0, 0, 0, 0.04) 86%),
+                linear-gradient(200deg, rgba(0, 0, 0, 0.10), rgba(0, 0, 0, 0.46));
+            z-index: 1;
         }
         .cover-css .cover-vtitle {
             position: absolute;
@@ -214,8 +219,9 @@
             font-size: min(40px, calc(80cqh / var(--n, 5)));
             line-height: 1;
             color: rgba(255, 255, 255, 0.96);
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 12px rgba(0, 0, 0, 0.35);
             overflow: hidden;
+            z-index: 3;
         }
         .cover-css .cover-vtitle span {
             display: block;
@@ -229,10 +235,12 @@
             font-size: 9px;
             line-height: 1.2;
             letter-spacing: 0.04em;
-            color: rgba(255, 255, 255, 0.62);
+            color: rgba(255, 255, 255, 0.72);
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            z-index: 3;
         }
 
         .book-card .title {
@@ -473,6 +481,7 @@
                     return;
                 }
                 allBooks = books;
+                assignCovers(allBooks, 12);
                 applyFilter('');
             } catch (err) {
                 console.error('加载书单失败:', err);
@@ -497,16 +506,41 @@
             return { chars, sub };
         }
 
+        // 按书名固定分配一张实拍封面（同名永远同一张），并避免相邻几本撞图
+        const COVER_COUNT = 27;
+        function coverIndex(name) {
+            let hash = 0;
+            for (const ch of String(name)) {
+                hash = (hash * 131 + ch.codePointAt(0)) % 100000;
+            }
+            return hash % COVER_COUNT;
+        }
+        function assignCovers(items, recentWindow) {
+            const recent = [];
+            for (const it of items) {
+                let idx = coverIndex(it.title);
+                let guard = 0;
+                while (recent.includes(idx) && guard < COVER_COUNT) {
+                    idx = (idx + 1) % COVER_COUNT;
+                    guard++;
+                }
+                recent.push(idx);
+                if (recent.length > (recentWindow || 6)) recent.shift();
+                it.cover = `assets/cover/${idx + 1}.webp`;
+            }
+        }
+
         function bookCardHTML(book) {
             const encoded = encodeURIComponent(book.title);
             const hue = book.hue;
             const hue2 = (hue + 22) % 360;
+            const img = book.cover || `assets/cover/1.webp`;
             const { chars, sub } = coverText(book.title);
             const vtitle = chars.map(ch => `<span>${escapeHtml(ch)}</span>`).join('');
             const subHTML = sub ? `<span class="cover-sub">${escapeHtml(sub)}</span>` : '';
             return `
                 <div class="book-card" data-book="${encoded}" data-title="${escapeHtml(book.title)}">
-                    <div class="cover-wrap cover-css" style="--h:${hue}; --h2:${hue2}; --n:${chars.length}">
+                    <div class="cover-wrap cover-css" style="--h:${hue}; --h2:${hue2}; --n:${chars.length}; --img:url('${img}')">
                         <span class="cover-vtitle">${vtitle}</span>${subHTML}
                     </div>
                     <div class="title">${escapeHtml(book.title)}</div>
