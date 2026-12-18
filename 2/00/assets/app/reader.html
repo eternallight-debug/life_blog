@@ -528,11 +528,12 @@
             line-height: 1.3;
         }
 
-        /* ===== 纯 CSS 分册封面：按名称生成配色 + 竖排书名 ===== */
+        /* ===== 纯 CSS 分册封面：书系模板（同一套书同色系 + 统一版式） ===== */
         .card-item .cover-wrap.cover-css {
             align-items: stretch;
             justify-content: flex-start;
-            background: linear-gradient(155deg, hsl(var(--h) 42% 56%), hsl(var(--h2) 38% 36%));
+            container-type: size;
+            background: linear-gradient(155deg, hsl(var(--h) 40% 54%), hsl(var(--h2) 36% 36%));
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 3px 10px rgba(0, 0, 0, 0.05);
             padding: 12px 10px 12px 18px;
         }
@@ -557,16 +558,18 @@
         }
         .card-item .cover-css .cover-vtitle {
             position: absolute;
-            top: 14px;
-            bottom: 14px;
-            right: 12px;
+            top: 3%;
+            bottom: 14%;
+            right: 12%;
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: space-between;
+            justify-content: center;
+            gap: 0;
             font-family: "Songti SC", "STSong", "Source Han Serif SC", serif;
-            font-size: var(--fs, 18px);
-            line-height: 1.05;
+            font-size: var(--fs, 20px);
+            font-size: min(64px, calc(80cqh / var(--n, 5)));
+            line-height: 1;
             color: rgba(255, 255, 255, 0.96);
             text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
             overflow: hidden;
@@ -574,9 +577,18 @@
         .card-item .cover-css .cover-vtitle span {
             display: block;
         }
-        .card-item .cover-css .cover-vtitle.compact {
-            justify-content: center;
-            gap: 0.12em;
+        .card-item .cover-css .cover-sub {
+            position: absolute;
+            left: 19px;
+            right: 12%;
+            bottom: 6px;
+            font-size: 8.5px;
+            line-height: 1.2;
+            letter-spacing: 0.04em;
+            color: rgba(255, 255, 255, 0.62);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .card-item .card-name {
             font-size: 16px;
@@ -1693,18 +1705,20 @@ const BOOK_ROOT = '../../books/' + encodeURIComponent(BOOK);
             return hash;
         }
 
-        // 竖排书名逐字排布：字数越多字号越小，短书名自动拉开间距填满封面
-        function coverFontSize(n) {
-            const table = [0, 40, 36, 32, 28, 26, 24, 22, 20, 18, 17];
-            return table[Math.min(n, 10)] || 17;
-        }
-
-        // 封面只放主书名：去掉括号里的副标题（卡片下方仍显示完整名称）
+        // 封面文字分级：括号/破折号后的部分当副标题，主标题过长才截断
         function coverText(name) {
-            let t = String(name).replace(/[（(][^）)]*[）)]/g, '').trim();
-            if (!t) t = String(name);
-            const chars = Array.from(t);
-            return chars.length > 10 ? chars.slice(0, 9).concat('…') : chars;
+            const full = String(name).trim();
+            let main = full;
+            let sub = '';
+            const m = full.match(/^([^（(—]+)[（(]([^）)]*)[）)]\s*$/) ||
+                full.match(/^([^（(—]+)[—]{1,2}(.+)$/);
+            if (m) {
+                main = m[1].trim();
+                sub = m[2].trim();
+            }
+            let chars = Array.from(main || full);
+            if (chars.length > 12) chars = chars.slice(0, 11).concat('…');
+            return { chars, sub };
         }
 
         function resolveFilename(title) {
@@ -2165,18 +2179,18 @@ const BOOK_ROOT = '../../books/' + encodeURIComponent(BOOK);
             if (folders.length > 0) {
                 html += `<div style="font-size:15px;font-weight:500;color:#666;margin:4px 0 12px;">分册</div>`;
                 html += `<div class="cards-grid">`;
+                // 同一套书的各分册共用同一色系（系列书统一封面，只在色相上小幅错开）
+                const seriesHue = coverHue(BOOK);
                 for (const f of folders) {
-                    const hue = coverHue(f.name);
-                    const hue2 = (hue + 26) % 360;
-                    const chars = Array.from(f.name);
-                    const shown = coverText(f.name);
-                    const fs = coverFontSize(shown.length);
-                    const cls = shown.length <= 3 ? "cover-vtitle compact" : "cover-vtitle";
-                    const vtitle = shown.map(ch => `<span>${escapeHtml(ch)}</span>`).join('');
+                    const hue = (seriesHue + (coverHue(f.name) % 26) - 13 + 360) % 360;
+                    const hue2 = (hue + 22) % 360;
+                    const { chars, sub } = coverText(f.name);
+                    const vtitle = chars.map(ch => `<span>${escapeHtml(ch)}</span>`).join('');
+                    const subHTML = sub ? `<span class="cover-sub">${escapeHtml(sub)}</span>` : '';
                     html += `
                         <div class="card-item" data-folder="${escapeHtml(f.name)}">
-                            <div class="cover-wrap cover-css" style="--h:${hue}; --h2:${hue2}; --fs:${fs}px">
-                                <span class="${cls}">${vtitle}</span>
+                            <div class="cover-wrap cover-css" style="--h:${hue}; --h2:${hue2}; --n:${chars.length}">
+                                <span class="cover-vtitle">${vtitle}</span>${subHTML}
                             </div>
                             <div class="card-name">${escapeHtml(f.name)}</div>
                             <div class="card-sub">点击进入</div>
