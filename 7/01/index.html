@@ -41,18 +41,14 @@
         letter-spacing: 1.5px;
         color: var(--ink-3);
     }
-    .topbar a {
-        color: var(--ink-3);
-        text-decoration: none;
-        transition: color .2s;
-    }
+    .topbar a { color: var(--ink-3); text-decoration: none; transition: color .2s; }
     .topbar a:hover { color: var(--ink); }
 
     /* ===== 刊头 ===== */
     .masthead {
         max-width: 880px;
         margin: 0 auto;
-        padding: 54px 28px 26px;
+        padding: 54px 28px 24px;
         border-bottom: 1px solid var(--line);
     }
     .masthead h1 {
@@ -61,13 +57,6 @@
         font-weight: 500;
         letter-spacing: 8px;
         line-height: 1.2;
-    }
-    .masthead .sub {
-        margin-top: 12px;
-        font-size: 13.5px;
-        color: var(--ink-2);
-        letter-spacing: 1px;
-        line-height: 1.8;
     }
     .masthead .bar {
         margin-top: 26px;
@@ -174,11 +163,9 @@
         color: var(--ink-3);
         letter-spacing: 1.5px;
     }
-    .row-meta .score { color: var(--accent); font-weight: 600; }
-    .row-meta .dot {
-        width: 3px; height: 3px; border-radius: 50%;
-        background: #cfd5db;
-    }
+    .row-meta .n { color: var(--ink-2); }
+    .row-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: #cfd5db; }
+    .row-meta .todo { color: #b0b6bd; }
     .row-excerpt {
         margin-top: 10px;
         font-size: 14px;
@@ -188,20 +175,6 @@
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
-    }
-    .row-tags {
-        margin-top: 12px;
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-    }
-    .row-tags span {
-        font-size: 11.5px;
-        color: var(--ink-2);
-        background: #eceff3;
-        border-radius: 20px;
-        padding: 3px 10px;
-        letter-spacing: 1px;
     }
     .row-arrow {
         flex: 0 0 auto;
@@ -245,13 +218,45 @@
         color: var(--ink-3);
         letter-spacing: 1.5px;
     }
-    .detail-meta .score { color: var(--accent); font-weight: 600; }
-    .detail-meta .dot {
-        width: 3px; height: 3px; border-radius: 50%; background: #cfd5db;
+    .detail-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: #cfd5db; }
+
+    /* 一篇影评 */
+    .rev + .rev {
+        margin-top: 26px;
+        padding-top: 40px;
+        border-top: 1px solid var(--line);
+    }
+    .rev-name {
+        font-family: var(--serif);
+        font-size: 19px;
+        font-weight: 600;
+        letter-spacing: 2px;
+        line-height: 1.6;
+        color: #303439;
+        margin: 38px 0 6px;
+    }
+    .rev-name::before {
+        content: "";
+        display: inline-block;
+        width: 14px;
+        height: 1px;
+        background: var(--accent);
+        vertical-align: 6px;
+        margin-right: 10px;
+    }
+    .rev-empty {
+        margin: 22px 0;
+        padding: 20px 22px;
+        border: 1px dashed #d6dbe0;
+        border-radius: 12px;
+        color: var(--ink-3);
+        font-size: 13.5px;
+        letter-spacing: 1px;
+        line-height: 1.9;
     }
 
     .md {
-        padding: 10px 0 20px;
+        padding: 4px 0 20px;
         font-size: 16.5px;
         line-height: 2.05;
         color: #2a2d31;
@@ -264,7 +269,7 @@
         font-size: 21px;
         font-weight: 600;
         letter-spacing: 2px;
-        margin: 42px 0 14px;
+        margin: 40px 0 14px;
         padding-left: 12px;
         border-left: 3px solid var(--accent);
         line-height: 1.5;
@@ -323,7 +328,7 @@
     /* ===== 上下篇 ===== */
     .pager {
         max-width: 720px;
-        margin: 30px auto 0;
+        margin: 34px auto 0;
         padding: 24px 28px 0;
         border-top: 1px solid var(--line);
         display: flex;
@@ -372,6 +377,7 @@
         .row-arrow { display: none; }
         .detail h1 { font-size: 28px; }
         .md { font-size: 16px; }
+        .rev-name { font-size: 17px; }
     }
 
     @media (prefers-color-scheme: dark) {
@@ -385,7 +391,8 @@
             --accent: #6fb3a4;
         }
         .row:hover::after { background: rgba(40, 44, 50, .6); }
-        .row-tags span { background: #24282e; }
+        .rev-name { color: #d4d8dd; }
+        .rev-empty { border-color: #333940; }
         .md { color: #d4d8dd; }
         .md strong { color: #fff; }
         .md blockquote { background: #1e2227; color: #a8b0b8; border-left-color: #3a4249; }
@@ -404,14 +411,13 @@
 <section id="listView">
     <header class="masthead">
         <h1>影评</h1>
-        <div class="sub" id="subline">看完之后还想说点什么，就写在这里。</div>
         <div class="bar">
             <div class="search">
                 <svg viewBox="0 0 24 24" stroke-width="2">
                     <circle cx="11" cy="11" r="7"></circle>
                     <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
                 </svg>
-                <input id="searchInput" type="search" placeholder="搜索片名、标签…" autocomplete="off" />
+                <input id="searchInput" type="search" placeholder="搜索片名…" autocomplete="off" />
             </div>
             <span class="count" id="count"></span>
         </div>
@@ -426,7 +432,7 @@
         <a class="back" href="#" id="backLink">← 全部影评</a>
         <h1 id="dTitle"></h1>
         <div class="detail-meta" id="dMeta"></div>
-        <div class="md" id="dBody"></div>
+        <div id="dReviews"></div>
     </div>
     <nav class="pager" id="pager"></nav>
 </section>
@@ -434,8 +440,12 @@
 <script>
 // ================================================================
 //  影评页
-//  数据：assets/data/reviews.txt（每行一条，| 分隔）
-//        assets/reviews/文件名.md（正文，markdown）
+//  清单：assets/data/reviews.txt
+//        一部电影一段，段与段之间空一行
+//        片名: 一一
+//        年份: 2000
+//        影评: 文件名     ← 可写多行，一行一篇；不写就是"还没写"
+//  正文：assets/reviews/文件名.md
 // ================================================================
 
 const ROOT = 'assets';
@@ -488,28 +498,34 @@ function miniMarkdown(src) {
     return out.join('\n');
 }
 
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
 // ================================================================
-//  读取清单
+//  清单解析：按空行切段，段内 key: value
 // ================================================================
-let reviews = [];
-const mdCache = new Map();
+const KEY_TITLE = ['片名', 'title', 'name'];
+const KEY_YEAR = ['年份', 'year'];
+const KEY_REVIEW = ['影评', 'review', 'reviews'];
 
 function parseManifest(text) {
-    const rows = [];
-    for (const line of text.replace(/\r\n/g, '\n').split('\n')) {
-        const t = line.trim();
-        if (!t || t.startsWith('#')) continue;
-        const c = t.split('|').map(s => s.trim());
-        if (!c[0]) continue;
-        rows.push({
-            file: c[0],
-            title: c[1] || c[0],
-            year: c[2] || '',
-            score: c[3] || '',
-            tags: (c[4] || '').split(/[,，、\s]+/).filter(Boolean),
-        });
+    const films = [];
+    for (const block of text.replace(/\r\n/g, '\n').split(/\n{2,}/)) {
+        const lines = block.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+        if (!lines.length) continue;
+        const film = { title: '', year: '', files: [] };
+        for (const line of lines) {
+            const i = line.indexOf(':');
+            if (i < 0) continue;
+            const k = line.slice(0, i).trim();
+            const v = line.slice(i + 1).trim();
+            if (!v) continue;
+            if (KEY_TITLE.includes(k)) film.title = v;
+            else if (KEY_YEAR.includes(k)) film.year = v;
+            else if (KEY_REVIEW.includes(k)) film.files.push(v);
+        }
+        if (film.title) films.push(film);
     }
-    return rows;
+    return films;
 }
 
 async function loadManifest() {
@@ -518,23 +534,37 @@ async function loadManifest() {
     return parseManifest(await res.text());
 }
 
+// md 可能还没写，404 不算错误
+const mdCache = new Map();
 async function loadMd(file) {
     if (mdCache.has(file)) return mdCache.get(file);
-    const res = await fetch(`${MD_DIR}/${encodeURIComponent(file)}.md?v=${Date.now()}`);
-    if (!res.ok) throw new Error('正文缺失：' + file + '.md');
-    const text = await res.text();
+    let text = null;
+    try {
+        const res = await fetch(`${MD_DIR}/${encodeURIComponent(file)}.md?v=${Date.now()}`);
+        if (res.ok) text = await res.text();
+    } catch (_) { text = null; }
     mdCache.set(file, text);
     return text;
 }
 
-// 从正文里取首段做摘要
+// 正文第一个 # 标题当作这篇影评的名字
+function mdHeading(md) {
+    const m = String(md || '').match(/^\s*#\s+(.+?)\s*$/m);
+    return m ? m[1].trim() : '';
+}
+
+function stripFirstH1(md) {
+    return String(md || '').replace(/^\s*#\s+.*(\n|$)/, '');
+}
+
 function excerptOf(md) {
-    const lines = String(md).replace(/\r\n/g, '\n').split('\n');
+    const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
     for (const line of lines) {
         const t = line.trim();
         if (!t) continue;
         if (/^#{1,6}\s/.test(t)) continue;
-        if (/^[>!\[\]|`*-]/.test(t) && !/^[，。、“]/.test(t)) continue;
+        if (/^!\[/.test(t)) continue;
+        if (/^[>|`]/.test(t)) continue;
         const plain = t
             .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
             .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
@@ -547,6 +577,12 @@ function excerptOf(md) {
 }
 
 // ================================================================
+//  状态
+// ================================================================
+let films = [];
+const rowCache = new Map();   // 片名 → { excerpt, names }
+
+// ================================================================
 //  清单渲染
 // ================================================================
 const listView = document.getElementById('listView');
@@ -556,25 +592,24 @@ const listState = document.getElementById('listState');
 const countEl = document.getElementById('count');
 const searchInput = document.getElementById('searchInput');
 
-let excerpts = {};
+function metaHTML(film, info) {
+    const parts = [];
+    if (film.year) parts.push(`<span>${film.year}</span>`);
+    const n = film.files.length;
+    if (n > 0) parts.push(`<span class="n">${n} 篇</span>`);
+    else parts.push(`<span class="todo">待写</span>`);
+    return `<div class="row-meta">${parts.join('<span class="dot"></span>')}</div>`;
+}
 
-function rowHTML(r, i) {
-    const ex = excerpts[r.file] || '';
-    const meta = [];
-    if (r.year) meta.push(`<span>${r.year}</span>`);
-    if (r.score) meta.push(`<span class="score">${r.score}</span>`);
-    const metaHTML = meta.length
-        ? meta.join('<span class="dot"></span>')
-        : '';
-    const tags = r.tags.map(t => `<span>${t}</span>`).join('');
+function rowHTML(film, i) {
+    const info = rowCache.get(film.title) || { excerpt: '' };
     return `
-        <article class="row" data-file="${encodeURIComponent(r.file)}">
+        <article class="row" data-title="${encodeURIComponent(film.title)}">
             <div class="row-no">${String(i + 1).padStart(2, '0')}</div>
             <div class="row-main">
-                <div class="row-title">${r.title}</div>
-                ${metaHTML ? `<div class="row-meta">${metaHTML}</div>` : ''}
-                ${ex ? `<p class="row-excerpt">${ex}</p>` : ''}
-                ${tags ? `<div class="row-tags">${tags}</div>` : ''}
+                <div class="row-title">${esc(film.title)}</div>
+                ${metaHTML(film, info)}
+                ${info.excerpt ? `<p class="row-excerpt">${esc(info.excerpt)}</p>` : ''}
             </div>
             <div class="row-arrow">→</div>
         </article>`;
@@ -582,70 +617,80 @@ function rowHTML(r, i) {
 
 function renderList(keyword) {
     const kw = (keyword || '').trim().toLowerCase();
-    const shown = reviews.filter(r => {
+    const shown = films.filter(f => {
         if (!kw) return true;
-        const hay = [r.title, r.year, r.tags.join(' '), excerpts[r.file] || ''].join(' ').toLowerCase();
-        return hay.includes(kw);
+        const info = rowCache.get(f.title) || {};
+        return [f.title, f.year, info.excerpt || ''].join(' ').toLowerCase().includes(kw);
     });
     if (!shown.length) {
         listEl.innerHTML = '';
         listState.classList.remove('hidden');
-        listState.textContent = reviews.length ? '没有匹配的影评' : '还没有影评，往 assets/reviews/ 里放 .md 并在 reviews.txt 记一行即可';
+        listState.textContent = films.length ? '没有匹配的片子' : '还没有影评';
         countEl.textContent = '';
         return;
     }
     listState.classList.add('hidden');
-    listEl.innerHTML = shown.map((r, i) => rowHTML(r, i)).join('');
-    countEl.textContent = `${shown.length} 篇`;
+    listEl.innerHTML = shown.map((f, i) => rowHTML(f, i)).join('');
+    countEl.textContent = `${shown.length} 部`;
     listEl.querySelectorAll('.row').forEach(el => {
-        el.addEventListener('click', () => {
-            location.hash = '#/' + el.dataset.file;
-        });
+        el.addEventListener('click', () => { location.hash = '#/' + el.dataset.title; });
     });
 }
 
 // ================================================================
 //  正文渲染
 // ================================================================
-function currentIndex(file) {
-    return reviews.findIndex(r => r.file === file);
+async function filmReviews(film) {
+    const out = [];
+    for (const file of film.files) {
+        const md = await loadMd(file);
+        const title = mdHeading(md);
+        out.push({ file, md, title, name: title || file });
+    }
+    return out;
 }
 
-async function renderDetail(file) {
-    const idx = currentIndex(file);
-    const r = idx >= 0 ? reviews[idx] : { file, title: file, year: '', score: '', tags: [] };
+async function renderDetail(title) {
+    const idx = films.findIndex(f => f.title === title);
+    const film = idx >= 0 ? films[idx] : { title, year: '', files: [] };
 
     listView.classList.add('hidden');
     detailView.classList.remove('hidden');
 
-    document.getElementById('dTitle').textContent = r.title;
+    document.getElementById('dTitle').textContent = film.title;
     const meta = [];
-    if (r.year) meta.push(`<span>${r.year}</span>`);
-    if (r.score) meta.push(`<span class="score">${r.score} / 10</span>`);
-    if (r.tags.length) meta.push(`<span>${r.tags.map(t => '#' + t).join(' ')}</span>`);
+    if (film.year) meta.push(`<span>${film.year}</span>`);
+    meta.push(film.files.length ? `<span>${film.files.length} 篇</span>` : `<span>待写</span>`);
     document.getElementById('dMeta').innerHTML = meta.join('<span class="dot"></span>');
+    document.title = `${film.title} · 影评`;
 
-    const body = document.getElementById('dBody');
+    const box = document.getElementById('dReviews');
     const pager = document.getElementById('pager');
-    body.innerHTML = '<div class="state">载入中…</div>';
+    box.innerHTML = '<div class="state">载入中…</div>';
     pager.innerHTML = '';
 
-    try {
-        let md = await loadMd(file);
-        // 正文首个一级标题与页面标题重复时去掉
-        md = md.replace(/^\s*#\s+.*(\n|$)/, '');
-        body.innerHTML = mdParse(md);
-        document.title = `${r.title} · 影评`;
-    } catch (e) {
-        body.innerHTML = `<div class="state">${e.message}<br>请检查 assets/reviews/ 下的文件名与 reviews.txt 是否一致。</div>`;
-        return;
+    const reviews = await filmReviews(film);
+
+    if (!reviews.length) {
+        box.innerHTML = `<div class="rev-empty">这部还欠一篇。先在清单里记个片名，哪天想写了再补。</div>`;
+    } else {
+        box.innerHTML = reviews.map(r => {
+            const name = reviews.length > 1 ? (r.title || r.file) : r.title;
+            return `
+            <section class="rev">
+                ${name ? `<h2 class="rev-name">${esc(name)}</h2>` : ''}
+                ${r.md === null
+                    ? `<div class="rev-empty">《${esc(name || r.file)}》还没写完。</div>`
+                    : `<div class="md">${mdParse(stripFirstH1(r.md))}</div>`}
+            </section>`;
+        }).join('');
     }
 
-    const prev = idx > 0 ? reviews[idx - 1] : null;
-    const next = idx >= 0 && idx < reviews.length - 1 ? reviews[idx + 1] : null;
+    const prev = idx > 0 ? films[idx - 1] : null;
+    const next = idx >= 0 && idx < films.length - 1 ? films[idx + 1] : null;
     pager.innerHTML =
-        (prev ? `<a href="#/${encodeURIComponent(prev.file)}"><span>上一篇</span>${prev.title}</a>` : '<a></a>') +
-        (next ? `<a class="next" href="#/${encodeURIComponent(next.file)}"><span>下一篇</span>${next.title}</a>` : '<a></a>');
+        (prev ? `<a href="#/${encodeURIComponent(prev.title)}"><span>上一部</span>${esc(prev.title)}</a>` : '<a></a>') +
+        (next ? `<a class="next" href="#/${encodeURIComponent(next.title)}"><span>下一部</span>${esc(next.title)}</a>` : '<a></a>');
     pager.classList.toggle('hidden', !prev && !next);
     window.scrollTo({ top: 0, behavior: 'auto' });
 }
@@ -654,9 +699,9 @@ async function renderDetail(file) {
 //  路由
 // ================================================================
 function route() {
-    const h = decodeURIComponent(location.hash.replace(/^#\/?/, '').trim());
-    if (h) {
-        renderDetail(h);
+    const t = decodeURIComponent(location.hash.replace(/^#\/?/, '').trim());
+    if (t) {
+        renderDetail(t);
     } else {
         detailView.classList.add('hidden');
         listView.classList.remove('hidden');
@@ -677,21 +722,21 @@ searchInput.addEventListener('input', () => renderList(searchInput.value));
 // ================================================================
 (async function init() {
     try {
-        reviews = await loadManifest();
+        films = await loadManifest();
     } catch (e) {
         listState.classList.remove('hidden');
-        listState.innerHTML = `${e.message}<br>请确认 7/01/assets/data/reviews.txt 存在。`;
+        listState.innerHTML = `${esc(e.message)}<br>请确认 7/01/assets/data/reviews.txt 存在。`;
         return;
     }
-    document.getElementById('subline').textContent = '一篇一篇看过的片子，慢慢往上堆。';
 
-    // 摘要：按需抓正文首段（并发受控）
-    await Promise.all(reviews.slice(0, 60).map(async r => {
-        try {
-            excerpts[r.file] = excerptOf(await loadMd(r.file)).slice(0, 90);
-        } catch (_) {
-            excerpts[r.file] = '';
+    // 摘要：取每部片子第一篇已写完的影评首段
+    await Promise.all(films.map(async f => {
+        let excerpt = '';
+        for (const file of f.files) {
+            const md = await loadMd(file);
+            if (md) { excerpt = excerptOf(md).slice(0, 90); break; }
         }
+        rowCache.set(f.title, { excerpt });
     }));
 
     renderList('');
