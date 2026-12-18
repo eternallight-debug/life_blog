@@ -66,6 +66,24 @@
             margin-bottom: 6px;
         }
 
+        /* ===== 顶部返回 ===== */
+        .page-bar {
+            margin-bottom: 10px;
+        }
+        .page-bar a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.82rem;
+            letter-spacing: 1.5px;
+            color: #8a929b;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .page-bar a:hover {
+            color: #212529;
+        }
+
         /* ===== 工具栏 — 居中限制 ===== */
         .toolbar-wrapper {
             display: flex;
@@ -598,6 +616,9 @@
                 }
 
                 main.innerHTML = `
+                    <div class="page-bar">
+                        <a href="../../index.html">← 返回</a>
+                    </div>
                     <div class="toolbar-wrapper">
                         <div class="toolbar">
                             <div class="search-wrap">

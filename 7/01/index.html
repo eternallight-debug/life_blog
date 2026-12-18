@@ -135,15 +135,7 @@
     }
     .row:hover::after { background: rgba(255, 255, 255, .85); }
 
-    .row-no {
-        flex: 0 0 42px;
-        font-family: var(--serif);
-        font-size: 13px;
-        color: var(--ink-3);
-        letter-spacing: 1px;
-        padding-top: 8px;
-        font-variant-numeric: tabular-nums;
-    }
+
     .row-main { flex: 1; min-width: 0; }
     .row-title {
         font-family: var(--serif);
@@ -166,14 +158,7 @@
     .row-meta .n { color: var(--ink-2); }
     .row-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: #cfd5db; }
     .row-meta .todo { color: #b0b6bd; }
-    .row-arrow {
-        flex: 0 0 auto;
-        align-self: center;
-        font-size: 16px;
-        color: #cbd1d8;
-        transition: transform .25s, color .25s;
-    }
-    .row:hover .row-arrow { color: var(--accent); transform: translateX(4px); }
+
 
     /* ===== 正文 ===== */
     .detail { max-width: 720px; margin: 0 auto; padding: 46px 28px 0; }
@@ -210,18 +195,56 @@
     }
     .detail-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: #cfd5db; }
 
+    /* 片名 + 年份：滚过之后由顶部一条细窄条接管 */
+    .mini-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 30;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+        transform: translateY(-101%);
+        transition: transform .18s ease;
+        will-change: transform;
+    }
+    .mini-bar.on { transform: none; }
+    .mini-bar .in {
+        max-width: 776px;
+        margin: 0 auto;
+        padding: 12px 28px;
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+    }
+    .mini-bar .t {
+        font-family: var(--serif);
+        font-size: 18px;
+        letter-spacing: 3px;
+        white-space: nowrap;
+    }
+    .mini-bar .m {
+        font-size: 11.5px;
+        color: var(--ink-3);
+        letter-spacing: 1.5px;
+    }
+    .mini-bar .m .dot {
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background: #cfd5db;
+        display: inline-block;
+        margin: 0 8px;
+        vertical-align: middle;
+    }
+
     /* ===== 篇目菜单（汉堡键） ===== */
     .rev-nav {
-        position: sticky;
-        top: 0;
-        z-index: 6;
+        position: relative;
         margin: 16px -28px 0;
-        padding: 8px 28px;
+        padding: 8px 28px 10px;
         background: var(--bg);
-        border-bottom: 1px solid transparent;
-        transition: border-color .2s;
     }
-    .rev-nav.stuck { border-bottom-color: var(--line); }
     .rev-menu-btn {
         display: inline-flex;
         align-items: center;
@@ -305,14 +328,7 @@
     }
 
     /* 一篇影评 */
-    .rev {
-        scroll-margin-top: 66px;
-    }
-    .rev + .rev {
-        margin-top: 26px;
-        padding-top: 40px;
-        border-top: 1px solid var(--line);
-    }
+    .rev { padding-top: 6px; }
     .rev-name {
         font-family: var(--serif);
         font-size: 19px;
@@ -343,14 +359,35 @@
     }
     /* 纯文本 */
     .plain {
-        margin: 18px 0 24px;
+        margin: 0 0 24px;
         font-size: 16.5px;
         line-height: 2.05;
         color: #2a2d31;
-        white-space: pre-wrap;
         word-break: break-word;
         letter-spacing: .2px;
     }
+    .plain p { margin: 0 0 .2em; text-indent: 2em; }
+    .plain p:last-child { margin-bottom: 0; }
+
+    /* 载入中的骨架 */
+    .sk {
+        margin: 22px 0 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+    .sk i {
+        display: block;
+        height: 12px;
+        border-radius: 6px;
+        background: linear-gradient(90deg, #e9ecf0 25%, #f1f3f6 37%, #e9ecf0 63%);
+        background-size: 400% 100%;
+        animation: sk 1.2s ease-in-out infinite;
+    }
+    .sk i:nth-child(1) { width: 46%; }
+    .sk i:nth-child(3) { width: 82%; }
+    .sk i:nth-child(4) { width: 65%; }
+    @keyframes sk { from { background-position: 100% 50%; } to { background-position: 0 50%; } }
     /* 独立 html 页的入口 */
     .rev-link {
         display: flex;
@@ -452,35 +489,6 @@
     .md a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(43, 111, 98, .3); }
     .md strong { font-weight: 600; color: #16181b; }
 
-    /* ===== 上下篇 ===== */
-    .pager {
-        max-width: 720px;
-        margin: 34px auto 0;
-        padding: 24px 28px 0;
-        border-top: 1px solid var(--line);
-        display: flex;
-        justify-content: space-between;
-        gap: 20px;
-    }
-    .pager a {
-        flex: 1;
-        min-width: 0;
-        text-decoration: none;
-        color: var(--ink-2);
-        font-size: 13px;
-        letter-spacing: 1px;
-        line-height: 1.7;
-    }
-    .pager a span {
-        display: block;
-        font-size: 11px;
-        color: var(--ink-3);
-        letter-spacing: 2px;
-        margin-bottom: 4px;
-    }
-    .pager a.next { text-align: right; }
-    .pager a:hover { color: var(--accent); }
-
     /* ===== 状态 ===== */
     .state {
         max-width: 900px;
@@ -497,12 +505,16 @@
         .masthead { padding: 36px 20px 22px; }
         .masthead h1 { font-size: 32px; letter-spacing: 6px; }
         .list, .topbar { padding-left: 20px; padding-right: 20px; }
-        .detail, .pager { padding-left: 20px; padding-right: 20px; }
+        .detail { padding-left: 20px; padding-right: 20px; }
         .row { gap: 12px; padding: 22px 2px; }
-        .row-no { flex-basis: 30px; }
+
         .row-title { font-size: 20px; }
-        .row-arrow { display: none; }
+
         .detail h1 { font-size: 28px; }
+        .rev-nav { margin-left: -20px; margin-right: -20px; padding-left: 20px; padding-right: 20px; }
+        .mini-bar .in { padding: 10px 20px; gap: 10px; }
+        .mini-bar .t { font-size: 16px; letter-spacing: 2px; }
+        .mini-bar .m { font-size: 11px; letter-spacing: 1px; }
         .md { font-size: 16px; }
         .rev-name { font-size: 17px; }
     }
@@ -529,9 +541,9 @@
 </head>
 <body>
 
-<div class="topbar">
+<div class="topbar" id="topbar">
     <a href="../../index.html">← 返回</a>
-    <span>电影 · 影评</span>
+
 </div>
 
 <!-- 清单 -->
@@ -555,11 +567,18 @@
 
 <!-- 正文 -->
 <section id="detailView" class="hidden">
+    <div class="mini-bar" id="miniBar" aria-hidden="true">
+        <div class="in">
+            <span class="t" id="mTitle"></span>
+            <span class="m" id="mMeta"></span>
+        </div>
+    </div>
     <div class="detail">
-        <a class="back" href="#" id="backLink">← 全部影评</a>
-        <h1 id="dTitle"></h1>
-        <div class="detail-meta" id="dMeta"></div>
-        <nav class="rev-nav hidden" id="revNav">
+        <a class="back" href="#" id="backLink">← 返回</a>
+        <div class="d-id" id="dId">
+            <h1 id="dTitle"></h1>
+            <div class="detail-meta" id="dMeta"></div>
+        </div>        <nav class="rev-nav hidden" id="revNav">
             <button class="rev-menu-btn" id="revMenuBtn" aria-expanded="false" aria-haspopup="true">
                 <span class="bars"><i></i><i></i><i></i></span>
                 <span id="revMenuLabel">篇目</span>
@@ -568,23 +587,22 @@
         </nav>
         <div id="dReviews"></div>
     </div>
-    <nav class="pager" id="pager"></nav>
 </section>
 
 <script>
 // ================================================================
 //  影评页
-//  清单：assets/data/reviews.txt
+//  清单：assets/reviews/index.txt
 //        一部电影一段，段与段之间空一行
 //        片名: 一一
 //        年份: 2000
 //        影评: 文件名     ← 可写多行，一行一篇；不写就是"还没写"
-//  正文：assets/reviews/文件名.md
+//  正文：assets/data/文件名.md|.txt|.html
 // ================================================================
 
 const ROOT = 'assets';
-const DATA_URL = `${ROOT}/data/reviews.txt`;
-const MD_DIR = `${ROOT}/reviews`;
+const DATA_URL = `${ROOT}/reviews/index.txt`;
+const MD_DIR = `${ROOT}/data`;
 
 // marked 走 CDN，断网时退回极简渲染器
 if (typeof marked !== 'undefined' && marked.setOptions) {
@@ -675,24 +693,93 @@ function parseRef(v) {
     return { file: String(v).trim(), ext: 'md' };
 }
 
-async function loadManifest() {
-    const res = await fetch(`${DATA_URL}?v=${Date.now()}`);
-    if (!res.ok) throw new Error('reviews.txt 读取失败（HTTP ' + res.status + '）');
-    return parseManifest(await res.text());
+
+// ---------------- 流式工具 ----------------
+// 在缓冲区里找一个"空行"位置，代码块（```）里的空行不算
+function findSplit(buf) {
+    const re = /\r?\n[ \t]*\r?\n/g;
+    let m;
+    while ((m = re.exec(buf))) {
+        const before = buf.slice(0, m.index);
+        const fences = (before.match(/^[ \t]*```/gm) || []).length;
+        if (fences % 2 === 0) return { block: before, end: m.index + m[0].length };
+    }
+    return null;
 }
 
-// 正文可能还没写，404 不算错误
-const textCache = new Map();
-async function loadText(ref) {
-    const key = `${ref.file}.${ref.ext}`;
-    if (textCache.has(key)) return textCache.get(key);
-    let text = null;
+// 清单也流式读：来一段就回调一段
+async function streamManifest(onFilm) {
+    const res = await fetch(`${DATA_URL}?v=${Date.now()}`);
+    if (!res.ok) throw new Error('index.txt 读取失败（HTTP ' + res.status + '）');
+    const out = [];
+    const eat = block => {
+        for (const f of parseManifest(block)) {
+            out.push(f);
+            if (onFilm) onFilm(f);
+        }
+    };
+    if (!res.body) {
+        eat(await res.text());
+        return out;
+    }
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let s;
+        while ((s = findSplit(buf))) {
+            buf = buf.slice(s.end);
+            eat(s.block);
+        }
+    }
+    buf += dec.decode();
+    if (buf.trim()) eat(buf);
+    return out;
+}
+
+// 正文流式读：每读到完整的一段就回调；返回全文（404 返回 null）
+async function streamText(url, onBlock) {
+    let res;
     try {
-        const res = await fetch(`${MD_DIR}/${encodeURIComponent(key)}?v=${Date.now()}`);
-        if (res.ok) text = await res.text();
-    } catch (_) { text = null; }
-    textCache.set(key, text);
-    return text;
+        res = await fetch(url);
+    } catch (_) {
+        return null;
+    }
+    if (!res.ok) return null;
+    if (!res.body) {
+        const t = await res.text();
+        String(t).replace(/\r\n/g, '\n').split(/\n{2,}/).filter(s => s.trim()).forEach(onBlock);
+        return t;
+    }
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '', raw = '';
+    while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        const chunk = dec.decode(value, { stream: true });
+        raw += chunk;
+        buf += chunk;
+        let s;
+        while ((s = findSplit(buf))) {
+            buf = buf.slice(s.end);
+            if (s.block.trim()) onBlock(s.block);
+        }
+    }
+    const tail = dec.decode();
+    raw += tail;
+    buf += tail;
+    if (buf.trim()) onBlock(buf);
+    return raw;
+}
+
+// 纯文本按空行分段
+function txtHTML(t) {
+    return String(t).replace(/\r\n/g, '\n').split(/\n{2,}/).filter(s => s.trim())
+        .map(p => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('');
 }
 
 // 正文第一个 # 标题当作这篇影评的名字
@@ -729,15 +816,13 @@ function metaHTML(film) {
     return `<div class="row-meta">${parts.join('<span class="dot"></span>')}</div>`;
 }
 
-function rowHTML(film, i) {
+function rowHTML(film) {
     return `
         <article class="row" data-title="${encodeURIComponent(film.title)}">
-            <div class="row-no">${String(i + 1).padStart(2, '0')}</div>
             <div class="row-main">
                 <div class="row-title">${esc(film.title)}</div>
                 ${metaHTML(film)}
             </div>
-            <div class="row-arrow">→</div>
         </article>`;
 }
 
@@ -755,7 +840,7 @@ function renderList(keyword) {
         return;
     }
     listState.classList.add('hidden');
-    listEl.innerHTML = shown.map((f, i) => rowHTML(f, i)).join('');
+    listEl.innerHTML = shown.map(f => rowHTML(f)).join('');
     countEl.textContent = `${shown.length} 部`;
     listEl.querySelectorAll('.row').forEach(el => {
         el.addEventListener('click', () => { location.hash = '#/' + el.dataset.title; });
@@ -763,107 +848,158 @@ function renderList(keyword) {
 }
 
 // ================================================================
-//  正文渲染
+//  正文渲染（一次只显示一篇，边下边显示）
 // ================================================================
-async function filmReviews(film) {
-    const out = [];
-    for (const ref of film.files) {
-        if (ref.ext === 'html') {
-            out.push({ ...ref, text: null, title: '' });
-            continue;
-        }
-        const text = await loadText(ref);
-        const title = ref.ext === 'md' ? mdHeading(text) : '';
-        out.push({ ...ref, text, title });
+let currentReviews = [];
+let currentRev = 0;
+const revCache = new Map();   // 读过就存全文，再看秒开
+
+function htmlCard(r) {
+    return `<a class="rev-link" href="${MD_DIR}/${encodeURIComponent(r.file + '.html')}" target="_blank" rel="noopener">
+                <span class="k">HTML</span>
+                <span class="t">在独立页面中打开</span>
+                <span class="go">↗</span>
+            </a>`;
+}
+
+function fullBody(r, text) {
+    if (r.ext === 'txt') return `<div class="plain">${txtHTML(text)}</div>`;
+    return `<div class="md">${mdParse(stripFirstH1(text))}</div>`;
+}
+
+async function paintReview(i, toTop) {
+    const r = currentReviews[i];
+    if (!r) return;
+    currentRev = i;
+    setActiveNav(i);
+    if (toTop) window.scrollTo({ top: 0, behavior: 'auto' });
+
+    const box = document.getElementById('dReviews');
+    const key = `${r.file}.${r.ext}`;
+
+    if (r.ext === 'html') {
+        box.innerHTML = `<section class="rev"><h2 class="rev-name">${esc(r.file)}</h2>${htmlCard(r)}</section>`;
+        return;
     }
-    return out;
+
+    // 已经整篇读过：直接铺
+    if (revCache.has(key)) {
+        const text = revCache.get(key);
+        box.innerHTML = text === null
+            ? `<section class="rev"><h2 class="rev-name">${esc(r.file)}</h2><div class="rev-empty">《${esc(r.file)}》还没写完。</div></section>`
+            : `<section class="rev"><h2 class="rev-name">${esc(mdHeading(text) || r.file)}</h2>${fullBody(r, text)}</section>`;
+        return;
+    }
+
+    // 第一次读：先给骨架，来一段铺一段
+    box.innerHTML = `<section class="rev">
+            <h2 class="rev-name" id="revName">${esc(r.file)}</h2>
+            <div class="sk" id="revSk"><i></i><i></i><i></i><i></i></div>
+            <div id="revHold"></div>
+        </section>`;
+
+    const hold = document.getElementById('revHold');
+    const my = i;
+    let wrap = null;      // 正文容器（.md / .plain）
+    let titled = false;
+
+    const openWrap = ext => {
+        if (wrap) return wrap;
+        const el = document.createElement('div');
+        el.className = ext === 'txt' ? 'plain' : 'md';
+        hold.appendChild(el);
+        wrap = el;
+        const sk = document.getElementById('revSk');
+        if (sk) sk.remove();
+        return el;
+    };
+
+    const text = await streamText(`${MD_DIR}/${encodeURIComponent(key)}`, block => {
+        if (currentRev !== my) return;      // 已经翻到别的篇了，别再往废旧节点里写
+        if (r.ext === 'txt') {
+            openWrap('txt').insertAdjacentHTML('beforeend', txtHTML(block));
+            return;
+        }
+        let md = block;
+        if (!titled) {
+            const t = mdHeading(md);
+            if (t) {
+                const nameEl = document.getElementById('revName');
+                if (nameEl) nameEl.textContent = t;
+                md = stripFirstH1(md);
+            }
+            titled = true;
+        }
+        if (!md.trim()) return;
+        openWrap('md').insertAdjacentHTML('beforeend', mdParse(md));
+    });
+
+    revCache.set(key, text);
+    if (currentRev !== my) return;
+    if (text === null) {
+        box.innerHTML = `<section class="rev"><h2 class="rev-name">${esc(r.file)}</h2><div class="rev-empty">《${esc(r.file)}》还没写完。</div></section>`;
+    }
 }
 
 async function renderDetail(title) {
-    const idx = films.findIndex(f => f.title === title);
-    const film = idx >= 0 ? films[idx] : { title, year: '', files: [] };
+    const film = films.find(f => f.title === title) || { title, year: '', files: [] };
 
     listView.classList.add('hidden');
     detailView.classList.remove('hidden');
-    spySections = [];
 
     document.getElementById('dTitle').textContent = film.title;
     const meta = [];
     if (film.year) meta.push(`<span>${film.year}</span>`);
     meta.push(film.files.length ? `<span>${film.files.length} 篇</span>` : `<span>待写</span>`);
-    document.getElementById('dMeta').innerHTML = meta.join('<span class="dot"></span>');
+    const metaHTML = meta.join('<span class="dot"></span>');
+    document.getElementById('dMeta').innerHTML = metaHTML;
+    document.getElementById('mTitle').textContent = film.title;
+    document.getElementById('mMeta').innerHTML = metaHTML;
+    document.getElementById('miniBar').classList.remove('on');
     document.title = `${film.title} · 影评`;
 
     const box = document.getElementById('dReviews');
-    const pager = document.getElementById('pager');
     const nav = document.getElementById('revNav');
     const menu = document.getElementById('revMenu');
-    box.innerHTML = '<div class="state">载入中…</div>';
-    pager.innerHTML = '';
     menu.innerHTML = '';
     nav.classList.add('hidden');
     closeMenu();
+    spySections = [];
 
-    const reviews = await filmReviews(film);
+    const reviews = film.files.map(f => ({ ...f }));
+    currentReviews = reviews;
+    currentRev = 0;
 
     if (!reviews.length) {
         box.innerHTML = `<div class="rev-empty">这部还欠一篇。先在清单里记个片名，哪天想写了再补。</div>`;
-    } else {
-        box.innerHTML = reviews.map((r, i) => {
-            const name = r.title || r.file;
-            let body;
-            if (r.ext === 'html') {
-                body = `<a class="rev-link" href="${MD_DIR}/${encodeURIComponent(r.file + '.html')}" target="_blank" rel="noopener">
-                            <span class="k">HTML</span>
-                            <span class="t">在独立页面中打开</span>
-                            <span class="go">↗</span>
-                        </a>`;
-            } else if (r.text === null) {
-                body = `<div class="rev-empty">《${esc(r.file)}》还没写完。</div>`;
-            } else if (r.ext === 'txt') {
-                body = `<div class="plain">${esc(r.text)}</div>`;
-            } else {
-                body = `<div class="md">${mdParse(stripFirstH1(r.text))}</div>`;
-            }
-            return `
-            <section class="rev" id="rev-${i}">
-                <h2 class="rev-name">${esc(name)}</h2>
-                ${body}
-            </section>`;
-        }).join('');
-
-        // 多篇时给一个汉堡菜单，只列文件名
-        if (reviews.length > 1) {
-            menu.innerHTML = reviews.map((r, i) => {
-                if (r.ext === 'html') {
-                    return `<a role="menuitem" href="${MD_DIR}/${encodeURIComponent(r.file + '.html')}" target="_blank" rel="noopener" data-i="${i}">
-                                ${esc(r.file)}<span class="tag">HTML</span></a>`;
-                }
-                return `<button role="menuitem" data-i="${i}">${esc(r.file)}</button>`;
-            }).join('');
-            nav.classList.remove('hidden');
-            document.getElementById('revMenuLabel').textContent = `篇目 · ${reviews.length}`;
-            spySections = [...menu.querySelectorAll('[data-i]')];
-            setActiveNav(0);
-
-            menu.querySelectorAll('button').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const sec = document.getElementById('rev-' + btn.dataset.i);
-                    closeMenu();
-                    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                });
-            });
-            menu.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
-        }
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        return;
     }
 
-    const prev = idx > 0 ? films[idx - 1] : null;
-    const next = idx >= 0 && idx < films.length - 1 ? films[idx + 1] : null;
-    pager.innerHTML =
-        (prev ? `<a href="#/${encodeURIComponent(prev.title)}"><span>上一部</span>${esc(prev.title)}</a>` : '<a></a>') +
-        (next ? `<a class="next" href="#/${encodeURIComponent(next.title)}"><span>下一部</span>${esc(next.title)}</a>` : '<a></a>');
-    pager.classList.toggle('hidden', !prev && !next);
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    // 多篇时给一个汉堡菜单，只列文件名（不用等正文）
+    if (reviews.length > 1) {
+        menu.innerHTML = reviews.map((r, i) => {
+            if (r.ext === 'html') {
+                return `<a role="menuitem" href="${MD_DIR}/${encodeURIComponent(r.file + '.html')}" target="_blank" rel="noopener" data-i="${i}">
+                            ${esc(r.file)}<span class="tag">HTML</span></a>`;
+            }
+            return `<button role="menuitem" data-i="${i}">${esc(r.file)}</button>`;
+        }).join('');
+        nav.classList.remove('hidden');
+        document.getElementById('revMenuLabel').textContent = `篇目 · ${reviews.length}`;
+        spySections = [...menu.querySelectorAll('[data-i]')];
+
+        menu.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                closeMenu();
+                paintReview(Number(btn.dataset.i), true);
+            });
+        });
+        menu.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
+    }
+
+    paintReview(0, true);
+    queueStuck();
 }
 
 // ================================================================
@@ -901,28 +1037,39 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape') closeMenu();
 });
 
-window.addEventListener('scroll', () => {
-    const nav = document.getElementById('revNav');
-    if (nav && !nav.classList.contains('hidden')) {
-        nav.classList.toggle('stuck', nav.getBoundingClientRect().top <= 0.5);
-    }
-    if (!spySections.length) return;
-    let cur = 0;
-    spySections.forEach((_, i) => {
-        const sec = document.getElementById('rev-' + i);
-        if (sec && sec.getBoundingClientRect().top <= 110) cur = i;
-    });
-    setActiveNav(cur);
-}, { passive: true });
-
 // ================================================================
 //  路由
 // ================================================================
+// 滚过片名后，顶部窄条接管（fixed 层，只改 transform，不动版面）
+const dIdEl = document.getElementById('dId');
+const miniBar = document.getElementById('miniBar');
+let ticking = false;
+function syncStuck() {
+    ticking = false;
+    if (detailView.classList.contains('hidden')) {
+        miniBar.classList.remove('on');
+        return;
+    }
+    const on = dIdEl.getBoundingClientRect().bottom < 8;
+    if (on !== miniBar.classList.contains('on')) miniBar.classList.toggle('on', on);
+}
+function queueStuck() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(syncStuck);
+}
+window.addEventListener('scroll', queueStuck, { passive: true });
+window.addEventListener('resize', queueStuck);
+
 function route() {
     const t = decodeURIComponent(location.hash.replace(/^#\/?/, '').trim());
+    const topbar = document.getElementById('topbar');
     if (t) {
+        topbar.classList.add('hidden');
         renderDetail(t);
     } else {
+        miniBar.classList.remove('on');
+        topbar.classList.remove('hidden');
         detailView.classList.add('hidden');
         listView.classList.remove('hidden');
         document.title = '影评';
@@ -940,16 +1087,38 @@ searchInput.addEventListener('input', () => renderList(searchInput.value));
 // ================================================================
 //  启动
 // ================================================================
+// 清单流式进来，来一部铺一行
+function appendRow(film) {
+    const sk = document.getElementById('listSk');
+    if (sk) sk.remove();
+    const kw = searchInput.value.trim().toLowerCase();
+    if (kw && ![film.title, film.year].join(' ').toLowerCase().includes(kw)) return;
+    listState.classList.add('hidden');
+    const wrap = document.createElement('div');
+    wrap.innerHTML = rowHTML(film).trim();
+    const el = wrap.firstElementChild;
+    el.addEventListener('click', () => { location.hash = '#/' + el.dataset.title; });
+    listEl.appendChild(el);
+    countEl.textContent = `${films.length} 部`;
+}
+
 (async function init() {
+    listEl.innerHTML = '<div class="sk" id="listSk"><i></i><i></i><i></i><i></i></div>';
     try {
-        films = await loadManifest();
+        await streamManifest(f => {
+            films.push(f);
+            appendRow(f);
+        });
     } catch (e) {
         listState.classList.remove('hidden');
-        listState.innerHTML = `${esc(e.message)}<br>请确认 7/01/assets/data/reviews.txt 存在。`;
+        listState.innerHTML = `${esc(e.message)}<br>请确认 7/01/assets/reviews/index.txt 存在。`;
         return;
     }
 
-    renderList('');
+    if (!films.length) {
+        listState.classList.remove('hidden');
+        listState.textContent = '还没有影评';
+    }
     route();
     window.addEventListener('hashchange', route);
 })();
