@@ -568,20 +568,6 @@
         .card-item .cover-css .cover-vtitle span {
             display: block;
         }
-        .card-item .cover-css .cover-sub {
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 6px;
-            padding: 0 3px;
-            text-align: center;
-            font-size: 8px;
-            line-height: 1.2;
-            color: rgba(255, 255, 255, 0.55);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
         .card-item .card-name {
             font-size: 16px;
             font-weight: 600;
@@ -1580,15 +1566,62 @@
         const STORAGE_FONT_SIZE = 'reader_font_size';
         const STORAGE_BG_COLOR = 'reader_bg_color';
         const STORAGE_NIGHT_MODE = 'reader_night_mode';
-        marked.setOptions({
-            gfm: true,
-            tables: true,
-            breaks: true,
-            pedantic: false,
-            sanitize: false,
-            smartLists: true,
-            smartypants: false,
-        });
+        // marked 走 CDN，被墙/断网时退回极简渲染器，保证正文还能看
+        if (typeof marked !== 'undefined' && marked.setOptions) {
+            marked.setOptions({
+                gfm: true,
+                tables: true,
+                breaks: true,
+                pedantic: false,
+                sanitize: false,
+                smartLists: true,
+                smartypants: false,
+            });
+        }
+
+        function mdParse(text) {
+            if (typeof marked !== 'undefined' && marked.parse) return marked.parse(text);
+            return miniMarkdown(text);
+        }
+
+        function inlineMd(s) {
+            return s
+                .replace(/`([^`]+)`/g, '<code>$1</code>')
+                .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+                .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img alt="$1" src="$2">')
+                .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
+        }
+
+        function miniMarkdown(src) {
+            const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const blocks = String(src).replace(/\r\n/g, '\n').split(/\n{2,}/);
+            const out = [];
+            for (const raw of blocks) {
+                const b = raw.trim();
+                if (!b) continue;
+                let m;
+                if (b.startsWith('```')) {
+                    out.push(`<pre><code>${esc(b.replace(/^```[^\n]*\n?/, '').replace(/```$/, ''))}</code></pre>`);
+                } else if ((m = b.match(/^(#{1,6})\s+(.*)$/))) {
+                    const lv = m[1].length;
+                    out.push(`<h${lv}>${inlineMd(esc(m[2]))}</h${lv}>`);
+                } else if (/^(-{3,}|\*{3,})$/.test(b)) {
+                    out.push('<hr>');
+                } else if (/^([-*+]|\d+\.)\s+/.test(b)) {
+                    const items = b.split('\n')
+                        .map(l => l.replace(/^\s*([-*+]|\d+\.)\s+/, ''))
+                        .map(l => `<li>${inlineMd(esc(l))}</li>`)
+                        .join('');
+                    out.push(`<ul>${items}</ul>`);
+                } else if (b.startsWith('>')) {
+                    out.push(`<blockquote>${inlineMd(esc(b.replace(/^>\s?/gm, '')))}</blockquote>`);
+                } else {
+                    out.push(`<p>${inlineMd(esc(b)).replace(/\n/g, '<br>')}</p>`);
+                }
+            }
+            return out.join('\n');
+        }
 
         // ================================================================
         //  获取书籍名称（URL 参数）
@@ -1743,7 +1776,7 @@ const BOOK_ROOT = '../../books/' + encodeURIComponent(BOOK);
                 recent.push(idx);
                 if (recent.length > 12) recent.shift();
             }
-            return { img: `../cover/${idx + 1}.webp`, name: cfg.name || name };
+            return { img: `../cover/${idx + 1}.webp`, name: cleanCoverName(cfg.name || name) };
         }
 
         // 封面文字分级：括号/破折号后的部分当副标题，主标题过长才截断
@@ -1762,9 +1795,19 @@ const BOOK_ROOT = '../../books/' + encodeURIComponent(BOOK);
             return { chars, sub };
         }
 
-        // 封面竖排书名：超过 11 字才截断（字号统一，靠登记表的简称收缩长度）
+        // 封面书名清洗：去掉括号里的丛书名/册次，去掉「某某译／某某著」这类前缀
+        function cleanCoverName(name) {
+            const raw = String(name).trim();
+            let t = raw.replace(/[（(][^）)]*[）)]/g, '').trim();
+            t = t.replace(/^([^\s，。、·]{2,4})(译|著|编译|主编)/, '').trim();
+            if (/[：:]/.test(t) && t.split(/[：:]/)[0].trim().length >= 2) t = t.split(/[：:]/)[0].trim();
+            t = t.replace(/^[·—\-、，,。\s]+/, '').trim();
+            return t || raw;
+        }
+
+        // 封面竖排书名：清洗后超过 11 字才截断
         function coverChars(name) {
-            const chars = Array.from(String(name).trim());
+            const chars = Array.from(cleanCoverName(name));
             return chars.length > 11 ? chars.slice(0, 10).concat('…') : chars;
         }
 
@@ -2233,15 +2276,13 @@ const BOOK_ROOT = '../../books/' + encodeURIComponent(BOOK);
                     const hue = (seriesHue + (coverHue(f.name) % 26) - 13 + 360) % 360;
                     const hue2 = (hue + 22) % 360;
                     const cov = resolveCover(f.name, usedCovers);
-                    const { sub } = coverText(f.name);
                     const chars = coverChars(cov.name);
                     const vtitle = chars.map(ch => `<span>${escapeHtml(ch)}</span>`).join('');
-                    const subHTML = sub ? `<span class="cover-sub">${escapeHtml(sub)}</span>` : '';
                     html += `
                         <div class="card-item" data-folder="${escapeHtml(f.name)}">
                             <div class="cover-wrap cover-css" style="--h:${hue}; --h2:${hue2}; --img:url('${cov.img}')">
                                 <span class="cover-photo"></span>
-                                <span class="cover-band"><span class="cover-vtitle">${vtitle}</span>${subHTML}</span>
+                                <span class="cover-band"><span class="cover-vtitle">${vtitle}</span></span>
                             </div>
                             <div class="card-name">${escapeHtml(f.name)}</div>
                             <div class="card-sub">点击进入</div>
@@ -2409,7 +2450,7 @@ const BOOK_ROOT = '../../books/' + encodeURIComponent(BOOK);
             const bodyHtmls = [];
             for (let i = 0; i < chaptersToRender.length; i++) {
                 const ch = chaptersToRender[i];
-                bodyHtmls.push(marked.parse(ch.content));
+                bodyHtmls.push(mdParse(ch.content));
                 html += `
                     <div class="chapter-block" data-chapter-index="${i}" data-chapter-name="${escapeHtml(ch.name)}">
                         <div class="article-title">${escapeHtml(ch.name)}</div>
@@ -2731,7 +2772,7 @@ const BOOK_ROOT = '../../books/' + encodeURIComponent(BOOK);
         //  追加章节到页面（DOM 操作，不重新渲染整个页面）
         // ================================================================
         function appendChapterToPage(name, content, index, total) {
-            const bodyHtml = marked.parse(content);
+            const bodyHtml = mdParse(content);
             const makeBlock = () => {
                 const div = document.createElement('div');
                 div.className = 'chapter-block';

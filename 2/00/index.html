@@ -210,22 +210,6 @@
         .cover-css .cover-vtitle span {
             display: block;
         }
-        /* 副标题：括号里的丛书名等，压色条底部 */
-        .cover-css .cover-sub {
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 7px;
-            padding: 0 4px;
-            text-align: center;
-            font-size: 8.5px;
-            line-height: 1.2;
-            color: rgba(255, 255, 255, 0.55);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
         .book-card .title {
             font-size: 17px;
             font-weight: 600;
@@ -522,7 +506,7 @@
             const recent = [];
             for (const it of items) {
                 const cfg = coverConfig.get(it.title) || {};
-                it.coverName = cfg.name || it.title;
+                it.coverName = cleanCoverName(cfg.name || it.title);
                 const fixed = parseInt(cfg.img, 10);
                 let idx;
                 if (fixed >= 1 && fixed <= COVER_COUNT) {
@@ -541,9 +525,19 @@
             }
         }
 
-        // 封面书名：优先用登记表里的简称，超过 11 字才截断
+        // 封面书名清洗：去掉括号里的丛书名/册次，去掉「某某译／某某著」这类前缀
+        function cleanCoverName(name) {
+            const raw = String(name).trim();
+            let t = raw.replace(/[（(][^）)]*[）)]/g, '').trim();
+            t = t.replace(/^([^\s，。、·]{2,4})(译|著|编译|主编)/, '').trim();
+            if (/[：:]/.test(t) && t.split(/[：:]/)[0].trim().length >= 2) t = t.split(/[：:]/)[0].trim();
+            t = t.replace(/^[·—\-、，,。\s]+/, '').trim();
+            return t || raw;
+        }
+
+        // 封面书名：清洗后超过 11 字才截断
         function coverChars(name) {
-            const chars = Array.from(String(name).trim());
+            const chars = Array.from(cleanCoverName(name));
             return chars.length > 11 ? chars.slice(0, 10).concat('…') : chars;
         }
 
@@ -552,15 +546,13 @@
             const hue = book.hue;
             const hue2 = (hue + 22) % 360;
             const img = book.cover || 'assets/cover/1.webp';
-            const { sub } = coverText(book.title);
             const chars = coverChars(book.coverName || book.title);
             const vtitle = chars.map(ch => `<span>${escapeHtml(ch)}</span>`).join('');
-            const subHTML = sub ? `<span class="cover-sub">${escapeHtml(sub)}</span>` : '';
             return `
                 <div class="book-card" data-book="${encoded}" data-title="${escapeHtml(book.title)}">
                     <div class="cover-wrap cover-css" style="--h:${hue}; --h2:${hue2}; --img:url('${img}')">
                         <span class="cover-photo"></span>
-                        <span class="cover-band"><span class="cover-vtitle">${vtitle}</span>${subHTML}</span>
+                        <span class="cover-band"><span class="cover-vtitle">${vtitle}</span></span>
                     </div>
                     <div class="title">${escapeHtml(book.title)}</div>
                 </div>
