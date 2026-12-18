@@ -1,0 +1,1025 @@
+/* ============================================================
+   life_blog 主界面主题
+   一个「今日」横幅 + 一套变量，主题只改变量与装饰，不改结构
+   加主题：复制一段 :root[data-theme="x"]，改配色，再去 rules.js 挂日期
+   ============================================================ */
+
+:root {
+    --bg: #f7f6f3;
+    --bg-glow: radial-gradient(1200px 600px at 78% -10%, rgba(255, 236, 210, .5), transparent 60%);
+    --ink: #1f2225;
+    --ink-2: #4b5157;
+    --ink-3: #8a9099;
+    --line: rgba(0, 0, 0, .09);
+    --card: rgba(255, 255, 255, .92);
+    --card-line: rgba(0, 0, 0, .055);
+    --accent: #33564a;
+    --accent-soft: rgba(51, 86, 74, .1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 12px 34px rgba(0, 0, 0, .055);
+    --radius: 16px;
+    --chip: rgba(255, 255, 255, .6);
+    --display: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+    --sans: system-ui, -apple-system, "PingFang SC", "Microsoft Yahei", sans-serif;
+    --today-size: clamp(54px, 8.6vw, 104px);
+    --today-track: .14em;
+    --today-align: left;
+    --side-w: 92px;
+    --card-min: 268px;
+    --motif: rgba(255, 255, 255, .85);
+    --motif-count: 0;
+    --grain: .5;
+    --radius-chip: 10px;
+    --head-weight: 500;
+}
+
+/* ---------- 主题：平常 ---------- */
+:root[data-theme="neutral"] { }
+
+/* ---------- 春 ---------- */
+:root[data-theme="spring"] {
+    --bg: #f5f8f0;
+    --bg-glow: radial-gradient(1100px 620px at 82% -8%, rgba(214, 236, 198, .75), transparent 62%),
+               radial-gradient(760px 420px at 4% 8%, rgba(247, 206, 216, .4), transparent 60%);
+    --ink: #1f2a1c;
+    --ink-2: #4a5844;
+    --ink-3: #8b9683;
+    --line: rgba(44, 66, 38, .12);
+    --card: rgba(255, 255, 252, .86);
+    --card-line: rgba(60, 90, 50, .08);
+    --accent: #5c8a4e;
+    --accent-soft: rgba(92, 138, 78, .12);
+    --motif: #e79cb0;
+    --motif-count: 20;
+    --today-track: .16em;
+}
+
+/* ---------- 夏 ---------- */
+:root[data-theme="summer"] {
+    --bg: #eaf1e2;
+    --bg-glow: radial-gradient(1000px 560px at 76% -12%, rgba(255, 245, 190, .85), transparent 58%),
+               radial-gradient(700px 500px at 10% 10%, rgba(150, 196, 132, .35), transparent 62%);
+    --ink: #172713;
+    --ink-2: #3d5236;
+    --ink-3: #7f8e76;
+    --line: rgba(30, 60, 24, .13);
+    --card: rgba(255, 255, 250, .84);
+    --accent: #2f6b38;
+    --accent-soft: rgba(47, 107, 56, .12);
+    --motif: #a9c98a;
+    --motif-count: 14;
+    --radius: 8px;
+    --today-track: .1em;
+}
+
+/* ---------- 秋 ---------- */
+:root[data-theme="autumn"] {
+    --bg: #f8f0e0;
+    --bg-glow: radial-gradient(1150px 620px at 80% -10%, rgba(246, 205, 140, .7), transparent 60%),
+               radial-gradient(720px 460px at 2% 6%, rgba(214, 150, 96, .3), transparent 62%);
+    --ink: #2f2418;
+    --ink-2: #59483a;
+    --ink-3: #9a8b7b;
+    --line: rgba(80, 55, 30, .14);
+    --card: rgba(255, 252, 244, .88);
+    --accent: #a8501f;
+    --accent-soft: rgba(168, 80, 31, .1);
+    --motif: #b8632f;
+    --motif-count: 16;
+    --today-track: .18em;
+}
+
+/* ---------- 冬 ---------- */
+:root[data-theme="winter"] {
+    --bg: #eef2f5;
+    --bg-glow: radial-gradient(1200px 600px at 74% -12%, rgba(214, 232, 244, .9), transparent 60%),
+               radial-gradient(760px 480px at 6% 4%, rgba(196, 210, 222, .5), transparent 62%);
+    --ink: #1b2530;
+    --ink-2: #47555f;
+    --ink-3: #8794a0;
+    --line: rgba(30, 55, 75, .13);
+    --card: rgba(255, 255, 255, .9);
+    --accent: #46708f;
+    --accent-soft: rgba(70, 112, 143, .12);
+    --motif: rgba(142, 172, 196, .8);
+    --motif-count: 26;
+    --today-track: .2em;
+}
+
+/* ---------- 春节（除夕—初五） ---------- */
+:root[data-theme="springfestival"] {
+    --bg: #8b1a14;
+    --bg-glow: radial-gradient(1100px 620px at 50% -18%, rgba(255, 196, 120, .35), transparent 62%),
+               radial-gradient(900px 700px at 50% 120%, rgba(60, 8, 6, .8), transparent 60%);
+    --ink: #ffe9cd;
+    --ink-2: #f4cfae;
+    --ink-3: #d8a081;
+    --line: rgba(255, 226, 190, .22);
+    --card: rgba(255, 236, 208, .09);
+    --card-line: rgba(255, 226, 190, .22);
+    --accent: #f2c25c;
+    --accent-soft: rgba(242, 194, 92, .18);
+    --shadow: 0 2px 4px rgba(60, 6, 4, .3), 0 16px 42px rgba(50, 4, 3, .45);
+    --chip: rgba(255, 236, 208, .1);
+    --today-size: clamp(72px, 13vw, 168px);
+    --today-track: .24em;
+    --today-align: center;
+    --motif: #f2c25c;
+    --motif-count: 18;
+    --radius: 6px;
+    --head-weight: 600;
+}
+
+/* ---------- 元宵 ---------- */
+:root[data-theme="lantern"] {
+    --bg: #221009;
+    --bg-glow: radial-gradient(900px 520px at 50% -10%, rgba(255, 168, 76, .3), transparent 60%),
+               radial-gradient(700px 700px at 84% 96%, rgba(255, 120, 60, .15), transparent 60%);
+    --ink: #ffe3b8;
+    --ink-2: #f0c58c;
+    --ink-3: #b98d5f;
+    --line: rgba(255, 200, 140, .18);
+    --card: rgba(255, 224, 180, .07);
+    --card-line: rgba(255, 200, 140, .2);
+    --accent: #ffb04a;
+    --accent-soft: rgba(255, 176, 74, .16);
+    --chip: rgba(255, 224, 180, .08);
+    --today-size: clamp(64px, 11vw, 140px);
+    --today-align: center;
+    --motif: #ffc46a;
+    --motif-count: 20;
+    --radius: 8px;
+}
+
+/* ---------- 清明 ---------- */
+:root[data-theme="qingming"] {
+    --bg: #e7eef0;
+    --bg-glow: linear-gradient(180deg, rgba(190, 208, 212, .55), rgba(232, 238, 240, 0) 46%),
+               radial-gradient(900px 500px at 88% 0%, rgba(160, 184, 186, .45), transparent 60%);
+    --ink: #2f3c3c;
+    --ink-2: #4e5d5c;
+    --ink-3: #869594;
+    --line: rgba(40, 70, 68, .14);
+    --card: rgba(255, 255, 255, .8);
+    --card-line: rgba(40, 70, 68, .1);
+    --accent: #5f7f7a;
+    --accent-soft: rgba(95, 127, 122, .12);
+    --motif: rgba(110, 142, 140, .4);
+    --motif-count: 18;
+    --today-track: .22em;
+    --radius: 4px;
+}
+
+/* ---------- 端午 ---------- */
+:root[data-theme="dragonboat"] {
+    --bg: #193025;
+    --bg-glow: radial-gradient(1000px 560px at 50% -14%, rgba(214, 226, 150, .16), transparent 58%),
+               radial-gradient(800px 600px at 90% 100%, rgba(200, 70, 45, .18), transparent 60%);
+    --ink: #eaf1dd;
+    --ink-2: #c6d5b6;
+    --ink-3: #8ea389;
+    --line: rgba(210, 232, 180, .18);
+    --card: rgba(228, 240, 210, .07);
+    --card-line: rgba(210, 232, 180, .2);
+    --accent: #d5502f;
+    --accent-soft: rgba(213, 80, 47, .18);
+    --chip: rgba(228, 240, 210, .08);
+    --motif: #b9d3a1;
+    --motif-count: 12;
+    --radius: 6px;
+}
+
+/* ---------- 七夕 ---------- */
+:root[data-theme="qixi"] {
+    --bg: #150f27;
+    --bg-glow: radial-gradient(900px 600px at 20% -10%, rgba(150, 120, 220, .28), transparent 60%),
+               radial-gradient(800px 700px at 86% 10%, rgba(120, 150, 230, .18), transparent 58%);
+    --ink: #ece6ff;
+    --ink-2: #c9c1e8;
+    --ink-3: #928aa8;
+    --line: rgba(200, 190, 255, .18);
+    --card: rgba(220, 210, 255, .06);
+    --card-line: rgba(200, 190, 255, .18);
+    --accent: #c9a6ff;
+    --accent-soft: rgba(201, 166, 255, .16);
+    --chip: rgba(220, 210, 255, .07);
+    --motif: #cfd6ff;
+    --motif-count: 26;
+    --today-align: center;
+    --today-track: .22em;
+    --radius: 18px;
+}
+
+/* ---------- 中秋 ---------- */
+:root[data-theme="midautumn"] {
+    --bg: #0e1726;
+    --bg-glow: radial-gradient(760px 520px at 82% 4%, rgba(247, 226, 168, .3), transparent 55%),
+               radial-gradient(900px 600px at 50% 110%, rgba(30, 52, 88, .9), transparent 60%);
+    --ink: #f2e8d2;
+    --ink-2: #cdc0a4;
+    --ink-3: #928872;
+    --line: rgba(240, 220, 180, .16);
+    --card: rgba(244, 232, 205, .06);
+    --card-line: rgba(240, 220, 180, .18);
+    --accent: #f0cf8b;
+    --accent-soft: rgba(240, 207, 139, .14);
+    --chip: rgba(244, 232, 205, .07);
+    --motif: #f7e7c0;
+    --motif-count: 18;
+    --today-track: .2em;
+    --radius: 20px;
+}
+
+/* ---------- 重阳 ---------- */
+:root[data-theme="chongyang"] {
+    --bg: #f6ecd8;
+    --bg-glow: radial-gradient(1100px 600px at 80% -12%, rgba(240, 200, 130, .65), transparent 60%);
+    --ink: #372a19;
+    --ink-2: #5d4c33;
+    --ink-3: #9b8a6e;
+    --line: rgba(90, 65, 30, .14);
+    --card: rgba(255, 252, 244, .86);
+    --accent: #a8762a;
+    --accent-soft: rgba(168, 118, 42, .12);
+    --motif: #b07a2a;
+    --motif-count: 12;
+    --radius: 10px;
+}
+
+/* ---------- 冬至 ---------- */
+:root[data-theme="dongzhi"] {
+    --bg: #0f1822;
+    --bg-glow: radial-gradient(900px 520px at 50% -10%, rgba(220, 205, 180, .14), transparent 58%),
+               radial-gradient(700px 700px at 88% 92%, rgba(90, 120, 150, .18), transparent 60%);
+    --ink: #eee6d8;
+    --ink-2: #c8bda9;
+    --ink-3: #8b8474;
+    --line: rgba(238, 230, 216, .16);
+    --card: rgba(238, 230, 216, .05);
+    --card-line: rgba(238, 230, 216, .16);
+    --accent: #d9b98c;
+    --accent-soft: rgba(217, 185, 140, .14);
+    --chip: rgba(238, 230, 216, .06);
+    --motif: rgba(255, 255, 255, .9);
+    --motif-count: 20;
+    --today-align: center;
+    --today-track: .24em;
+    --radius: 12px;
+}
+
+/* ---------- 圣诞 ---------- */
+:root[data-theme="christmas"] {
+    --bg: #0d2a1e;
+    --bg-glow: radial-gradient(900px 540px at 50% -12%, rgba(220, 60, 50, .22), transparent 58%),
+               radial-gradient(760px 620px at 92% 96%, rgba(40, 120, 80, .28), transparent 60%);
+    --ink: #f4efe2;
+    --ink-2: #cfd8c6;
+    --ink-3: #93a48e;
+    --line: rgba(240, 236, 222, .18);
+    --card: rgba(245, 240, 226, .06);
+    --card-line: rgba(240, 236, 222, .18);
+    --accent: #d24a3a;
+    --accent-soft: rgba(210, 74, 58, .18);
+    --chip: rgba(245, 240, 226, .07);
+    --motif: rgba(255, 255, 255, .95);
+    --motif-count: 26;
+    --today-track: .2em;
+    --radius: 14px;
+}
+
+/* ---------- 万圣 ---------- */
+:root[data-theme="halloween"] {
+    --bg: #120e0c;
+    --bg-glow: radial-gradient(820px 520px at 72% -8%, rgba(236, 127, 34, .22), transparent 58%),
+               radial-gradient(700px 600px at 12% 96%, rgba(120, 40, 90, .18), transparent 60%);
+    --ink: #ffd9a6;
+    --ink-2: #d5ab7c;
+    --ink-3: #967555;
+    --line: rgba(255, 200, 140, .18);
+    --card: rgba(255, 196, 130, .05);
+    --card-line: rgba(255, 200, 140, .18);
+    --accent: #ec7f22;
+    --accent-soft: rgba(236, 127, 34, .18);
+    --chip: rgba(255, 196, 130, .06);
+    --motif: #e8862a;
+    --motif-count: 16;
+    --radius: 4px;
+}
+
+/* ---------- 元旦 / 跨年 ---------- */
+:root[data-theme="newyear"] {
+    --bg: #0a1120;
+    --bg-glow: radial-gradient(900px 560px at 50% -14%, rgba(120, 150, 230, .22), transparent 58%),
+               radial-gradient(700px 640px at 84% 100%, rgba(255, 200, 110, .16), transparent 60%);
+    --ink: #e9eefc;
+    --ink-2: #c2cbe4;
+    --ink-3: #8a93ad;
+    --line: rgba(220, 230, 255, .16);
+    --card: rgba(225, 235, 255, .05);
+    --card-line: rgba(220, 230, 255, .16);
+    --accent: #ffcf6b;
+    --accent-soft: rgba(255, 207, 107, .14);
+    --chip: rgba(225, 235, 255, .06);
+    --motif: #ffd77f;
+    --motif-count: 22;
+    --today-align: center;
+    --today-track: .24em;
+    --radius: 14px;
+}
+
+/* ---------- 情人节 ---------- */
+:root[data-theme="valentine"] {
+    --bg: #fbeef1;
+    --bg-glow: radial-gradient(1000px 560px at 82% -10%, rgba(244, 190, 205, .8), transparent 60%);
+    --ink: #351d24;
+    --ink-2: #5e3a44;
+    --ink-3: #a08a90;
+    --line: rgba(120, 40, 60, .12);
+    --card: rgba(255, 253, 253, .9);
+    --accent: #bf3f63;
+    --accent-soft: rgba(191, 63, 99, .1);
+    --motif: #f2b6c6;
+    --motif-count: 14;
+    --radius: 20px;
+}
+
+/* ---------- 国庆 ---------- */
+:root[data-theme="nationalday"] {
+    --bg: #9c1a16;
+    --bg-glow: radial-gradient(1000px 600px at 50% -16%, rgba(255, 200, 110, .3), transparent 60%),
+               radial-gradient(900px 700px at 50% 118%, rgba(70, 8, 6, .8), transparent 60%);
+    --ink: #ffe9cd;
+    --ink-2: #f2cfae;
+    --ink-3: #d09a7c;
+    --line: rgba(255, 226, 190, .22);
+    --card: rgba(255, 236, 208, .09);
+    --card-line: rgba(255, 226, 190, .22);
+    --accent: #f2c14e;
+    --accent-soft: rgba(242, 193, 78, .18);
+    --chip: rgba(255, 236, 208, .1);
+    --today-align: center;
+    --today-size: clamp(64px, 11vw, 140px);
+    --today-track: .26em;
+    --motif: #f2c14e;
+    --motif-count: 16;
+    --radius: 6px;
+}
+
+/* ---------- 劳动节 ---------- */
+:root[data-theme="mayday"] {
+    --bg: #f7eade;
+    --bg-glow: radial-gradient(1000px 560px at 80% -10%, rgba(240, 190, 150, .7), transparent 60%);
+    --ink: #35241a;
+    --ink-2: #5a4234;
+    --ink-3: #9a8574;
+    --line: rgba(90, 55, 30, .14);
+    --card: rgba(255, 252, 247, .9);
+    --accent: #a8482a;
+    --accent-soft: rgba(168, 72, 42, .1);
+    --motif: rgba(168, 72, 42, .5);
+    --motif-count: 0;
+    --radius: 6px;
+}
+
+/* ---------- 儿童节 ---------- */
+:root[data-theme="children"] {
+    --bg: #fff6dc;
+    --bg-glow: radial-gradient(900px 520px at 84% -8%, rgba(255, 224, 130, .85), transparent 58%),
+               radial-gradient(700px 520px at 8% 6%, rgba(160, 220, 255, .5), transparent 60%);
+    --ink: #3a2c10;
+    --ink-2: #6a5528;
+    --ink-3: #a08f66;
+    --line: rgba(150, 110, 30, .18);
+    --card: rgba(255, 255, 250, .88);
+    --accent: #e8892a;
+    --accent-soft: rgba(232, 137, 42, .12);
+    --motif: #f6b03a;
+    --motif-count: 18;
+    --radius: 22px;
+}
+
+/* ---------- 生日（预留） ---------- */
+:root[data-theme="birthday"] {
+    --bg: #fdf3e8;
+    --bg-glow: radial-gradient(1000px 560px at 50% -12%, rgba(255, 214, 160, .85), transparent 60%);
+    --ink: #3a2a18;
+    --ink-2: #6b5539;
+    --ink-3: #a5917a;
+    --line: rgba(150, 100, 40, .16);
+    --card: rgba(255, 253, 248, .9);
+    --accent: #c9913a;
+    --accent-soft: rgba(201, 145, 58, .12);
+    --motif: #e8b45c;
+    --motif-count: 20;
+    --radius: 18px;
+}
+
+/* ---------- 纪念日 / 健康日 ---------- */
+:root[data-theme="solemn"] {
+    --bg: #f1f1ef;
+    --bg-glow: none;
+    --ink: #262626;
+    --ink-2: #4a4a4a;
+    --ink-3: #8a8a8a;
+    --line: rgba(0, 0, 0, .12);
+    --card: rgba(255, 255, 255, .82);
+    --card-line: rgba(0, 0, 0, .09);
+    --accent: #6b6b6b;
+    --accent-soft: rgba(0, 0, 0, .05);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .03);
+    --motif: transparent;
+    --motif-count: 0;
+    --radius: 2px;
+    --today-size: clamp(40px, 5.6vw, 68px);
+    --today-track: .32em;
+    --head-weight: 400;
+    --grain: .2;
+}
+
+/* ============================================================
+   基础
+   ============================================================ */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: var(--sans);
+}
+
+html { background: var(--bg); overflow-x: clip; }
+html.intro-on { overflow: hidden; }
+
+body {
+    background: var(--bg);
+    background-image: var(--bg-glow);
+    background-repeat: no-repeat;
+    color: var(--ink);
+    line-height: 1.6;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 34px 26px 64px;
+    min-height: 100vh;
+    position: relative;
+    transition: background-color .5s ease, color .4s ease;
+}
+
+/* 纸张颗粒感：极淡的一层噪点 */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: calc(var(--grain) * .5);
+    mix-blend-mode: multiply;
+    background-image:
+        repeating-linear-gradient(0deg, rgba(0, 0, 0, .022) 0 1px, transparent 1px 3px),
+        repeating-linear-gradient(90deg, rgba(0, 0, 0, .015) 0 1px, transparent 1px 4px);
+    z-index: 0;
+}
+
+/* ---------- 装饰粒子 ---------- */
+.ambient {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 1;
+}
+.ambient i {
+    position: absolute;
+    top: -12vh;
+    display: block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--motif);
+    opacity: .5;
+    animation: drift linear infinite;
+    will-change: transform, opacity;
+}
+.ambient i[data-shape="petal"] { width: 10px; height: 7px; border-radius: 60% 0 60% 0; }
+.ambient i[data-shape="leaf"] { width: 11px; height: 6px; border-radius: 0 70% 0 70%; }
+.ambient i[data-shape="snow"] { width: 5px; height: 5px; opacity: .8; }
+.ambient i[data-shape="rain"] { width: 1px; height: 16px; border-radius: 1px; opacity: .35; }
+.ambient i[data-shape="spark"] { width: 3px; height: 3px; box-shadow: 0 0 8px var(--motif); }
+.ambient i[data-shape="star"] { width: 2px; height: 2px; animation-name: twinkle; opacity: .7; }
+
+@keyframes drift {
+    0% { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 0; }
+    12% { opacity: .55; }
+    100% { transform: translate3d(var(--dx, 6vw), 118vh, 0) rotate(220deg); opacity: 0; }
+}
+@keyframes twinkle {
+    0%, 100% { opacity: .15; }
+    50% { opacity: .85; }
+}
+@keyframes rise-drift {
+    0% { transform: translate3d(0, 10vh, 0) scale(.6); opacity: 0; }
+    15% { opacity: .7; }
+    100% { transform: translate3d(var(--dx, 4vw), -118vh, 0) scale(1); opacity: 0; }
+}
+
+/* ---------- 今日横幅 ---------- */
+.today {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 26px;
+    text-align: var(--today-align);
+    padding: 10px 0 26px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid var(--line);
+}
+.today-main { min-width: 0; }
+.today-side {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 4px;
+}
+:root[data-theme="springfestival"] .today,
+:root[data-theme="lantern"] .today,
+:root[data-theme="qixi"] .today,
+:root[data-theme="midautumn"] .today,
+:root[data-theme="dongzhi"] .today,
+:root[data-theme="newyear"] .today,
+:root[data-theme="nationalday"] .today {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+:root[data-theme="springfestival"] .today-side,
+:root[data-theme="lantern"] .today-side,
+:root[data-theme="qixi"] .today-side,
+:root[data-theme="midautumn"] .today-side,
+:root[data-theme="dongzhi"] .today-side,
+:root[data-theme="newyear"] .today-side,
+:root[data-theme="nationalday"] .today-side { display: none; }
+
+/* 节日把这天做成一张整幅的海报：横幅出血到屏幕两边 */
+:root[data-theme="springfestival"] .today,
+:root[data-theme="lantern"] .today,
+:root[data-theme="qixi"] .today,
+:root[data-theme="midautumn"] .today,
+:root[data-theme="dongzhi"] .today,
+:root[data-theme="newyear"] .today,
+:root[data-theme="christmas"] .today,
+:root[data-theme="halloween"] .today,
+:root[data-theme="nationalday"] .today {
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+    padding: 54px 24px 46px;
+    border-bottom: none;
+    background-image: radial-gradient(120% 130% at 50% -10%, rgba(255, 240, 220, .09), transparent 62%);
+}
+
+.seal {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    background: #b03a2e;
+    color: #fff6ea;
+    font-family: var(--display);
+    font-size: 13px;
+    line-height: 1.05;
+    text-align: center;
+    letter-spacing: .02em;
+    border-radius: 5px;
+    transform: rotate(-5deg);
+    box-shadow: inset 0 0 0 1px rgba(255, 240, 220, .45), 0 2px 8px rgba(0, 0, 0, .12);
+    writing-mode: vertical-rl;
+    padding: 5px 4px;
+}
+:root[data-theme="springfestival"] .seal,
+:root[data-theme="nationalday"] .seal { background: #f2c25c; color: #8b1a14; box-shadow: inset 0 0 0 1px rgba(120, 20, 10, .3); }
+:root[data-theme="solemn"] .seal {
+    background: transparent;
+    color: #262626;
+    box-shadow: inset 0 0 0 1px #262626;
+    transform: none;
+}
+.today-lunar {
+    font-size: 11.5px;
+    letter-spacing: .18em;
+    color: var(--ink-3);
+    line-height: 1.9;
+    text-align: right;
+}
+.today-meta {
+    font-size: 11.5px;
+    letter-spacing: .3em;
+    color: var(--ink-3);
+    text-transform: uppercase;
+}
+.today-name {
+    font-family: var(--display);
+    font-weight: var(--head-weight);
+    font-size: var(--today-size);
+    line-height: 1.02;
+    letter-spacing: var(--today-track);
+    margin: 12px 0 10px;
+    color: var(--ink);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .02);
+}
+.today-line {
+    font-family: var(--display);
+    font-size: 15px;
+    letter-spacing: .12em;
+    color: var(--ink-2);
+}
+.today-line:empty { display: none; }
+
+/* 中秋的月亮 */
+:root[data-theme="midautumn"] .today::after {
+    content: "";
+    position: absolute;
+    right: 3%;
+    top: -4px;
+    width: clamp(78px, 11vw, 118px);
+    height: clamp(78px, 11vw, 118px);
+    border-radius: 50%;
+    background: radial-gradient(circle at 36% 34%, #fff8e6, #f3d79a 58%, rgba(243, 215, 154, .1) 72%, transparent 74%);
+    box-shadow: 0 0 54px rgba(246, 226, 170, .3);
+    opacity: .95;
+    pointer-events: none;
+}
+/* 元宵 / 春节的灯笼 */
+:root[data-theme="lantern"] .today::after,
+:root[data-theme="springfestival"] .today::after {
+    content: "";
+    position: absolute;
+    right: 9%;
+    top: 8px;
+    width: 34px;
+    height: 42px;
+    border-radius: 50% / 44%;
+    background:
+        linear-gradient(#f2c25c, #f2c25c) top center / 16px 4px no-repeat,
+        linear-gradient(#f2c25c, #f2c25c) bottom center / 16px 4px no-repeat,
+        radial-gradient(circle at 38% 32%, #ffe8bf, #d8452f 58%, #93201a 100%);
+    box-shadow: 0 0 20px rgba(255, 150, 80, .32);
+    pointer-events: none;
+}
+/* 圣诞的灯串 */
+:root[data-theme="christmas"] .today::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -14px;
+    height: 16px;
+    background:
+        radial-gradient(circle at 8% 60%, #ffd166 0 2px, transparent 3px),
+        radial-gradient(circle at 26% 70%, #ff7b6b 0 2px, transparent 3px),
+        radial-gradient(circle at 46% 58%, #9be59b 0 2px, transparent 3px),
+        radial-gradient(circle at 66% 72%, #ffd166 0 2px, transparent 3px),
+        radial-gradient(circle at 86% 60%, #8fc7ff 0 2px, transparent 3px);
+    opacity: .9;
+    pointer-events: none;
+}
+/* 纪念日的一道黑线 */
+:root[data-theme="solemn"] .today::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: #262626;
+    transform: scaleX(.22);
+    transform-origin: left;
+}
+
+/* ---------- 顶栏 ---------- */
+header {
+    position: relative;
+    z-index: 2;
+    margin-bottom: 18px;
+}
+.blog-head {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+#search-input {
+    width: 300px;
+    padding: 10px 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 14px;
+    color: var(--ink);
+    outline: none;
+    transition: .22s ease;
+    backdrop-filter: blur(6px);
+}
+#search-input::placeholder { color: var(--ink-3); }
+#search-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* ---------- 路径栏 ---------- */
+.path-bar {
+    position: relative;
+    z-index: 2;
+    padding: 10px 2px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    border-bottom: 1px solid var(--line);
+}
+.path-item {
+    color: var(--accent);
+    cursor: pointer;
+    padding: 3px 6px;
+    border-radius: 6px;
+    transition: .18s;
+}
+.path-item:hover { background: var(--accent-soft); }
+.path-sep { color: var(--ink-3); opacity: .7; }
+.path-tip { color: var(--ink-3); }
+
+/* ---------- 布局 ---------- */
+.page-layout {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: var(--side-w) minmax(0, 1fr);
+    gap: 26px;
+    align-items: start;
+}
+.nav-panel {
+    order: -1;
+    position: sticky;
+    top: 20px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+.level1-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.level1-tabs:empty { display: none; }
+
+/* 侧栏：不再是白卡片，改成竖排的目录条 */
+.tab-item {
+    position: relative;
+    display: block;
+    width: 100%;
+    text-align: center;
+    padding: 8px 6px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-chip);
+    cursor: pointer;
+    color: var(--ink-2);
+    font-size: 13.5px;
+    letter-spacing: .18em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: .2s ease;
+}
+.tab-item:hover {
+    color: var(--ink);
+    background: var(--accent-soft);
+}
+.tab-item.active {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+/* ---------- 卡片 ---------- */
+.article-main { width: 100%; min-width: 0; }
+.article-wrap {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr));
+    gap: 18px;
+}
+.article-card {
+    position: relative;
+    background: var(--card);
+    border: 1px solid var(--card-line);
+    padding: 22px 20px 18px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    transition: transform .25s cubic-bezier(.22, .61, .36, 1), box-shadow .25s, border-color .25s;
+    cursor: pointer;
+    overflow: hidden;
+    backdrop-filter: blur(6px);
+}
+.article-card::after {
+    content: "";
+    position: absolute;
+    left: 20px;
+    top: 0;
+    width: 26px;
+    height: 2px;
+    background: var(--accent);
+    opacity: .55;
+    transition: width .3s ease;
+}
+.article-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, .05), 0 20px 46px rgba(0, 0, 0, .12);
+    border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.article-card:hover::after { width: 54px; opacity: .9; }
+.article-card h3 {
+    font-family: var(--display);
+    font-size: 19px;
+    font-weight: var(--head-weight);
+    letter-spacing: .04em;
+    margin-bottom: 8px;
+    color: var(--ink);
+}
+.article-card h3:last-child { margin-bottom: 0; }
+.article-desc {
+    font-size: 13.5px;
+    color: var(--ink-2);
+    margin-bottom: 12px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.article-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    letter-spacing: .14em;
+    color: var(--ink-3);
+}
+.empty-tip {
+    color: var(--ink-3);
+    text-align: center;
+    padding: 64px 0;
+    font-size: 14px;
+    letter-spacing: .1em;
+}
+
+/* 骨架 */
+.skeleton-card { cursor: default; pointer-events: none; }
+.skeleton-card:hover { transform: none; box-shadow: var(--shadow); }
+.sk-line {
+    height: 12px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+    background: linear-gradient(90deg, var(--accent-soft) 25%, var(--chip) 37%, var(--accent-soft) 63%);
+    background-size: 400% 100%;
+    animation: sk-shimmer 1.4s ease infinite;
+}
+.sk-line.sk-title { height: 18px; width: 62%; margin-bottom: 14px; }
+.sk-line.sk-short { width: 40%; margin-bottom: 0; }
+@keyframes sk-shimmer {
+    0% { background-position: 100% 50%; }
+    100% { background-position: 0 50%; }
+}
+.loading {
+    color: var(--ink-3);
+    text-align: center;
+    padding: 22px 0;
+    letter-spacing: .2em;
+    font-size: 13px;
+}
+
+/* ---------- 开机动画 ---------- */
+#intro {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    background-image: var(--bg-glow);
+    transition: opacity .55s ease, visibility .55s;
+}
+#intro .glyph {
+    font-family: var(--display);
+    font-size: clamp(46px, 8vw, 92px);
+    letter-spacing: .3em;
+    color: var(--ink);
+    opacity: 0;
+    transform: translateY(14px) scale(.98);
+    animation: intro-in 1s cubic-bezier(.2, .7, .2, 1) forwards;
+}
+#intro .rule {
+    position: absolute;
+    left: 50%;
+    bottom: 38%;
+    width: 0;
+    height: 1px;
+    background: var(--accent);
+    transform: translateX(-50%);
+    animation: intro-rule 1.1s cubic-bezier(.2, .7, .2, 1) forwards;
+}
+#intro.done {
+    opacity: 0;
+    visibility: hidden;
+}
+@keyframes intro-in {
+    0% { opacity: 0; transform: translateY(16px) scale(.98); filter: blur(6px); }
+    55% { opacity: 1; filter: blur(0); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes intro-rule {
+    to { width: 120px; }
+}
+body.ready .today,
+body.ready .blog-head,
+body.ready .path-bar,
+body.ready .page-layout {
+    animation: rise .7s cubic-bezier(.2, .7, .2, 1) both;
+}
+body.ready .blog-head { animation-delay: .05s; }
+body.ready .path-bar { animation-delay: .1s; }
+body.ready .page-layout { animation-delay: .15s; }
+@keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* ---------- 调试用的主题下拉 ---------- */
+#theme-picker {
+    position: fixed;
+    right: 14px;
+    bottom: 14px;
+    z-index: 900;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, .1);
+    font-size: 12px;
+    color: var(--ink-3);
+    backdrop-filter: blur(8px);
+}
+#theme-picker select {
+    background: transparent;
+    border: none;
+    color: var(--ink);
+    font-size: 12px;
+    font-family: inherit;
+    outline: none;
+    max-width: 190px;
+}
+#theme-picker[hidden] { display: none; }
+
+/* ---------- 竖屏 / 窄屏 ---------- */
+@media (orientation: portrait) {
+    .page-layout {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+    .nav-panel {
+        order: -1;
+        position: static;
+        max-height: none;
+        overflow: visible;
+    }
+    .level1-tabs {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .tab-item {
+        display: inline-flex;
+        align-items: center;
+        width: auto;
+        padding: 6px 12px;
+        letter-spacing: .1em;
+    }
+    .today { text-align: left; }
+    .today-name { font-size: clamp(44px, 12vw, 76px); }
+}
+
+@media (max-width: 768px) {
+    body { padding: 24px 18px 56px; }
+    .blog-head { flex-direction: column; align-items: stretch; }
+    #search-input { width: 100%; }
+    :root[data-theme="midautumn"] .today::after { opacity: .5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ambient { display: none; }
+    #intro { display: none; }
+    body.ready .today, body.ready .blog-head, body.ready .path-bar, body.ready .page-layout {
+        animation: none;
+    }
+}

@@ -4,248 +4,27 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>life</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: system-ui, -apple-system, "Microsoft Yahei", sans-serif;
-        }
-        body {
-            background: #f8f9fa;
-            color: #222;
-            line-height: 1.6;
-            max-width: 1240px;
-            margin: 0 auto;
-            padding: 24px;
-        }
-        header {
-            margin-bottom: 24px;
-        }
-        .blog-head {
-            display: flex;
-            justify-content: flex-end;
-            align-items: center;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-            gap: 16px;
-        }
-        #search-input {
-            width: 320px;
-            padding: 10px 14px;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            font-size: 15px;
-            outline: none;
-            transition: 0.2s;
-        }
-        #search-input:focus {
-            border-color: #409eff;
-            box-shadow: 0 0 0 3px rgba(64, 158, 0.15);
-        }
-        /* 1. 面包屑路径栏 */
-        .path-bar {
-            background: #fff;
-            padding: 12px 16px;
-            border-radius: 10px;
-            box-shadow: 0 1px 6px rgba(0,0,0,0.06);
-            margin-bottom: 16px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-        .path-item {
-            color: #409eff;
-            cursor: pointer;
-            padding: 4px 8px;
-            border-radius: 6px;
-        }
-        .path-item:hover {
-            background: #eef5ff;
-        }
-        .path-sep {
-            color: #aaa;
-        }
-        .path-tip {
-            color: #999;
-            font-size: 14px;
-        }
-        /* 2. 主布局：横屏时大标题在左侧侧栏 */
-        .page-layout {
-            display: grid;
-            grid-template-columns: 80px minmax(0, 1fr);
-            gap: 24px;
-            align-items: start;
-        }
-        .nav-panel {
-            order: -1;
-            position: sticky;
-            top: 24px;
-            max-height: calc(100vh - 48px);
-            overflow-y: auto;
-            scrollbar-width: thin;
-        }
-        /* 3. 大标题按钮区 */
-        .level1-tabs {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .level1-tabs:empty {
-            display: none;
-        }
-        /* 统一标签样式：白底、简洁描边 */
-        .tab-item {
-            display: block;
-            width: 100%;
-            text-align: center;
-            padding: 9px 10px;
-            background: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: 0.2s ease;
-            color: #222;
-            text-shadow: none;
-            font-size: 14px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .tab-item:hover {
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        }
-        .tab-item.active {
-            border-color: #409eff;
-            color: #409eff;
-        }
-        /* 文章内容主区域 */
-        .article-main {
-            width: 100%;
-            min-width: 0;
-        }
-        /* 卡片容器 */
-        .article-wrap {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-            gap: 20px;
-        }
-        /* 单张卡片 */
-        .article-card {
-            background: #fff;
-            padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0 1px 6px rgba(0,0,0,0.06);
-            transition: 0.2s ease;
-            cursor: pointer;
-        }
-        .article-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-        }
-        .article-card h3 {
-            font-size: 17px;
-            margin-bottom: 8px;
-        }
-        .article-card h3:last-child {
-            margin-bottom: 0;
-        }
-        .article-desc {
-            font-size: 14px;
-            color: #555;
-            margin-bottom: 12px;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-        }
-        .article-meta {
-            display: flex;
-            justify-content: space-between;
-            font-size: 12px;
-            color: #888;
-        }
-        .empty-tip {
-            color: #999;
-            text-align: center;
-            padding: 60px 0;
-            font-size: 15px;
-        }
-        /* 加载占位骨架：数据还没到时先撑住版面，避免整页空白 */
-        .skeleton-card {
-            cursor: default;
-            pointer-events: none;
-        }
-        .skeleton-card:hover {
-            transform: none;
-            box-shadow: 0 1px 6px rgba(0,0,0,0.06);
-        }
-        .sk-line {
-            height: 12px;
-            border-radius: 6px;
-            margin-bottom: 10px;
-            background: linear-gradient(90deg, #f0f0f0 25%, #f7f7f7 37%, #f0f0f0 63%);
-            background-size: 400% 100%;
-            animation: sk-shimmer 1.4s ease infinite;
-        }
-        .sk-line.sk-title {
-            height: 18px;
-            width: 62%;
-            margin-bottom: 14px;
-        }
-        .sk-line.sk-short {
-            width: 40%;
-            margin-bottom: 0;
-        }
-        @keyframes sk-shimmer {
-            0% { background-position: 100% 50%; }
-            100% { background-position: 0 50%; }
-        }
-        .loading {
-            color: #666;
-            text-align: center;
-            padding: 20px 0;
-        }
-        /* 竖屏：大标题移到内容上方 */
-        @media (orientation: portrait) {
-            .page-layout {
-                grid-template-columns: 1fr;
-                gap: 16px;
-            }
-            .nav-panel {
-                order: -1;
-                position: static;
-                max-height: none;
-                overflow: visible;
-            }
-            .level1-tabs {
-                flex-direction: row;
-                flex-wrap: wrap;
-                gap: 8px;
-            }
-            .tab-item {
-                display: inline-flex;
-                align-items: center;
-                width: auto;
-                padding: 7px 14px;
-                font-size: 14px;
-            }
-        }
-        /* 移动端适配 */
-        @media (max-width: 768px) {
-            .blog-head {
-                flex-direction: column;
-                align-items: flex-start;
-            }
-            #search-input {
-                width: 100%;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="themes/themes.css">
 </head>
 <body>
+    <div id="intro" aria-hidden="true">
+        <div class="glyph">今日</div>
+        <div class="rule"></div>
+    </div>
+    <div class="ambient" id="ambient" aria-hidden="true"></div>
+
     <header>
+        <div class="today">
+            <div class="today-main">
+                <div class="today-meta" id="todayMeta"></div>
+                <h1 class="today-name" id="todayName"></h1>
+                <p class="today-line" id="todayLine"></p>
+            </div>
+            <div class="today-side">
+                <div class="seal" id="todaySeal"></div>
+                <div class="today-lunar" id="todayLunar"></div>
+            </div>
+        </div>
         <div class="blog-head">
             <input type="text" id="search-input" placeholder="搜索标题 / 标签...">
         </div>
@@ -850,5 +629,10 @@ window.onload = async () => {
     refreshAllUI();
 };
 </script>
+    <div id="theme-picker" hidden></div>
+    <script src="themes/terms.js"></script>
+    <script src="themes/calendar.js"></script>
+    <script src="themes/rules.js"></script>
+    <script src="themes/engine.js"></script>
 </body>
 </html>
