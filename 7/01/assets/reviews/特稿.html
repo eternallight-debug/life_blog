@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>特稿 · 一一</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+        font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+        background: #14161a;
+        color: #e7e9ec;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 24px;
+    }
+    .sheet {
+        max-width: 640px;
+        width: 100%;
+    }
+    .kicker {
+        font-size: 11px;
+        letter-spacing: 4px;
+        color: #7f8790;
+        margin-bottom: 22px;
+    }
+    h1 {
+        font-family: "Songti SC", "STSong", serif;
+        font-size: clamp(30px, 6vw, 46px);
+        font-weight: 500;
+        letter-spacing: 4px;
+        line-height: 1.5;
+        margin-bottom: 26px;
+    }
+    .rule {
+        height: 1px;
+        background: linear-gradient(90deg, #4a8f80, transparent);
+        margin-bottom: 30px;
+    }
+    p {
+        font-size: 16px;
+        line-height: 2.1;
+        color: #b9c0c7;
+        margin-bottom: 18px;
+        letter-spacing: .3px;
+    }
+    p em { color: #e7e9ec; font-style: normal; border-bottom: 1px solid #4a8f80; }
+</style>
+</head>
+<body>
+    <div class="sheet">
+        <div class="kicker">STANDALONE PAGE</div>
+        <h1>这一篇是单独的 HTML</h1>
+        <div class="rule"></div>
+        <p>放在 <em>assets/reviews/</em> 里的 .html 文件不会被渲染进影评正文，点击后直接在新标签页打开。</p>
+        <p>这样想做得花一点的稿子——长图、嵌入视频、交互图表——都可以单独写一页，只把文件名登记在 reviews.txt 里。</p>
+        <p>删掉这个示例页时，记得同步删掉清单里对应的那一行。</p>
+    </div>
+</body>
+</html>
