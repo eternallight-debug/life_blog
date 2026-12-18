@@ -548,19 +548,31 @@
             top: 0;
             right: 0;
             bottom: 0;
-            width: 55%;
+            width: 68%;
             display: flex;
             align-items: center;
             justify-content: center;
             background:
-                linear-gradient(90deg, hsl(var(--h) 34% 42% / 0) 0%, hsl(var(--h) 34% 40% / 0.93) 15%, hsl(var(--h) 32% 34% / 0.96) 58%, hsl(var(--h2) 28% 21% / 0.98) 100%),
-                linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(0, 0, 0, 0.20));
+                linear-gradient(90deg, hsl(var(--h) 34% 44% / 0) 0%, hsl(var(--h) 34% 42% / 0.22) 12%, hsl(var(--h) 33% 39% / 0.56) 28%, hsl(var(--h) 32% 35% / 0.84) 42%, hsl(var(--h) 31% 31% / 0.94) 54%, hsl(var(--h2) 30% 23% / 0.97) 84%, hsl(var(--h2) 30% 19% / 0.98) 100%),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(0, 0, 0, 0.08) 55%, rgba(0, 0, 0, 0.22));
+        }
+        .card-item .cover-css.cover-wrap::after {
+            content: "";
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            width: 68%;
+            height: 15%;
+            background: hsl(var(--h2) 26% 24%);
+            border-top: 1px solid hsl(var(--h2) 30% 40% / 0.45);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
         }
         .card-item .cover-css .cover-vtitle {
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
+            margin-bottom: 16%;
             font-family: "Songti SC", "STSong", "Source Han Serif SC", serif;
             font-size: 18px;
             line-height: 1.04;
