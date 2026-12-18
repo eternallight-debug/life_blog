@@ -197,40 +197,28 @@
                 linear-gradient(200deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.16));
             opacity: 0.9;
         }
-        .cover-css .cover-seal {
-            position: absolute;
-            left: 22px;
-            top: 14px;
-            width: 26px;
-            height: 26px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 5px;
-            background: rgba(255, 255, 255, 0.18);
-            border: 1px solid rgba(255, 255, 255, 0.36);
-            color: #fff;
-            font-family: "Songti SC", "STSong", "Source Han Serif SC", serif;
-            font-size: 15px;
-            line-height: 1;
-        }
         .cover-css .cover-vtitle {
             position: absolute;
-            right: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-            writing-mode: vertical-rl;
-            text-orientation: upright;
+            top: 16px;
+            bottom: 16px;
+            right: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
             font-family: "Songti SC", "STSong", "Source Han Serif SC", serif;
-            font-size: 17px;
-            line-height: 1.45;
-            letter-spacing: 3px;
-            color: rgba(255, 255, 255, 0.95);
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+            font-size: var(--fs, 18px);
+            line-height: 1.05;
+            color: rgba(255, 255, 255, 0.96);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
             overflow: hidden;
-            white-space: nowrap;
-            word-break: keep-all;
-            overflow-wrap: normal;
+        }
+        .cover-css .cover-vtitle span {
+            display: block;
+        }
+        .cover-css .cover-vtitle.compact {
+            justify-content: center;
+            gap: 0.12em;
         }
 
         .book-card .title {
@@ -479,18 +467,32 @@
             }
         }
 
+        // 竖排书名逐字排布：字数越多字号越小，短书名自动拉开间距填满封面
+        function coverFontSize(n) {
+            const table = [0, 40, 36, 32, 28, 26, 24, 22, 20, 18, 17];
+            return table[Math.min(n, 10)] || 17;
+        }
+
+        // 封面只放主书名：去掉括号里的副标题（卡片下方仍显示完整书名）
+        function coverText(title) {
+            let t = String(title).replace(/[（(][^）)]*[）)]/g, '').trim();
+            if (!t) t = String(title);
+            const chars = Array.from(t);
+            return chars.length > 10 ? chars.slice(0, 9).concat('…') : chars;
+        }
+
         function bookCardHTML(book) {
             const encoded = encodeURIComponent(book.title);
             const hue = book.hue;
             const hue2 = (hue + 26) % 360;
-            const chars = Array.from(book.title);
-            const seal = chars[0] || '书';
-            const shown = chars.length > 9 ? chars.slice(0, 9).join('') + '…' : book.title;
+            const shown = coverText(book.title);
+            const fs = coverFontSize(shown.length);
+            const cls = shown.length <= 3 ? "cover-vtitle compact" : "cover-vtitle";
+            const vtitle = shown.map(ch => `<span>${escapeHtml(ch)}</span>`).join('');
             return `
                 <div class="book-card" data-book="${encoded}" data-title="${escapeHtml(book.title)}">
-                    <div class="cover-wrap cover-css" style="--h:${hue}; --h2:${hue2}">
-                        <span class="cover-seal">${escapeHtml(seal)}</span>
-                        <span class="cover-vtitle">${escapeHtml(shown)}</span>
+                    <div class="cover-wrap cover-css" style="--h:${hue}; --h2:${hue2}; --fs:${fs}px">
+                        <span class="${cls}">${vtitle}</span>
                     </div>
                     <div class="title">${escapeHtml(book.title)}</div>
                 </div>

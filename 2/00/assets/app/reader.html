@@ -555,40 +555,28 @@
                 linear-gradient(200deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.16));
             opacity: 0.9;
         }
-        .card-item .cover-css .cover-seal {
-            position: absolute;
-            left: 20px;
-            top: 12px;
-            width: 24px;
-            height: 24px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 5px;
-            background: rgba(255, 255, 255, 0.18);
-            border: 1px solid rgba(255, 255, 255, 0.36);
-            color: #fff;
-            font-family: "Songti SC", "STSong", "Source Han Serif SC", serif;
-            font-size: 14px;
-            line-height: 1;
-        }
         .card-item .cover-css .cover-vtitle {
             position: absolute;
-            right: 10px;
-            top: 50%;
-            transform: translateY(-50%);
-            writing-mode: vertical-rl;
-            text-orientation: upright;
+            top: 14px;
+            bottom: 14px;
+            right: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
             font-family: "Songti SC", "STSong", "Source Han Serif SC", serif;
-            font-size: 16px;
-            line-height: 1.45;
-            letter-spacing: 3px;
-            color: rgba(255, 255, 255, 0.95);
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+            font-size: var(--fs, 18px);
+            line-height: 1.05;
+            color: rgba(255, 255, 255, 0.96);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
             overflow: hidden;
-            white-space: nowrap;
-            word-break: keep-all;
-            overflow-wrap: normal;
+        }
+        .card-item .cover-css .cover-vtitle span {
+            display: block;
+        }
+        .card-item .cover-css .cover-vtitle.compact {
+            justify-content: center;
+            gap: 0.12em;
         }
         .card-item .card-name {
             font-size: 16px;
@@ -1705,6 +1693,20 @@ const BOOK_ROOT = '../../books/' + encodeURIComponent(BOOK);
             return hash;
         }
 
+        // 竖排书名逐字排布：字数越多字号越小，短书名自动拉开间距填满封面
+        function coverFontSize(n) {
+            const table = [0, 40, 36, 32, 28, 26, 24, 22, 20, 18, 17];
+            return table[Math.min(n, 10)] || 17;
+        }
+
+        // 封面只放主书名：去掉括号里的副标题（卡片下方仍显示完整名称）
+        function coverText(name) {
+            let t = String(name).replace(/[（(][^）)]*[）)]/g, '').trim();
+            if (!t) t = String(name);
+            const chars = Array.from(t);
+            return chars.length > 10 ? chars.slice(0, 9).concat('…') : chars;
+        }
+
         function resolveFilename(title) {
             let clean = title.replace(/[\\/:*?"<>|]/g, '').trim();
             if (!/\.(md|txt|html?)$/i.test(clean)) clean += '.md';
@@ -2167,13 +2169,14 @@ const BOOK_ROOT = '../../books/' + encodeURIComponent(BOOK);
                     const hue = coverHue(f.name);
                     const hue2 = (hue + 26) % 360;
                     const chars = Array.from(f.name);
-                    const seal = chars[0] || '书';
-                    const shown = chars.length > 9 ? chars.slice(0, 9).join('') + '…' : f.name;
+                    const shown = coverText(f.name);
+                    const fs = coverFontSize(shown.length);
+                    const cls = shown.length <= 3 ? "cover-vtitle compact" : "cover-vtitle";
+                    const vtitle = shown.map(ch => `<span>${escapeHtml(ch)}</span>`).join('');
                     html += `
                         <div class="card-item" data-folder="${escapeHtml(f.name)}">
-                            <div class="cover-wrap cover-css" style="--h:${hue}; --h2:${hue2}">
-                                <span class="cover-seal">${escapeHtml(seal)}</span>
-                                <span class="cover-vtitle">${escapeHtml(shown)}</span>
+                            <div class="cover-wrap cover-css" style="--h:${hue}; --h2:${hue2}; --fs:${fs}px">
+                                <span class="${cls}">${vtitle}</span>
                             </div>
                             <div class="card-name">${escapeHtml(f.name)}</div>
                             <div class="card-sub">点击进入</div>
