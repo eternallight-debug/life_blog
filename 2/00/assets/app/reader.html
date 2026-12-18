@@ -528,30 +528,33 @@
             line-height: 1.3;
         }
 
-        /* ===== 分册封面：左图右条（图片占 2/3，右侧色条竖排书名，字号统一） ===== */
+        /* ===== 分册封面：照片打底 + 右侧渐变色块盖住一半，竖排书名 ===== */
         .card-item .cover-wrap.cover-css {
-            display: flex;
-            align-items: stretch;
+            position: relative;
+            display: block;
             container-type: size;
             background: #16161a;
             box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06), 0 3px 10px rgba(0, 0, 0, 0.06);
         }
         .card-item .cover-css .cover-photo {
-            flex: 1 1 auto;
-            min-width: 0;
+            position: absolute;
+            inset: 0;
             background-image: var(--img, none);
             background-size: cover;
             background-position: center;
-            box-shadow: inset 5px 0 9px -7px rgba(0, 0, 0, 0.75);
         }
         .card-item .cover-css .cover-band {
-            position: relative;
-            flex: 0 0 38%;
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 55%;
             display: flex;
             align-items: center;
             justify-content: center;
-            background: linear-gradient(180deg, hsl(var(--h) 30% 38%), hsl(var(--h2) 26% 24%));
-            box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.14);
+            background:
+                linear-gradient(90deg, hsl(var(--h) 34% 42% / 0) 0%, hsl(var(--h) 34% 40% / 0.93) 15%, hsl(var(--h) 32% 34% / 0.96) 58%, hsl(var(--h2) 28% 21% / 0.98) 100%),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(0, 0, 0, 0.20));
         }
         .card-item .cover-css .cover-vtitle {
             display: flex;
@@ -2269,11 +2272,9 @@ const BOOK_ROOT = '../../books/' + encodeURIComponent(BOOK);
             if (folders.length > 0) {
                 html += `<div style="font-size:15px;font-weight:500;color:#666;margin:4px 0 12px;">分册</div>`;
                 html += `<div class="cards-grid">`;
-                // 同一套书的各分册共用同一色系（系列书统一封面，只在色相上小幅错开）
-                const seriesHue = coverHue(BOOK);
                 const usedCovers = [];
                 for (const f of folders) {
-                    const hue = (seriesHue + (coverHue(f.name) % 26) - 13 + 360) % 360;
+                    const hue = coverHue(f.name);
                     const hue2 = (hue + 22) % 360;
                     const cov = resolveCover(f.name, usedCovers);
                     const chars = coverChars(cov.name);
