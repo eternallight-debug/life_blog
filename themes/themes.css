@@ -630,7 +630,7 @@ body::before {
     letter-spacing: .12em;
     color: var(--ink-2);
 }
-.today-line:empty { display: none; }
+.today-line:empty, .today-name:empty { display: none; }
 
 /* 中秋的月亮 */
 :root[data-theme="midautumn"] .today::after {

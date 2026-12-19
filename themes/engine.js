@@ -107,16 +107,10 @@
         var picked = rules.pick(date, cal);
         var ymd = cal.ymd(date);
 
-        // 没有节日节气时，用当前所在的节气当大字（比只写「冬」有味道），配色仍走季节
-        if (!picked.rule) {
-            var t = cal.termOf(date);
-            if (t && t.name) {
-                var tr = null;
-                for (var i = 0; i < rules.list.length; i++) {
-                    if (rules.list[i].id === 'term-' + t.name) { tr = rules.list[i]; break; }
-                }
-                picked = { theme: picked.theme, name: t.name, line: tr ? tr.line : '', priority: picked.priority, rule: null, back: 0 };
-            }
+        // 什么也不是的日子：只有日期和农历，素色、无舞台、无动画
+        var isFest = !!(picked.rule && picked.priority >= 40);
+        if (!isFest) {
+            picked = { theme: 'neutral', name: '', line: '', priority: 0, rule: null, back: 0 };
         }
 
         document.documentElement.dataset.theme = picked.theme;
@@ -144,17 +138,21 @@
             if (window.Fest) Fest.clear(stageBox);
             paintFallback();
             if (banner.meta) banner.meta.textContent = metaText;
-            if (banner.name) banner.name.textContent = picked.name;
+            if (banner.name) {
+                banner.name.textContent = picked.name;
+                banner.name.style.display = picked.name ? '' : 'none';
+            }
             if (banner.line) banner.line.textContent = picked.line || '';
             if (banner.seal) banner.seal.textContent = sealText;
             if (banner.lunar) banner.lunar.innerHTML = lunarHTML;
-            buildAmbient(picked.theme);
+            if (isFest) buildAmbient(picked.theme);
+            else if (ambient) ambient.innerHTML = '';
         }
 
         document.title = picked.name ? 'life · ' + picked.name : 'life';
         window.__lifeName = picked.name || '';
 
-        if (picked.theme !== lastTheme) {
+        if (isFest && picked.theme !== lastTheme) {
             lastTheme = picked.theme;
             if (window.__lifeIntro) window.__lifeIntro(picked.name, false);
         }
@@ -167,6 +165,11 @@
     window.__lifeIntro = function (name, force) {
         var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (!intro || reduce) {
+            document.body.classList.add('ready');
+            if (intro) intro.classList.add('done');
+            return;
+        }
+        if (!name) {
             document.body.classList.add('ready');
             if (intro) intro.classList.add('done');
             return;
