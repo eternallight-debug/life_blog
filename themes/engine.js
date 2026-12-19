@@ -4,7 +4,6 @@
     'use strict';
 
     var params = new URLSearchParams(location.search);
-    var DEBUG = params.has('debug') || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
     var cal = window.LifeCalendar;
     var rules = window.LifeRules;
 
@@ -17,15 +16,6 @@
         children: 'spark', birthday: 'spark', solemn: 'none', neutral: 'none'
     };
     var RISE = { halloween: true, lantern: true, nationalday: true, newyear: true, birthday: true };
-
-    // 只给「?theme=」预览用：样式 → 横幅上显示的名字
-    var LABEL = {
-        neutral: '素日', spring: '春', summer: '夏', autumn: '秋', winter: '冬',
-        springfestival: '春节', lantern: '元宵', qingming: '清明', dragonboat: '端午',
-        qixi: '七夕', midautumn: '中秋', chongyang: '重阳', dongzhi: '冬至',
-        christmas: '圣诞', halloween: '万圣', newyear: '元旦', valentine: '情人节',
-        nationalday: '国庆', mayday: '劳动节', children: '儿童节', birthday: '生日', solemn: '素日'
-    };
 
     var ambient = document.getElementById('ambient');
     var stageBox = document.getElementById('todayStage');
@@ -129,12 +119,6 @@
             }
         }
 
-        // ?theme=birthday 之类，强行套某个样式看效果
-        var forced = params.get('theme');
-        if (forced && SHAPE.hasOwnProperty(forced)) {
-            picked = { theme: forced, name: LABEL[forced] || picked.name, line: '样式预览', priority: 0, rule: null, back: 0 };
-        }
-
         document.documentElement.dataset.theme = picked.theme;
 
         var lunar = cal.lunarOf(date);
@@ -153,7 +137,7 @@
             Fest.render(stageBox, {
                 stageId: stageId, theme: picked.theme, name: picked.name, line: picked.line || '',
                 date: date, ymd: ymd, meta: metaText, seal: sealText,
-                lunarHTML: lunarHTML, lunar: lunar, forced: !!forced
+                lunarHTML: lunarHTML, lunar: lunar, forced: false
             });
             if (ambient) ambient.innerHTML = '';
         } else {
@@ -200,70 +184,10 @@
         }, 1150);
     };
 
-    /* ---------- 主题下拉（本地预览） ---------- */
-    function buildPicker() {
-        var box = document.getElementById('theme-picker');
-        if (!box) return;
-        if (!DEBUG) { box.hidden = true; return; }
-        box.hidden = false;
-
-        var sel = document.createElement('select');
-        var opt0 = document.createElement('option');
-        opt0.value = 'auto';
-        opt0.textContent = '今天（自动）';
-        sel.appendChild(opt0);
-
-        var y = todayDate().getFullYear();
-        var seen = {};
-        var lastKey = '';
-        for (var i = 0; i < 366; i++) {
-            var d = new Date(y, 0, 1 + i);
-            if (d.getFullYear() !== y) break;
-            var p = rules.pick(d, cal);
-            if (p.priority < 40) continue;         // 只列有主题的日子，不列季节底
-            var key = p.name + '|' + p.theme;
-            if (key === lastKey) continue;         // 连续多天同名（春节、国庆）只留第一天
-            lastKey = key;
-            if (seen[key]) continue;
-            seen[key] = 1;
-            var o = document.createElement('option');
-            o.value = y + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-            o.textContent = pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '　' + p.name;
-            sel.appendChild(o);
-        }
-
-        sel.addEventListener('change', function () {
-            var v = sel.value;
-            if (v.indexOf('theme:') === 0) {
-                var t = v.slice(6);
-                location.search = '?debug=1&theme=' + encodeURIComponent(t);
-                return;
-            }
-            var d = v === 'auto' ? todayDate() : parseDate(v);
-            if (d) render(d);
-        });
-        box.appendChild(sel);
-
-        // 末尾附上全部样式，方便单独看某个主题（含还没挂日期的 birthday）
-        var themes = ['neutral', 'spring', 'summer', 'autumn', 'winter', 'springfestival', 'lantern',
-            'qingming', 'dragonboat', 'qixi', 'midautumn', 'chongyang', 'dongzhi', 'christmas',
-            'halloween', 'newyear', 'valentine', 'nationalday', 'mayday', 'children', 'birthday', 'solemn'];
-        var group = document.createElement('optgroup');
-        group.label = '只看样式';
-        themes.forEach(function (t) {
-            var o = document.createElement('option');
-            o.value = 'theme:' + t;
-            o.textContent = (LABEL[t] || t) + ' · ' + t;
-            group.appendChild(o);
-        });
-        sel.appendChild(group);
-    }
-
     var startDate = parseDate(params.get('d')) || todayDate();
     paintFallback();
     render(startDate);
     window.__lifeIntro(window.__lifeName || '', !params.get('d'));
-    buildPicker();
 
     window.LifeTheme = { render: render, today: todayDate };
 })();
