@@ -1,0 +1,356 @@
+/* 二十四节气：一套「观天」框架，二十二种天色 */
+html[data-stage^="term-"] body {
+    background:
+        radial-gradient(120% 80% at 50% -10%, #fbf7ee 0%, #f3efe4 46%, #e9e3d5 100%) fixed;
+}
+.tm {
+    position: relative;
+    min-height: 560px;
+    overflow: hidden;
+    color: var(--ink);
+    background: linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 52%, var(--gr) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 30px 20px 26px;
+    isolation: isolate;
+}
+
+/* 日 / 月 */
+.tm-sun {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 34%, var(--sun1), var(--sun2) 72%);
+    box-shadow: 0 0 60px 12px rgba(255, 250, 220, .35);
+    z-index: 1;
+    opacity: .96;
+}
+
+/* 飘落物 */
+.tm-parts { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.tm-parts i {
+    position: absolute;
+    left: var(--x);
+    top: -8%;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .72);
+    animation: tm-fall var(--d) linear infinite;
+    animation-delay: calc(var(--dl) * -1s);
+    opacity: .6;
+}
+@keyframes tm-fall {
+    0% { transform: translate(0, -6vh) rotate(0); opacity: 0; }
+    12% { opacity: .75; }
+    100% { transform: translate(-4vw, 62vh) rotate(200deg); opacity: 0; }
+}
+.tm-parts.p-snow i { width: 7px; height: 7px; background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, .8); animation-duration: calc(var(--d) * 1.3); }
+.tm-parts.p-rain i { width: 1.5px; height: 22px; border-radius: 1px; background: rgba(255, 255, 255, .55); animation-duration: calc(var(--d) * .55); }
+.tm-parts.p-dew i { width: 5px; height: 5px; background: rgba(255, 255, 255, .85); animation-duration: calc(var(--d) * 1.6); }
+.tm-parts.p-frost i { width: 4px; height: 4px; background: #fff; box-shadow: 0 0 8px rgba(210, 240, 255, .9); }
+.tm-parts.p-petal i { width: 8px; height: 6px; border-radius: 60% 20% 60% 20%; background: rgba(255, 226, 232, .85); }
+.tm-parts.p-leaf i { width: 9px; height: 5px; border-radius: 60% 10% 60% 10%; background: rgba(196, 150, 90, .8); }
+.tm-parts.p-chaff i { width: 2px; height: 12px; border-radius: 1px; background: rgba(240, 222, 170, .8); }
+.tm-parts.p-pollen i { width: 4px; height: 4px; background: rgba(255, 248, 190, .85); }
+.tm-parts.p-heat i { width: 40px; height: 1.5px; border-radius: 2px; background: linear-gradient(90deg, transparent, rgba(255, 250, 220, .5), transparent); animation-duration: calc(var(--d) * 1.4); }
+.tm-parts.p-firefly i { width: 5px; height: 5px; background: #f7f0a0; box-shadow: 0 0 12px 4px rgba(240, 240, 140, .55); animation-duration: calc(var(--d) * 1.8); }
+
+/* 标题 */
+.tm-head { position: relative; z-index: 5; margin-top: 4px; }
+.tm-meta { font-size: 11px; letter-spacing: .34em; color: var(--ink2); opacity: .9; }
+.tm-name {
+    font-family: var(--display);
+    font-size: clamp(48px, 8.6vw, 96px);
+    letter-spacing: .3em;
+    line-height: 1.14;
+    margin: 6px 0 4px !important;
+    color: var(--ink);
+    text-shadow: 0 2px 26px rgba(255, 255, 255, .45);
+    padding-left: .3em;
+}
+.tm-line { font-size: 12px; letter-spacing: .28em; color: var(--ink2); }
+
+/* 山 */
+.tm-hills { position: absolute; left: 0; right: 0; bottom: 0; height: 46%; z-index: 3; }
+.tm-hills i { position: absolute; left: -6%; right: -6%; bottom: 0; display: block; }
+
+/* 主物候 */
+.tm-motif {
+    position: absolute;
+    left: 50%;
+    bottom: 86px;
+    width: 210px;
+    height: 210px;
+    margin-left: -105px;
+    z-index: 6;
+    color: var(--ink);
+    transform: scale(1.34);
+    transform-origin: 50% 100%;
+}
+.tm-motif.on { filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .18)); }
+.tm-motif::before {
+    content: ""; position: absolute; left: 6%; right: 6%; bottom: -4px; height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(40, 40, 30, .18), transparent 76%);
+    pointer-events: none;
+}
+.tm-tip {
+    position: absolute; left: 0; right: 0; bottom: 44px; z-index: 7;
+    font-size: 12px; letter-spacing: .3em; color: var(--ink);
+    opacity: .82;
+    text-shadow: 0 1px 10px rgba(255, 255, 255, .5);
+}
+
+/* —— 芽 —— */
+.mo-sprout .m-stem {
+    position: absolute; left: 50%; bottom: 0; width: 3px; height: 62px; margin-left: -1.5px;
+    background: var(--ink2); border-radius: 2px;
+}
+.mo-sprout .m-lf {
+    position: absolute; bottom: 52px; width: 34px; height: 20px;
+    border-radius: 60% 60% 10% 10% / 90% 90% 10% 10%;
+    background: linear-gradient(160deg, #a9c47a, #6f8f4a);
+    transform-origin: 100% 100%;
+    transition: transform .7s cubic-bezier(.2, 1.2, .4, 1);
+}
+.mo-sprout .m-lf.l { left: 50%; margin-left: -32px; transform: rotate(0) scale(.4); }
+.mo-sprout .m-lf.r { left: 50%; margin-left: -2px; transform: rotate(0) scale(.4); }
+.mo-sprout.on .m-lf.l { transform: rotate(-18deg) scale(1); }
+.mo-sprout.on .m-lf.r { transform: rotate(18deg) scale(1); }
+
+/* —— 水面 —— */
+.mo-pool .m-pool {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 44px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 255, 255, .55), rgba(255, 255, 255, .12) 72%, transparent);
+    border: 1px solid rgba(255, 255, 255, .35);
+}
+.mo-pool .m-ring {
+    position: absolute; left: 50%; bottom: 10px; width: 40px; height: 16px; margin-left: -20px;
+    border: 1.5px solid rgba(255, 255, 255, .7); border-radius: 50%; opacity: 0;
+}
+.mo-pool.on .m-ring.a { animation: tm-ripple 1.8s ease-out infinite; }
+.mo-pool.on .m-ring.b { animation: tm-ripple 1.8s ease-out .9s infinite; }
+@keyframes tm-ripple { 0% { opacity: .85; transform: scale(.4); } 100% { opacity: 0; transform: scale(2.6); } }
+
+/* —— 桃花 —— */
+.mo-peach .m-branch, .mo-plum .m-branch {
+    position: absolute; left: 4%; bottom: 44px; width: 92%; height: 4px;
+    background: linear-gradient(90deg, rgba(90, 66, 48, .2), #5a4230 30%, #4a3527);
+    border-radius: 3px; transform: rotate(-7deg); opacity: .85;
+}
+.m-blossom {
+    position: absolute;
+    left: calc(14% + var(--f) * 17%);
+    top: calc(58% - var(--f) * 4%);
+    width: 0; height: 0;
+    transition: transform .55s cubic-bezier(.2, 1.3, .4, 1);
+    transition-delay: calc(var(--f) * .1s);
+    transform: scale(.62);
+}
+.m-blossom i {
+    position: absolute; left: -9px; top: -9px;
+    width: 23px; height: 23px; border-radius: 50% 50% 50% 45%;
+    background: radial-gradient(circle at 36% 32%, #fff0f4, #f6b3c6 68%, #e0849f);
+    transform: rotate(calc(var(--q) * 72deg)) translateY(-13px);
+    box-shadow: 0 1px 3px rgba(150, 60, 80, .18);
+}
+.m-blossom::after {
+    content: ""; position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%;
+    background: #d9a441;
+}
+.mo-peach.on .m-blossom, .mo-plum.on .m-blossom { transform: scale(1); }
+.plum-f i { background: radial-gradient(circle at 36% 32%, #ffe4e9, #dd6079 68%, #a92f48); }
+.plum-f { left: calc(18% + var(--f) * 26%); top: calc(56% - var(--f) * 6%); }
+
+/* —— 燕子 / 鹰 / 雁 —— */
+.m-svg { width: 100%; height: 100%; }
+.mo-swallow .m-svg { transform: translateY(14px) scale(.9); color: var(--ink); }
+.mo-swallow.on .m-svg { animation: tm-fly 2.4s ease-in-out infinite; }
+@keyframes tm-fly { 0%, 100% { transform: translateY(14px) translateX(0) scale(.9); } 50% { transform: translateY(-6px) translateX(14px) scale(.94); } }
+.mo-hawk .m-svg, .mo-goose .m-svg { color: var(--ink); opacity: .9; }
+.mo-goose.on .m-svg { transform: translateX(10px); transition: transform 1.4s ease; }
+
+/* —— 浮萍 —— */
+.mo-duckweed .m-spot {
+    position: absolute; width: 18px; height: 14px; border-radius: 50%;
+    background: radial-gradient(circle at 40% 36%, #b7d49a, #6d8f52);
+    left: calc(8% + var(--i) * 9.5%); top: calc(62% + (var(--i) * 7) % 26 * 1%);
+    opacity: .35; transition: opacity .6s, transform .6s;
+    transform: translateY(10px);
+}
+.mo-duckweed.on .m-spot { opacity: .95; transform: translateY(0); transition-delay: calc(var(--i) * .05s); }
+
+/* —— 荷 —— */
+.mo-lotus .m-pad {
+    position: absolute; width: 52px; height: 30px; border-radius: 50%;
+    background: radial-gradient(circle at 42% 34%, #a8c785, #5f7f45 78%);
+    left: calc(4% + var(--i) * 11%); top: calc(46% + (var(--i) * 13) % 30 * 1%);
+    opacity: .4; transform: scale(.6);
+    transition: all .7s cubic-bezier(.2, 1.2, .4, 1);
+}
+.mo-lotus.on .m-pad { opacity: 1; transform: scale(1); transition-delay: calc(var(--i) * .05s); }
+
+/* —— 麦 / 稻 —— */
+.mo-wheat .m-stalk, .mo-rice .m-stalk {
+    position: absolute; left: 50%; bottom: 0; width: 2px; height: 96px; margin-left: -1px;
+    background: linear-gradient(180deg, #c8a35a, #8a6c34); border-radius: 2px;
+    transform-origin: 50% 100%;
+}
+.mo-wheat .m-grain, .mo-rice .m-grain {
+    position: absolute; left: 50%; width: 12px; height: 16px; margin-left: -6px;
+    border-radius: 50% 50% 40% 40%;
+    background: linear-gradient(180deg, #f2d68c, #c9a04e);
+    top: calc(18% + var(--i) * 9%);
+    transform-origin: 50% 100%;
+    transform: rotate(calc(var(--i) * 6deg - 15deg));
+}
+.mo-rice .m-grain { background: linear-gradient(180deg, #f4e4a8, #cbb25e); }
+.mo-wheat.on .m-stalk, .mo-rice.on .m-stalk { animation: tm-bow 2.4s ease-in-out infinite; }
+@keyframes tm-bow { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+
+/* —— 蝉 —— */
+.mo-cicada .m-body {
+    position: absolute; left: 50%; top: 38%; width: 16px; height: 40px; margin-left: -8px;
+    border-radius: 50% 50% 42% 42%; background: linear-gradient(180deg, #7a6a4c, #3f3527);
+}
+.mo-cicada .m-wing {
+    position: absolute; top: 34%; width: 26px; height: 46px;
+    border-radius: 50% 50% 40% 40%;
+    background: linear-gradient(160deg, rgba(255, 255, 255, .75), rgba(220, 230, 220, .25));
+    border: 1px solid rgba(255, 255, 255, .5);
+}
+.mo-cicada .m-wing.l { left: 50%; margin-left: -30px; transform: rotate(-16deg); }
+.mo-cicada .m-wing.r { left: 50%; margin-left: 4px; transform: rotate(16deg); }
+.mo-cicada.on .m-wing.l { animation: tm-buzz .18s linear infinite alternate; }
+@keyframes tm-buzz { from { transform: rotate(-16deg) translateX(0); } to { transform: rotate(-22deg) translateX(-2px); } }
+
+/* —— 萤 —— */
+.mo-firefly .m-fly {
+    position: absolute; left: calc(10% + var(--i) * 12%); top: calc(30% + (var(--i) * 17) % 40 * 1%);
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #f8f2a2; box-shadow: 0 0 12px 5px rgba(240, 240, 150, .6);
+    opacity: .25; transition: opacity .6s;
+}
+.mo-firefly.on .m-fly { animation: tm-glow 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * .28s); }
+@keyframes tm-glow { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-10px); } }
+
+/* —— 叶 —— */
+.mo-leaf .m-maple {
+    position: absolute; left: 50%; top: 20%; width: 54px; height: 54px; margin-left: -27px;
+    background: linear-gradient(160deg, #e2a24e, #b45f26);
+    clip-path: polygon(50% 0, 62% 34%, 96% 26%, 74% 54%, 100% 74%, 64% 72%, 50% 100%, 36% 72%, 0 74%, 26% 54%, 4% 26%, 38% 34%);
+    transform-origin: 50% 0;
+    transition: transform 1.2s ease-in;
+}
+.mo-leaf.on .m-maple { transform: translateY(58px) rotate(38deg); }
+
+/* —— 菊 —— */
+.mo-chrys .m-cpet {
+    position: absolute; left: 50%; top: 50%; width: 6px; height: 34px; margin: -34px 0 0 -3px;
+    border-radius: 50% 50% 46% 46% / 70% 70% 30% 30%;
+    background: linear-gradient(180deg, #fff0b8, #e3ae3e);
+    transform-origin: 50% 100%;
+    transform: rotate(calc(var(--i) * 25.7deg)) scale(.5);
+    transition: transform .6s cubic-bezier(.2, 1.2, .4, 1);
+    transition-delay: calc(var(--i) * .03s);
+}
+.mo-chrys.on .m-cpet { transform: rotate(calc(var(--i) * 25.7deg)) scale(1); }
+.mo-chrys .m-core {
+    position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+    border-radius: 50%; background: radial-gradient(circle at 40% 36%, #a8842e, #6b4c10);
+}
+
+/* —— 柿 —— */
+.mo-persimmon .m-branch {
+    position: absolute; left: 6%; right: 4%; top: 34%; height: 5px;
+    background: linear-gradient(90deg, #4a3a2c, #5d4734 60%, transparent);
+    border-radius: 3px; transform: rotate(-3deg);
+}
+.mo-persimmon .m-fruit.s {
+    left: 24%; top: 52%; width: 44px; height: 40px; margin-left: -22px;
+}
+.mo-persimmon .m-cap.s { left: 24%; top: 48.6%; width: 26px; height: 9px; margin-left: -13px; }
+.mo-persimmon .m-rime {
+    position: absolute; left: calc(10% + var(--i) * 14%); top: calc(30% + (var(--i) * 11) % 22 * 1%);
+    width: 5px; height: 5px; border-radius: 50%;
+    background: #fff; box-shadow: 0 0 8px rgba(220, 240, 255, .9); opacity: .5;
+}
+.mo-persimmon.on .m-rime { opacity: 1; }
+.mo-persimmon .m-fruit {
+    position: absolute; left: 62%; top: 38%; width: 76px; height: 68px; margin-left: -38px;
+    border-radius: 50% 50% 46% 46% / 54% 54% 46% 46%;
+    background: radial-gradient(circle at 36% 30%, #ffb45c, #e0641f 72%, #b4440f);
+    box-shadow: 0 10px 20px rgba(80, 40, 10, .28);
+    transition: filter .8s;
+    filter: saturate(.85) brightness(.98);
+}
+.mo-persimmon.on .m-fruit { filter: saturate(1.15) brightness(1.06); }
+.mo-persimmon .m-cap {
+    position: absolute; left: 62%; top: 32%; width: 46px; height: 14px; margin-left: -23px;
+    background: #7c7a44; border-radius: 50%; transform: rotate(-4deg);
+}
+.mo-persimmon.on::after {
+    content: ""; position: absolute; inset: 8% 6% 12%; border-radius: 50%;
+    background: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, .8), transparent 46%);
+    pointer-events: none;
+}
+
+/* —— 松 —— */
+.mo-pine .m-trunk {
+    position: absolute; left: 50%; bottom: 8px; width: 9px; height: 52px; margin-left: -4.5px;
+    background: linear-gradient(180deg, #5a4534, #3b2c1f); border-radius: 3px;
+}
+.mo-pine .m-tier {
+    position: absolute; left: 50%; margin-left: -52px;
+    width: 104px; height: 46px;
+    background: linear-gradient(180deg, #3d6049, #24402f);
+    clip-path: polygon(50% 0, 68% 26%, 62% 26%, 82% 52%, 74% 52%, 100% 84%, 58% 84%, 58% 100%, 42% 100%, 42% 84%, 0 84%, 26% 52%, 18% 52%, 38% 26%, 32% 26%);
+}
+.mo-pine .t1 { bottom: 42px; transform: scale(.72); }
+.mo-pine .t2 { bottom: 74px; transform: scale(.86); opacity: .95; }
+.mo-pine .t3 { bottom: 104px; opacity: .92; }
+.mo-pine .t4 { bottom: 134px; transform: scale(.66); opacity: .95; }
+.mo-pine .m-pine {
+    position: absolute; bottom: 8px; width: 46px; height: 62px;
+    background: linear-gradient(180deg, #35533f, #22392b);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    opacity: .75;
+}
+.mo-pine .m-pine.s1 { left: 2%; }
+.mo-pine .m-pine.s2 { right: 2%; height: 48px; width: 36px; opacity: .6; }
+.mo-pine.on .m-tier { filter: brightness(1.14); }
+.mo-pine.on .m-tier::after { content: ""; }
+.mo-pine.on .m-pine { filter: brightness(1.1); }
+
+/* —— 梅 —— */
+.mo-plum .m-branch {
+    position: absolute; left: 4%; bottom: 22px; width: 92%; height: 3px;
+    background: #4a3a2c; border-radius: 2px; transform: rotate(-6deg);
+}
+.mo-plum .m-pet {
+    position: absolute; left: calc(10% + var(--i) * 14%); top: calc(52% - var(--i) * 4%);
+    width: 18px; height: 18px; border-radius: 50%;
+    background: radial-gradient(circle at 36% 32%, #ffe3ea, #d9576f 72%, #a83048);
+    transform: scale(.45); transition: transform .7s cubic-bezier(.2, 1.3, .4, 1);
+    transition-delay: calc(var(--i) * .07s);
+}
+.mo-plum.on .m-pet { transform: scale(1); }
+
+/* —— 冰 —— */
+.mo-ice .m-ice {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 60px; border-radius: 50%;
+    background:
+        linear-gradient(120deg, transparent 46%, rgba(255, 255, 255, .55) 48%, transparent 50%),
+        linear-gradient(70deg, transparent 36%, rgba(255, 255, 255, .35) 38%, transparent 40%),
+        radial-gradient(closest-side, rgba(235, 246, 252, .85), rgba(200, 224, 236, .25) 78%, transparent);
+    border: 1px solid rgba(255, 255, 255, .5);
+    transition: transform 1s ease;
+}
+.mo-ice.on .m-ice { transform: scaleX(1.06) translateY(-2px); }
+
+/* 手机 */
+@media (max-width: 759px) {
+    .tm { min-height: 480px; }
+    .tm-motif { transform: scale(.88); }
+}

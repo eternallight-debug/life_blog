@@ -70,6 +70,57 @@
     R.push({ id: 'aids', name: '世界艾滋病日', priority: 40, theme: 'solemn', line: '红丝带，不歧视', when: { kind: 'solar', m: 12, d: 1 } });
     R.push({ id: 'memory', name: '国家公祭日', priority: 45, theme: 'solemn', line: '静默，然后记住', when: { kind: 'solar', m: 12, d: 13 } });
 
+    /* ---------- 补缺：传统节日（农历） ---------- */
+    R.push({ id: 'huazhao', name: '花朝节', priority: 100, theme: 'spring', line: '百花的生日', when: { kind: 'lunar', m: 2, d: 12 } });
+    R.push({ id: 'shangsi', name: '上巳节', priority: 100, theme: 'spring', line: '曲水流觞', when: { kind: 'lunar', m: 3, d: 3 } });
+    R.push({ id: 'hanshi', name: '寒食节', priority: 99, theme: 'spring', line: '这三天不生火', when: { kind: 'termOffset', name: '清明', delta: -1 } });
+    R.push({ id: 'hanyi', name: '寒衣节', priority: 100, theme: 'autumn', line: '天凉了，记得添衣', when: { kind: 'lunar', m: 10, d: 1 } });
+    R.push({ id: 'xiayuan', name: '下元节', priority: 100, theme: 'autumn', line: '水官解厄', when: { kind: 'lunar', m: 10, d: 15 } });
+    R.push({ id: 'renri', name: '人日', priority: 100, theme: 'spring', line: '人的生日', when: { kind: 'lunar', m: 1, d: 7 } });
+    // 社日 = 立春后第五个戊日，干支日太绕，这里按春分前 7 天近似
+    R.push({ id: 'sheji', name: '社日', priority: 55, theme: 'spring', line: '祭土，也聚一聚', when: { kind: 'termOffset', name: '春分', delta: -7 } });
+
+    /* ---------- 补缺：公历 / 现代 ---------- */
+    R.push({ id: 'jianjun', name: '建军节', priority: 62, theme: 'solemn', line: '一声号，就集合', when: { kind: 'solar', m: 8, d: 1 } });
+    R.push({ id: 'jingcha', name: '警察节', priority: 62, theme: 'solemn', line: '110，两个数字就是一句话', when: { kind: 'solar', m: 1, d: 10 } });
+    R.push({ id: 'jizhe', name: '记者节', priority: 62, theme: 'neutral', line: '把今天写下来', when: { kind: 'solar', m: 11, d: 8 } });
+    R.push({ id: 'yishi', name: '医师节', priority: 62, theme: 'spring', line: '听一听，就知道', when: { kind: 'solar', m: 8, d: 19 } });
+    // 丰收节 = 秋分；同日让节气优先，想看丰收节用 ?id=fengshou
+    R.push({ id: 'fengshou', name: '丰收节', priority: 79, theme: 'autumn', line: '一年的账，今天结', when: { kind: 'term', name: '秋分' } });
+    R.push({ id: 'keji', name: '科技工作者日', priority: 62, theme: 'summer', line: '把一个问号算成句号', when: { kind: 'solar', m: 5, d: 30 } });
+
+    /* ---------- 补缺：洋节 ---------- */
+    R.push({ id: 'whitevalentine', name: '白色情人节', priority: 60, theme: 'valentine', line: '一个月后，把话还回去', when: { kind: 'solar', m: 3, d: 14 } });
+    R.push({ id: 'aprilfool', name: '愚人节', priority: 60, theme: 'halloween', line: '今天说的都别信', when: { kind: 'solar', m: 4, d: 1 } });
+    R.push({ id: 'easter', name: '复活节', priority: 60, theme: 'spring', line: '蛋壳里是活的', when: { kind: 'easter' } });
+    R.push({ id: 'carnival', name: '狂欢节', priority: 60, theme: 'valentine', line: '先把这一夜过完', when: { kind: 'easterOffset', days: -47 } });
+    R.push({ id: 'oktoberfest', name: '啤酒节', priority: 60, theme: 'autumn', line: '一杯举起来', when: { kind: 'nth', m: 9, wd: 6, n: 3 }, span: 2 });
+
+    /* ---------- 补缺：纪念日 ---------- */
+    R.push({ id: 'martyrs', name: '烈士纪念日', priority: 64, theme: 'solemn', line: '名字太多，碑上只写了一行', when: { kind: 'solar', m: 9, d: 30 } });
+    R.push({ id: 'taiwan', name: '台湾光复', priority: 63, theme: 'solemn', line: '船回来的时候，灯塔先亮', when: { kind: 'solar', m: 10, d: 25 } });
+    R.push({ id: 'leifeng', name: '学雷锋日', priority: 62, theme: 'spring', line: '一颗螺丝钉，拧在该在的地方', when: { kind: 'solar', m: 3, d: 5 } });
+    R.push({ id: 'hk', name: '香港回归', priority: 63, theme: 'summer', line: '紫荆是这里的花', when: { kind: 'solar', m: 7, d: 1 } });
+    R.push({ id: 'macau', name: '澳门回归', priority: 63, theme: 'summer', line: '莲花开在水上', when: { kind: 'solar', m: 12, d: 20 } });
+    R.push({ id: 'readingday', name: '世界读书日', priority: 58, theme: 'autumn', line: '读到一半，天就黑了', when: { kind: 'solar', m: 4, d: 23 } });
+
+    /* ---------- 补缺：健康 / 宣传日 ---------- */
+    R.push({ id: 'healthday', name: '世界卫生日', priority: 56, theme: 'spring', line: '先洗手，别的再说', when: { kind: 'solar', m: 4, d: 7 } });
+    R.push({ id: 'antidrug', name: '国际禁毒日', priority: 56, theme: 'solemn', line: '好看的那个，最要命', when: { kind: 'solar', m: 6, d: 26 } });
+    R.push({ id: 'eyes', name: '全国爱眼日', priority: 56, theme: 'summer', line: '看远一点，歇一会儿', when: { kind: 'solar', m: 6, d: 6 } });
+    R.push({ id: 'ears', name: '全国爱耳日', priority: 56, theme: 'spring', line: '声音是有方向的', when: { kind: 'solar', m: 3, d: 3 } });
+    R.push({ id: 'sleep', name: '世界睡眠日', priority: 56, theme: 'winter', line: '今天早点关灯', when: { kind: 'solar', m: 3, d: 21 } });
+    R.push({ id: 'tb', name: '结核病日', priority: 56, theme: 'winter', line: '咳两周，就该去查', when: { kind: 'solar', m: 3, d: 24 } });
+    R.push({ id: 'heart', name: '世界心脏日', priority: 56, theme: 'summer', line: '这条线跳得稳就没事', when: { kind: 'solar', m: 9, d: 29 } });
+    R.push({ id: 'obesity', name: '世界肥胖日', priority: 56, theme: 'summer', line: '秤不会骗人', when: { kind: 'solar', m: 3, d: 4 } });
+    R.push({ id: 'oral', name: '世界口腔健康日', priority: 56, theme: 'spring', line: '一天两次，各两分钟', when: { kind: 'solar', m: 3, d: 20 } });
+    R.push({ id: 'autism', name: '世界孤独症日', priority: 56, theme: 'spring', line: '他不是不理你，他在自己的世界里', when: { kind: 'solar', m: 4, d: 2 } });
+    R.push({ id: 'hepatitis', name: '世界肝炎日', priority: 56, theme: 'summer', line: '肝不说话，你得替它说', when: { kind: 'solar', m: 7, d: 28 } });
+    R.push({ id: 'fitness', name: '全民健身日', priority: 56, theme: 'summer', line: '动一动，比什么都强', when: { kind: 'solar', m: 8, d: 8 } });
+    R.push({ id: 'mental', name: '世界精神卫生日', priority: 56, theme: 'autumn', line: '说出来，就轻一点', when: { kind: 'solar', m: 10, d: 10 } });
+
+    /* ---------- 农历 / 复活节辅助 ---------- */
+
     /* ---------- 生日 / 自定义：照这个格式加 ----------
     R.push({ id: 'birthday-me', name: '生日', priority: 120, theme: 'birthday', line: '今天是你的日子', when: { kind: 'lunar', m: 8, d: 12 } });
     */
@@ -98,6 +149,30 @@
         return -1;
     }
 
+    /* 复活节（Anonymous Gregorian algorithm）；寒食/社日按节气偏移算 */
+    function easterOf(y) {
+        var a = y % 19, b = Math.floor(y / 100), c = y % 100;
+        var dd = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+        var g = Math.floor((b - f + 1) / 3), h = (19 * a + b - dd - g + 15) % 30;
+        var i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+        var m = Math.floor((a + 11 * h + 22 * l) / 451);
+        var mo = Math.floor((h + l - 7 * m + 114) / 31);
+        var da = ((h + l - 7 * m + 114) % 31) + 1;
+        return new Date(y, mo - 1, da);
+    }
+
+    function termDateOf(cal, y, name) {
+        var all = cal.termsOfYear(y);
+        for (var i = 0; i < all.length; i++) {
+            if (all[i].name === name) return new Date(y, all[i].month - 1, all[i].day);
+        }
+        return null;
+    }
+
+    function sameDay(a, b) {
+        return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    }
+
     function hits(w, d, cal) {
         if (w.kind === 'solar') {
             return d.getMonth() + 1 === w.m && d.getDate() === w.d;
@@ -116,6 +191,20 @@
         if (w.kind === 'nth') {
             if (d.getMonth() + 1 !== w.m || d.getDay() !== w.wd) return false;
             return Math.ceil(d.getDate() / 7) === w.n;
+        }
+        if (w.kind === 'termOffset') {
+            var base = termDateOf(cal, d.getFullYear(), w.name);
+            if (!base) return false;
+            var moved = new Date(base.getFullYear(), base.getMonth(), base.getDate() + (w.delta || 0));
+            return sameDay(d, moved);
+        }
+        if (w.kind === 'easter') {
+            return sameDay(d, easterOf(d.getFullYear()));
+        }
+        if (w.kind === 'easterOffset') {
+            var e0 = easterOf(d.getFullYear());
+            var shifted = new Date(e0.getFullYear(), e0.getMonth(), e0.getDate() + w.days);
+            return sameDay(d, shifted);
         }
         return false;
     }

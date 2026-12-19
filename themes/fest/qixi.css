@@ -1,0 +1,116 @@
+/* 七夕 */
+html[data-stage="qixi"] {
+    --bg: #0e1026;
+    --ink: #eef0ff;
+    --ink-2: #b9bfe0;
+    --ink-3: #7d84ab;
+    --card: rgba(180, 190, 255, .06);
+    --card-line: rgba(180, 195, 255, .14);
+    --accent: #c8b8ff;
+    --radius: 10px;
+}
+html[data-stage="qixi"] body {
+    background: radial-gradient(110% 80% at 50% 0%, #1b1d44 0%, #10122c 48%, #080a1a 100%) fixed;
+}
+.qx {
+    position: relative;
+    min-height: 520px;
+    padding: 32px 0 20px;
+    text-align: center;
+    overflow: hidden;
+}
+.qx-sky { position: absolute; inset: 0; pointer-events: none; }
+.qx-sky i {
+    position: absolute; width: 2px; height: 2px; border-radius: 50%;
+    background: #fff; box-shadow: 0 0 6px rgba(220, 230, 255, .9);
+    animation: qx-twinkle 5s ease-in-out infinite;
+}
+@keyframes qx-twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+.qx-river {
+    position: absolute; left: -12%; right: -12%; top: 34%; height: 120px;
+    background: linear-gradient(180deg, transparent, rgba(180, 196, 255, .16) 38%, rgba(200, 210, 255, .1) 62%, transparent);
+    filter: blur(10px);
+    transform: rotate(-6deg);
+    pointer-events: none;
+}
+.qx-head { position: relative; z-index: 4; }
+.qx-meta { font-size: 11px; letter-spacing: .32em; color: #8d93ba; }
+.qx-name {
+    font-family: var(--display);
+    font-size: clamp(48px, 8.4vw, 96px);
+    letter-spacing: .2em;
+    line-height: 1.1;
+    margin: 6px 0 2px !important;
+    color: #f2f0ff;
+    text-shadow: 0 0 42px rgba(170, 180, 255, .45);
+}
+.qx-line { font-size: 12.5px; letter-spacing: .22em; color: #a8aed6; }
+
+.qx-stage { position: absolute; left: 0; right: 0; bottom: 0; height: 62%; z-index: 3; }
+.qx-star {
+    position: absolute; width: 52px; height: 52px; margin: -26px 0 0 -26px;
+    display: grid; place-items: center;
+}
+.qx-star::before, .qx-star::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    background: linear-gradient(90deg, transparent, rgba(210, 222, 255, .35), transparent);
+    opacity: .5; transition: opacity .5s;
+}
+.qx-star::before { width: 46px; height: 1px; margin: -0.5px 0 0 -23px; }
+.qx-star::after { width: 1px; height: 46px; margin: -23px 0 0 -0.5px;
+    background: linear-gradient(180deg, transparent, rgba(210, 222, 255, .35), transparent); }
+.qx-star i {
+    position: absolute; inset: 15px; border-radius: 50%;
+    background: radial-gradient(circle at 42% 38%, #ffffff, rgba(206, 216, 255, .55) 62%, rgba(180, 195, 255, .3));
+    box-shadow: 0 0 14px rgba(200, 212, 255, .55);
+    transition: all .5s;
+}
+.qx-star b {
+    position: relative; font-size: 9px; color: rgba(240, 244, 255, .55); font-weight: 400;
+    transition: color .5s, text-shadow .5s, transform .5s;
+}
+.qx-star:hover i { background: rgba(230, 236, 255, .8); }
+.qx-star:hover b { color: #cfd6ff; }
+.qx-star.on i {
+    inset: 15px;
+    background: #fff;
+    box-shadow: 0 0 26px 8px rgba(198, 210, 255, .7), 0 0 6px 2px rgba(255, 255, 255, .9);
+}
+.qx-star.on::before, .qx-star.on::after { opacity: 1; }
+.qx-star.on b { color: #fff; text-shadow: 0 0 12px rgba(210, 220, 255, .95); transform: scale(1.2); }
+
+.qx-bridge { position: absolute; inset: 0; pointer-events: none; }
+.qx-dot {
+    position: absolute; width: 6px; height: 6px; border-radius: 50%;
+    background: rgba(200, 210, 255, .22);
+    transform: translate(-50%, -50%);
+    transition: all .5s;
+}
+.qx-dot.on { background: rgba(255, 246, 220, .9); box-shadow: 0 0 10px rgba(255, 240, 200, .9); }
+.qx-dot.glow { animation: qx-pulse 2.4s ease-in-out infinite; }
+@keyframes qx-pulse { 0%, 100% { box-shadow: 0 0 8px rgba(255, 240, 200, .7); } 50% { box-shadow: 0 0 20px 3px rgba(255, 240, 200, .95); } }
+
+/* 牛郎织女 */
+.qx-pair { position: absolute; inset: 0; pointer-events: none; }
+.qx-pair span {
+    position: absolute; top: 30%; display: grid; place-items: center;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: #fff8e0; box-shadow: 0 0 20px 4px rgba(255, 240, 200, .75);
+    transition: all 1.4s cubic-bezier(.3, .8, .3, 1);
+}
+.qx-pair .nl { left: 16%; }
+.qx-pair .zn { left: 84%; }
+.qx-pair b {
+    position: absolute; top: 16px; white-space: nowrap;
+    font-size: 12.5px; letter-spacing: .26em; color: rgba(232, 238, 255, .8);
+    font-weight: 400;
+}
+.qx.done .qx-pair .nl { left: 44%; top: 52%; }
+.qx.done .qx-pair .zn { left: 56%; top: 52%; }
+.qx.done .qx-pair b { color: rgba(255, 246, 220, .85); }
+
+.qx-tip {
+    position: absolute; left: 0; right: 0; bottom: 16px; z-index: 5;
+    font-size: 11.5px; letter-spacing: .24em; color: #9aa1c8;
+}
+.stage .p.star { background: #fff; border-radius: 50%; box-shadow: 0 0 8px rgba(220, 230, 255, .95); }

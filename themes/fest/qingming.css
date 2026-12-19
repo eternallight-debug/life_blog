@@ -1,0 +1,149 @@
+/* 清明 */
+html[data-stage="term-清明"] {
+    --bg: #d9ded9;
+    --ink: #2c322f;
+    --ink-2: #55605a;
+    --ink-3: #7f8a83;
+    --card: rgba(252, 253, 250, .68);
+    --card-line: rgba(60, 70, 64, .14);
+    --accent: #6f8478;
+    --radius: 2px;
+}
+html[data-stage="term-清明"] body {
+    background: linear-gradient(180deg, #e4e8e2 0%, #d5dcd6 42%, #c8d1ca 100%) fixed;
+}
+.qm {
+    position: relative;
+    min-height: 500px;
+    padding: 40px 18px 26px;
+    overflow: hidden;
+}
+.qm-rain { position: absolute; inset: -10% 0 0; pointer-events: none; z-index: 2; transition: opacity .8s; }
+.qm-rain i {
+    position: absolute; top: -14%;
+    width: 1px; height: 64px;
+    background: linear-gradient(180deg, transparent, rgba(90, 108, 100, .55));
+    transform: rotate(12deg);
+    animation: qm-fall linear infinite;
+}
+@keyframes qm-fall {
+    0% { transform: translate(0, 0) rotate(12deg); opacity: 0; }
+    10% { opacity: 1; }
+    100% { transform: translate(-40px, 560px) rotate(12deg); opacity: 0; }
+}
+.qm.shield .qm-rain { opacity: .35; }
+
+.qm-hills { position: absolute; left: 0; right: 0; bottom: 0; height: 230px; z-index: 1; pointer-events: none; }
+.qm-hills i { position: absolute; left: 0; right: 0; bottom: 0; }
+.qm-hills i:nth-child(1) {
+    height: 182px;
+    background: linear-gradient(180deg, rgba(122, 146, 130, .42), rgba(104, 128, 114, .55));
+    clip-path: polygon(0 76%, 10% 54%, 22% 68%, 34% 42%, 46% 62%, 58% 46%, 70% 66%, 82% 52%, 94% 70%, 100% 60%, 100% 100%, 0 100%);
+    filter: blur(1px);
+}
+.qm-hills i:nth-child(2) {
+    height: 126px;
+    background: linear-gradient(180deg, rgba(92, 116, 102, .55), rgba(76, 100, 88, .68));
+    clip-path: polygon(0 84%, 12% 62%, 26% 76%, 40% 52%, 54% 70%, 68% 56%, 82% 78%, 100% 64%, 100% 100%, 0 100%);
+}
+.qm-hills i:nth-child(3) {
+    height: 96px;
+    background: linear-gradient(180deg, transparent, rgba(230, 237, 230, .55) 60%, rgba(230, 237, 230, .8));
+    filter: blur(9px);
+    z-index: 2;
+}
+
+.qm-head { position: relative; z-index: 3; }
+.qm-meta { font-size: 11px; letter-spacing: .32em; color: #6b776f; }
+.qm-name {
+    display: flex; gap: .1em;
+    font-family: var(--display);
+    font-size: clamp(46px, 8vw, 92px);
+    letter-spacing: .1em;
+    line-height: 1.02;
+    margin: 8px 0 8px !important;
+    color: #26302b;
+}
+.qm-name span { writing-mode: vertical-rl; letter-spacing: .12em; }
+.qm-line { font-size: 12.5px; letter-spacing: .22em; color: #5d6a62; max-width: 460px; }
+
+/* 纸伞 */
+.qm-umb {
+    position: absolute; right: 12%; bottom: 74px; z-index: 4;
+    width: 200px; height: 240px;
+    transform-origin: 50% 96%;
+    transition: transform .6s cubic-bezier(.3, 1.2, .5, 1);
+}
+.qm-umb .canopy {
+    position: absolute; left: 0; right: 0; top: 0; height: 108px;
+    border-radius: 200px 200px 8px 8px;
+    background: linear-gradient(170deg, #b8452f, #8e2c1c 62%, #6d2013);
+    box-shadow: inset 0 -8px 20px rgba(0, 0, 0, .35), 0 10px 24px rgba(0, 0, 0, .25);
+    overflow: hidden;
+    transition: transform .6s;
+}
+.qm-umb .canopy::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 14px;
+    background: linear-gradient(180deg, transparent, rgba(40, 8, 4, .5));
+}
+.qm-umb .rib {
+    position: absolute; left: 50%; top: 0; width: 1px; height: 100%;
+    background: rgba(255, 230, 200, .28);
+    transform-origin: 50% 0;
+}
+.qm-umb .rib:nth-child(1) { transform: rotate(-52deg); }
+.qm-umb .rib:nth-child(2) { transform: rotate(-26deg); }
+.qm-umb .rib:nth-child(3) { transform: rotate(0deg); }
+.qm-umb .rib:nth-child(4) { transform: rotate(26deg); }
+.qm-umb .rib:nth-child(5) { transform: rotate(52deg); }
+.qm-umb .shaft {
+    position: absolute; left: 50%; top: 100px; width: 4px; height: 132px;
+    margin-left: -2px; background: linear-gradient(180deg, #6b4a2a, #3d2a17);
+    border-radius: 2px;
+}
+.qm-umb .handle {
+    position: absolute; left: 50%; bottom: 0; width: 26px; height: 20px;
+    margin-left: -2px;
+    border: 4px solid #4a341f; border-top: 0;
+    border-radius: 0 0 14px 14px;
+}
+.qm-umb.open { transform: rotate(-6deg) scale(1.14); }
+.qm-umb.open .canopy { transform: scaleX(1.06); }
+
+/* 柳枝 */
+.qm-willow { position: absolute; right: 6%; top: -2px; width: 190px; height: 250px; z-index: 3; }
+.qm-willow .stem {
+    position: absolute; right: 30px; top: 0; width: 3px; height: 86px;
+    background: linear-gradient(180deg, #6b7a5e, #46523c);
+    transform-origin: 50% 0;
+    animation: qm-sway 7s ease-in-out infinite;
+}
+.qm-willow .leaf {
+    position: absolute; width: 5px; height: 52px;
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    background: linear-gradient(180deg, rgba(122, 142, 96, .95), rgba(96, 116, 74, .3));
+    transform-origin: 50% 0;
+    opacity: .9;
+}
+.qm-willow .leaf:nth-child(2) { right: 30px; top: 40px; transform: rotate(6deg); }
+.qm-willow .leaf:nth-child(3) { right: 18px; top: 60px; transform: rotate(-8deg); height: 60px; }
+.qm-willow .leaf:nth-child(4) { right: 8px; top: 76px; transform: rotate(4deg); height: 74px; }
+.qm-willow .leaf:nth-child(5) { right: 40px; top: 30px; transform: rotate(-5deg); height: 52px; }
+.qm-willow .leaf:nth-child(6) { right: 2px; top: 54px; transform: rotate(9deg); height: 66px; }
+.qm-willow .leaf:nth-child(7) { right: 48px; top: 54px; transform: rotate(-2deg); height: 40px; }
+@keyframes qm-sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+
+.qm-tip {
+    position: absolute; left: 4.2vw; bottom: 26px; z-index: 5;
+    font-size: 11.5px; font-weight: 500; letter-spacing: .24em; color: #2f3b34;
+    text-shadow: 0 1px 0 rgba(240, 246, 240, .75);
+}
+.stage .p.drop { background: rgba(120, 140, 132, .7); border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; }
+.stage .p.catkin { width: 4px; height: 4px; background: #f4f2e4; border-radius: 50%; box-shadow: 0 0 6px rgba(255, 255, 250, .8); }
+
+@media (max-width: 720px) {
+    .qm-umb { right: 6%; width: 150px; height: 190px; bottom: 66px; }
+    .qm-umb .canopy { height: 84px; }
+    .qm-umb .shaft { top: 78px; height: 100px; }
+    .qm-willow { width: 110px; }
+}

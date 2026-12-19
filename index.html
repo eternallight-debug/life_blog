@@ -13,8 +13,9 @@
     </div>
     <div class="ambient" id="ambient" aria-hidden="true"></div>
 
-    <header>
-        <div class="today">
+    <header id="top">
+        <div class="today" id="todayStage"></div>
+        <template id="bannerFallback">
             <div class="today-main">
                 <div class="today-meta" id="todayMeta"></div>
                 <h1 class="today-name" id="todayName"></h1>
@@ -24,7 +25,7 @@
                 <div class="seal" id="todaySeal"></div>
                 <div class="today-lunar" id="todayLunar"></div>
             </div>
-        </div>
+        </template>
         <div class="blog-head">
             <input type="text" id="search-input" placeholder="搜索标题 / 标签...">
         </div>
@@ -630,9 +631,43 @@ window.onload = async () => {
 };
 </script>
     <div id="theme-picker" hidden></div>
+    <link rel="stylesheet" href="themes/fest/base.css">
+    <link rel="stylesheet" href="themes/fest/chuxi.css">
+    <link rel="stylesheet" href="themes/fest/chunjie.css">
+    <link rel="stylesheet" href="themes/fest/yuanxiao.css">
+    <link rel="stylesheet" href="themes/fest/qingming.css">
+    <link rel="stylesheet" href="themes/fest/duanwu.css">
+    <link rel="stylesheet" href="themes/fest/qixi.css">
+    <link rel="stylesheet" href="themes/fest/zhongqiu.css">
+    <link rel="stylesheet" href="themes/fest/chongyang.css">
+    <link rel="stylesheet" href="themes/fest/dongzhi.css">
+    <link rel="stylesheet" href="themes/fest/918.css">
+    <link rel="stylesheet" href="themes/fest/memory.css">
+    <link rel="stylesheet" href="themes/fest/term.css">
+    <link rel="stylesheet" href="themes/fest/winter.css">
+    <link rel="stylesheet" href="themes/fest/folk.css">
+    <link rel="stylesheet" href="themes/fest/civic.css">
+    <link rel="stylesheet" href="themes/fest/civic2.css">
     <script src="themes/terms.js"></script>
     <script src="themes/calendar.js"></script>
     <script src="themes/rules.js"></script>
+    <script src="themes/fest/core.js"></script>
+    <script src="themes/fest/chuxi.js"></script>
+    <script src="themes/fest/chunjie.js"></script>
+    <script src="themes/fest/yuanxiao.js"></script>
+    <script src="themes/fest/qingming.js"></script>
+    <script src="themes/fest/duanwu.js"></script>
+    <script src="themes/fest/qixi.js"></script>
+    <script src="themes/fest/zhongqiu.js"></script>
+    <script src="themes/fest/chongyang.js"></script>
+    <script src="themes/fest/dongzhi.js"></script>
+    <script src="themes/fest/918.js"></script>
+    <script src="themes/fest/memory.js"></script>
+    <script src="themes/fest/term.js"></script>
+    <script src="themes/fest/winter.js"></script>
+    <script src="themes/fest/folk.js"></script>
+    <script src="themes/fest/civic.js"></script>
+    <script src="themes/fest/civic2.js"></script>
     <script src="themes/engine.js"></script>
 </body>
 </html>

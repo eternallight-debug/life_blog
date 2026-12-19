@@ -28,13 +28,23 @@
     };
 
     var ambient = document.getElementById('ambient');
-    var banner = {
-        meta: document.getElementById('todayMeta'),
-        name: document.getElementById('todayName'),
-        line: document.getElementById('todayLine'),
-        seal: document.getElementById('todaySeal'),
-        lunar: document.getElementById('todayLunar')
-    };
+    var stageBox = document.getElementById('todayStage');
+    var fallbackTpl = document.getElementById('bannerFallback');
+    var banner = {};
+
+    function paintFallback() {
+        if (!stageBox) return;
+        stageBox.innerHTML = '';
+        stageBox.classList.remove('has-stage');
+        if (fallbackTpl && fallbackTpl.content) {
+            stageBox.appendChild(fallbackTpl.content.cloneNode(true));
+        }
+        banner.meta = document.getElementById('todayMeta');
+        banner.name = document.getElementById('todayName');
+        banner.line = document.getElementById('todayLine');
+        banner.seal = document.getElementById('todaySeal');
+        banner.lunar = document.getElementById('todayLunar');
+    }
 
     var GAN = '甲乙丙丁戊己庚辛壬癸', ZHI = '子丑寅卯辰巳午未申酉戌亥';
     function ganZhi(y) { return GAN[(y - 4) % 10] + ZHI[(y - 4) % 12]; }
@@ -127,14 +137,38 @@
 
         document.documentElement.dataset.theme = picked.theme;
 
-        if (banner.meta) banner.meta.textContent = bannerText(date);
-        if (banner.name) banner.name.textContent = picked.name;
-        if (banner.line) banner.line.textContent = picked.line || '';
-        if (banner.seal) banner.seal.textContent = ganZhi(ymd.y);
-        if (banner.lunar) banner.lunar.innerHTML = termNote(date);
+        var lunar = cal.lunarOf(date);
+        var sealText = ganZhi(ymd.y);
+        var lunarHTML = termNote(date);
+        var metaText = bannerText(date);
 
-        buildAmbient(picked.theme);
+        // 有专属节日舞台就交给它，整块界面由那个节日的模块自己画
+        var stageId = '';
+        if (window.Fest) {
+            if (picked.rule && Fest.has(picked.rule.id)) stageId = picked.rule.id;
+            else if (Fest.has(picked.theme)) stageId = picked.theme;
+        }
+
+        if (stageId) {
+            Fest.render(stageBox, {
+                stageId: stageId, theme: picked.theme, name: picked.name, line: picked.line || '',
+                date: date, ymd: ymd, meta: metaText, seal: sealText,
+                lunarHTML: lunarHTML, lunar: lunar, forced: !!forced
+            });
+            if (ambient) ambient.innerHTML = '';
+        } else {
+            if (window.Fest) Fest.clear(stageBox);
+            paintFallback();
+            if (banner.meta) banner.meta.textContent = metaText;
+            if (banner.name) banner.name.textContent = picked.name;
+            if (banner.line) banner.line.textContent = picked.line || '';
+            if (banner.seal) banner.seal.textContent = sealText;
+            if (banner.lunar) banner.lunar.innerHTML = lunarHTML;
+            buildAmbient(picked.theme);
+        }
+
         document.title = picked.name ? 'life · ' + picked.name : 'life';
+        window.__lifeName = picked.name || '';
 
         if (picked.theme !== lastTheme) {
             lastTheme = picked.theme;
@@ -226,8 +260,9 @@
     }
 
     var startDate = parseDate(params.get('d')) || todayDate();
+    paintFallback();
     render(startDate);
-    window.__lifeIntro(document.getElementById('todayName').textContent, !params.get('d'));
+    window.__lifeIntro(window.__lifeName || '', !params.get('d'));
     buildPicker();
 
     window.LifeTheme = { render: render, today: todayDate };

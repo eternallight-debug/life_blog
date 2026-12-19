@@ -1,0 +1,51 @@
+/* 节日舞台：共用底座。一个节日 = base.css + <id>.css + <id>.js */
+html[data-stage] .today.has-stage {
+    display: block;
+    padding: 0;
+    margin: 26px 0 24px;
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+    border-bottom: none;
+    position: relative;
+    background-image: none;
+}
+.today.has-stage::before, .today.has-stage::after { display: none; }
+.stage {
+    position: relative;
+    width: 100%;
+    min-height: 440px;
+    overflow: hidden;
+    isolation: isolate;
+}
+:where(.stage) :where(button) { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent; }
+.stage h1 { margin: 0; font-weight: inherit; }
+.stage p { margin: 0; }
+
+/* 一次性粒子 */
+.stage .p {
+    position: absolute;
+    width: 6px; height: 6px;
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 9;
+    animation: pfly var(--d, .9s) cubic-bezier(.2, .7, .3, 1) forwards;
+}
+@keyframes pfly {
+    0% { transform: translate(0, 0) rotate(0) scale(var(--s, 1)); opacity: 1; }
+    100% { transform: translate(var(--tx, 0), var(--ty, 0)) rotate(var(--r, 0)) scale(.35); opacity: 0; }
+}
+
+/* 手机 */
+@media (max-width: 720px) {
+    .stage { min-height: 380px; }
+}
+
+@media (max-width: 759px) {
+    .stage.has-stage { min-height: 0; }
+}
+
+/* 手机：整张舞台等比缩放后，标题按设计稿尺寸回正 */
+@media (max-width: 759px) {
+    .stage h1 { font-size: 82px !important; line-height: 1.16; }
+    .stage .stage-note, .stage .meta, .stage .cj-meta { font-size: 22px !important; }
+}

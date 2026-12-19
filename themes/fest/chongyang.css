@@ -1,0 +1,188 @@
+/* 重阳 */
+html[data-stage="chongyang"] {
+    --bg: #f0e6d2;
+    --ink: #33291d;
+    --ink-2: #5d4f3c;
+    --ink-3: #8c7c63;
+    --card: rgba(255, 252, 244, .8);
+    --card-line: rgba(90, 70, 40, .16);
+    --accent: #b0762c;
+    --radius: 3px;
+}
+html[data-stage="chongyang"] body {
+    background: linear-gradient(180deg, #fbf4e4 0%, #f2e3c6 44%, #e3cba2 100%) fixed;
+}
+.cy {
+    position: relative;
+    min-height: 540px;
+    padding: 32px 0 20px;
+    text-align: center;
+    overflow: hidden;
+}
+.cy-head { position: relative; z-index: 6; }
+.cy-meta { font-size: 11px; letter-spacing: .32em; color: #8a7657; }
+.cy-name {
+    font-family: var(--display);
+    font-size: clamp(48px, 8.4vw, 96px);
+    letter-spacing: .2em;
+    line-height: 1.08;
+    margin: 6px 0 2px !important;
+    color: #2e2418;
+}
+.cy-line { font-size: 12.5px; letter-spacing: .2em; color: #6b5a43; }
+
+/* 远山：多层剪影 + 雾 */
+.cy-mtns { position: absolute; left: 0; right: 0; bottom: 0; height: 340px; z-index: 1; pointer-events: none; }
+.cy-mtns i {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background-repeat: no-repeat;
+}
+.cy-mtns i:nth-child(1) {
+    height: 210px;
+    background: linear-gradient(180deg, rgba(150, 138, 112, .38), rgba(140, 126, 100, .5));
+    clip-path: polygon(0 62%, 12% 44%, 24% 56%, 38% 30%, 52% 52%, 66% 36%, 80% 58%, 92% 46%, 100% 60%, 100% 100%, 0 100%);
+    filter: blur(.4px);
+}
+.cy-mtns i:nth-child(2) {
+    height: 150px;
+    background: linear-gradient(180deg, rgba(126, 110, 84, .5), rgba(112, 96, 70, .62));
+    clip-path: polygon(0 78%, 10% 56%, 22% 70%, 34% 44%, 46% 64%, 60% 48%, 72% 72%, 84% 54%, 96% 74%, 100% 66%, 100% 100%, 0 100%);
+}
+.cy-mtns i:nth-child(3) {
+    height: 104px;
+    background: linear-gradient(180deg, rgba(104, 88, 62, .62), rgba(90, 74, 50, .8));
+    clip-path: polygon(0 88%, 14% 66%, 28% 80%, 42% 60%, 56% 78%, 70% 62%, 84% 82%, 100% 70%, 100% 100%, 0 100%);
+}
+.cy-mtns i:nth-child(4) {
+    height: 260px;
+    background: linear-gradient(180deg, transparent, rgba(246, 238, 218, .72) 58%, rgba(246, 238, 218, .9));
+    filter: blur(6px);
+    z-index: 2;
+}
+
+/* 石阶 */
+.cy-climb {
+    position: absolute; left: 50%; bottom: 40px; z-index: 5;
+    width: 200px; height: 268px;
+    transform: translateX(-50%);
+    cursor: pointer;
+}
+.cy-stairs { position: absolute; inset: 0; }
+.cy-step {
+    position: absolute;
+    left: calc(50% - 104px + var(--i) * 14px);
+    bottom: calc(var(--i) * 14px);
+    width: 68px; height: 14px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #e3d3b4, #ab9570);
+    box-shadow: 0 2px 0 rgba(96, 78, 52, .5), 0 10px 16px rgba(96, 78, 52, .2),
+                inset 0 1px 0 rgba(255, 255, 255, .55);
+    transition: background .35s;
+}
+.cy-step.on { background: linear-gradient(180deg, #f0e0c0, #bfa87f); }
+.cy-man {
+    position: absolute;
+    left: calc(50% - 104px + var(--i, 0) * 14px + 28px);
+    bottom: calc(var(--i, 0) * 14px + 14px);
+    width: 12px; height: 28px;
+    border-radius: 6px 6px 3px 3px;
+    background: #3a2f22;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, .3);
+    transition: left .55s cubic-bezier(.3, .8, .3, 1), bottom .55s cubic-bezier(.3, .8, .3, 1);
+    z-index: 4;
+}
+.cy-man::before {
+    content: ""; position: absolute; left: 50%; top: -8px; width: 11px; height: 11px;
+    margin-left: -5.5px; border-radius: 50%; background: #3a2f22;
+}
+.cy-man::after {
+    content: ""; position: absolute; left: 50%; bottom: -4px; width: 16px; height: 5px;
+    margin-left: -8px; border-radius: 50%;
+    background: rgba(60, 45, 26, .22);
+}
+
+/* 菊 */
+.cy-ju {
+    position: absolute; right: 12%; bottom: 186px; z-index: 6;
+    width: 78px; height: 78px;
+    transition: transform .6s;
+}
+.cy-ju .stem2 {
+    position: absolute; left: 50%; top: 66px; width: 2px; height: 96px;
+    margin-left: -1px;
+    background: linear-gradient(180deg, #7d8455, #4d5533);
+}
+.cy-ju .lf {
+    position: absolute; width: 26px; height: 14px;
+    background: linear-gradient(120deg, #8a9459, #5d6739);
+    border-radius: 60% 10% 60% 10%;
+}
+.cy-ju .lf1 { left: 14px; top: 88px; transform: rotate(22deg); }
+.cy-ju .lf2 { right: 12px; top: 110px; transform: rotate(-20deg) scaleX(-1); }
+.cy-ju .core {
+    position: absolute; left: 50%; top: 50%; width: 15px; height: 15px;
+    margin: -7.5px 0 0 -7.5px; border-radius: 50%;
+    background: radial-gradient(circle at 40% 36%, #c9b266, #8f7a39);
+    box-shadow: inset 0 0 4px rgba(60, 46, 12, .55);
+    z-index: 3;
+}
+.cy-ju .pt {
+    position: absolute; left: 50%; top: 50%; width: 5px; height: 32px;
+    margin: -32px 0 0 -2.5px;
+    border-radius: 50% 50% 46% 46% / 72% 72% 28% 28%;
+    background: linear-gradient(180deg, #fff8dc, #f0d189 70%, #dcb35f);
+    transform-origin: 50% 100%;
+    transform: rotate(calc(var(--a, 0) * 27.7deg));
+    opacity: .97;
+    z-index: 2;
+}
+.cy-ju .pt:nth-child(6) { --a: 0; }
+.cy-ju .pt:nth-child(7) { --a: 1; }
+.cy-ju .pt:nth-child(8) { --a: 2; }
+.cy-ju .pt:nth-child(9) { --a: 3; }
+.cy-ju .pt:nth-child(10) { --a: 4; }
+.cy-ju .pt:nth-child(11) { --a: 5; }
+.cy-ju .pt:nth-child(12) { --a: 6; }
+.cy-ju .pt:nth-child(13) { --a: 7; }
+.cy-ju .pt:nth-child(14) { --a: 8; }
+.cy-ju .pt:nth-child(15) { --a: 9; }
+.cy-ju .pt:nth-child(16) { --a: 10; }
+.cy-ju .pt:nth-child(17) { --a: 11; }
+.cy-ju .pt:nth-child(18) { --a: 12; }
+.cy-ju .pt.in {
+    width: 4px; height: 17px; margin-top: -17px;
+    background: linear-gradient(180deg, #fffbee, #f0d79e);
+    transform: rotate(calc(var(--a, 0) * 1deg));
+}
+.cy-ju .pt.in:nth-child(19) { --a: 0; }
+.cy-ju .pt.in:nth-child(20) { --a: 1; }
+.cy-ju .pt.in:nth-child(21) { --a: 2; }
+.cy-ju .pt.in:nth-child(22) { --a: 3; }
+.cy-ju .pt.in:nth-child(23) { --a: 4; }
+.cy-ju .pt.in:nth-child(24) { --a: 5; }
+.cy-ju .pt.in:nth-child(25) { --a: 6; }
+.cy-ju .pt.in:nth-child(27) { --a: 7; }
+.cy.top .cy-ju { animation: cy-bloom 1.1s cubic-bezier(.2, .8, .3, 1) both; }
+.cy-ju.open { transform: scale(1.12) rotate(-4deg); }
+@keyframes cy-bloom {
+    0% { transform: scale(.4) rotate(-18deg); opacity: .2; }
+    60% { transform: scale(1.14) rotate(3deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0); }
+}
+
+.cy-tip {
+    position: absolute; left: 0; right: 0; bottom: 12px; z-index: 8;
+    font-size: 11.5px; font-weight: 500; letter-spacing: .22em; color: #3b301f;
+    text-shadow: 0 1px 0 rgba(255, 250, 240, .8);
+}
+.stage .p.petal { width: 8px; height: 11px; background: #f0cf72; border-radius: 60% 60% 40% 40%; }
+
+@media (max-width: 720px) {
+    .cy-ju { right: 6%; width: 76px; height: 76px; bottom: 200px; }
+    .cy-climb { height: 220px; }
+}
+
+/* 菊：黄瓣、深心（覆盖早期淡色） */
+.cy-ju .pt { background: linear-gradient(180deg, #ffe9a8, #e9b84a 66%, #cf9426); }
+.cy-ju .pt.in { background: linear-gradient(180deg, #fff0bd, #e5b348); }
+.cy-ju .core { background: radial-gradient(circle at 40% 36%, #a8842e, #6b4c10); }
