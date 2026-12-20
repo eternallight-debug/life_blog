@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>双眼 · 杂谈</title>
+<script src="../marked.min.js"></script>
+<style>
+    :root {
+        --paper: #f2eee4;
+        --sheet: #fbf9f3;
+        --ink: #221f1a;
+        --ink-soft: #6d6558;
+        --line: #d9d1bf;
+        --accent: #7c2d20;
+        --serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", serif;
+        --mono: "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { background: var(--paper); }
+    body {
+        min-height: 100vh;
+        color: var(--ink);
+        font-family: var(--serif);
+        background:
+            repeating-linear-gradient(90deg, rgba(0, 0, 0, .014) 0 1px, transparent 1px 3px),
+            radial-gradient(900px 500px at 20% -10%, rgba(124, 45, 32, .06), transparent 70%),
+            var(--paper);
+    }
+    a { color: inherit; text-decoration: none; }
+
+    .top {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        padding: 22px 46px 0;
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: .18em;
+        color: var(--ink-soft);
+    }
+    .top .dot { flex: 1; height: 1px; background: var(--line); }
+    .top a:hover { color: var(--accent); }
+
+    header.head {
+        padding: 26px 46px 30px;
+        border-bottom: 1px solid var(--line);
+    }
+    .eyes {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+    .eye {
+        width: 52px;
+        height: 28px;
+        border: 1.5px solid var(--ink);
+        border-radius: 52px 52px 52px 52px / 34px 34px 34px 34px;
+        position: relative;
+        animation: blink 7s infinite;
+        transform-origin: center;
+    }
+    .eye::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 10px;
+        height: 10px;
+        margin: -5px 0 0 -5px;
+        border-radius: 50%;
+        background: var(--accent);
+    }
+    .eye:nth-child(2) { animation-delay: .9s; }
+    @keyframes blink {
+        0%, 92%, 100% { transform: scaleY(1); }
+        95% { transform: scaleY(.08); }
+    }
+    h1 {
+        font-size: clamp(44px, 7vw, 76px);
+        font-weight: 500;
+        letter-spacing: .14em;
+        line-height: 1;
+    }
+    .sub {
+        margin-top: 14px;
+        font-family: var(--mono);
+        font-size: 11.5px;
+        letter-spacing: .24em;
+        color: var(--ink-soft);
+    }
+
+    .layout {
+        display: grid;
+        grid-template-columns: 210px minmax(0, 1fr);
+        gap: 54px;
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 34px 46px 90px;
+        align-items: start;
+    }
+
+    aside.rail {
+        position: sticky;
+        top: 24px;
+        border-top: 1px solid var(--ink);
+        padding-top: 14px;
+    }
+    .rail-label {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        letter-spacing: .3em;
+        color: var(--ink-soft);
+        margin-bottom: 16px;
+    }
+    .rail-item {
+        display: grid;
+        grid-template-columns: 26px 1fr;
+        gap: 8px;
+        padding: 9px 0;
+        cursor: pointer;
+        border-left: 2px solid transparent;
+        padding-left: 8px;
+        transition: .18s ease;
+    }
+    .rail-item .no {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        color: var(--ink-soft);
+        padding-top: 4px;
+    }
+    .rail-item .tt {
+        font-size: 15px;
+        line-height: 1.5;
+        color: var(--ink);
+    }
+    .rail-item:hover { border-left-color: var(--line); }
+    .rail-item.active { border-left-color: var(--accent); }
+    .rail-item.active .no { color: var(--accent); }
+    .rail-item.active .tt { color: var(--accent); }
+
+    main .sheet {
+        background: var(--sheet);
+        border: 1px solid var(--line);
+        box-shadow: 0 1px 0 rgba(0, 0, 0, .03), 0 18px 40px -28px rgba(40, 30, 20, .35);
+        padding: 46px 52px 60px;
+        min-height: 420px;
+        position: relative;
+    }
+    .sheet-head {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+        padding-bottom: 18px;
+        margin-bottom: 30px;
+        border-bottom: 1px solid var(--line);
+    }
+    .sheet-head h2 {
+        font-size: 23px;
+        font-weight: 500;
+        letter-spacing: .04em;
+        line-height: 1.5;
+    }
+    .sheet-head .tag {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        letter-spacing: .18em;
+        color: var(--ink-soft);
+        white-space: nowrap;
+    }
+    .sheet-head .open {
+        margin-left: auto;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        letter-spacing: .12em;
+        color: var(--accent);
+        border-bottom: 1px solid currentColor;
+        white-space: nowrap;
+    }
+
+    .prose {
+        font-size: 16.5px;
+        line-height: 2.05;
+        letter-spacing: .01em;
+        color: #2c2823;
+        overflow-wrap: break-word;
+    }
+    .prose > :first-child { margin-top: 0; }
+    .prose p { margin: 0 0 1.15em; }
+    .prose h1, .prose h2, .prose h3 {
+        font-weight: 500;
+        line-height: 1.55;
+        margin: 1.9em 0 .7em;
+        letter-spacing: .02em;
+    }
+    .prose h1 { font-size: 22px; }
+    .prose h2 { font-size: 19px; }
+    .prose h3 { font-size: 17px; }
+    .prose ul, .prose ol { margin: 0 0 1.15em; padding-left: 1.5em; }
+    .prose li { margin: .3em 0; }
+    .prose blockquote {
+        margin: 0 0 1.2em;
+        padding: 4px 0 4px 20px;
+        border-left: 2px solid var(--accent);
+        color: #4a453d;
+    }
+    .prose code {
+        font-family: var(--mono);
+        font-size: .88em;
+        background: rgba(0, 0, 0, .045);
+        padding: 1px 5px;
+        border-radius: 3px;
+    }
+    .prose pre {
+        background: #f2eee4;
+        border: 1px solid var(--line);
+        padding: 14px 16px;
+        overflow-x: auto;
+        margin: 0 0 1.2em;
+    }
+    .prose pre code { background: none; padding: 0; }
+    .prose img { max-width: 100%; height: auto; }
+    .prose a { color: var(--accent); border-bottom: 1px solid rgba(124, 45, 32, .3); }
+    .prose hr { border: 0; border-top: 1px solid var(--line); margin: 26px 0; }
+    .prose table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 0 0 1.2em; }
+    .prose th, .prose td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; }
+
+    .plain {
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-size: 16.5px;
+        line-height: 2.05;
+        color: #2c2823;
+    }
+
+    .frame {
+        display: block;
+        width: 100%;
+        height: clamp(520px, calc(100vh - 240px), 1200px);
+        border: 1px solid var(--line);
+        background: #fff;
+    }
+
+    .empty {
+        color: var(--ink-soft);
+        font-size: 14px;
+        line-height: 2.1;
+        padding: 60px 0;
+        text-align: center;
+        letter-spacing: .04em;
+    }
+    .seal {
+        position: absolute;
+        right: 34px;
+        bottom: 26px;
+        width: 44px;
+        height: 44px;
+        border: 1.5px solid rgba(124, 45, 32, .55);
+        color: rgba(124, 45, 32, .7);
+        font-size: 11px;
+        line-height: 1.2;
+        display: grid;
+        place-items: center;
+        letter-spacing: .05em;
+        transform: rotate(-6deg);
+        opacity: .8;
+    }
+
+    @media (max-width: 900px) {
+        .top { padding: 16px 20px 0; }
+        header.head { padding: 20px 20px 22px; }
+        .layout { grid-template-columns: 1fr; gap: 22px; padding: 22px 20px 70px; }
+        aside.rail {
+            position: static;
+            border-top: 1px solid var(--ink);
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+        .rail-label { display: none; }
+        .rail-item {
+            grid-template-columns: auto;
+            border-left: 0;
+            border-bottom: 2px solid transparent;
+            padding: 8px 10px;
+            flex: 0 0 auto;
+        }
+        .rail-item .no { display: none; }
+        .rail-item.active { border-bottom-color: var(--accent); }
+        main .sheet { padding: 26px 20px 40px; }
+        .sheet-head { flex-wrap: wrap; gap: 10px; }
+        .sheet-head .open { margin-left: 0; }
+        .prose, .plain { font-size: 16px; line-height: 1.95; }
+        .seal { display: none; }
+    }
+</style>
+</head>
+<body>
+    <div class="top">
+        <a href="../../index.html">← 回首页</a>
+        <span>杂谈</span>
+        <span class="dot"></span>
+        <span>双眼</span>
+    </div>
+
+    <header class="head">
+        <div class="eyes" aria-hidden="true"><i class="eye"></i><i class="eye"></i></div>
+        <h1>双 眼</h1>
+        <p class="sub">看见的，和没看见的</p>
+    </header>
+
+    <div class="layout">
+        <aside class="rail" id="rail">
+            <div class="rail-label">目 录</div>
+        </aside>
+        <main>
+            <article class="sheet" id="sheet">
+                <div class="empty">正在看…</div>
+            </article>
+        </main>
+    </div>
+
+<script src="../reader.js"></script>
+<script>
+    var MANIFEST = 'index.txt';
+    var rail = document.getElementById('rail');
+    var sheet = document.getElementById('sheet');
+    var docs = [];
+    var current = -1;
+    var token = 0;
+    var esc = Reader.escapeHtml;
+
+    function pad(n) { return n < 10 ? '0' + n : String(n); }
+
+    function renderRail() {
+        rail.querySelectorAll('.rail-item').forEach(function (el) { el.remove(); });
+        docs.forEach(function (doc, i) {
+            var el = document.createElement('div');
+            el.className = 'rail-item' + (i === current ? ' active' : '');
+            el.innerHTML = '<span class="no">' + pad(i + 1) + '</span><span class="tt">' + esc(doc.title) + '</span>';
+            el.onclick = function () { open(i, true); };
+            rail.appendChild(el);
+        });
+    }
+
+    function loading() {
+        sheet.innerHTML = '<div class="empty">正在看…</div>';
+    }
+
+    function fail(msg) {
+        sheet.innerHTML = '<div class="empty">' + esc(msg) + '</div>';
+    }
+
+    function head(doc, extra) {
+        return '<div class="sheet-head"><h2>' + esc(doc.title) + '</h2>' +
+            '<span class="tag">' + extra + '</span></div>';
+    }
+
+    function open(index, pushHash) {
+        if (index < 0 || index >= docs.length) return;
+        current = index;
+        renderRail();
+        var doc = docs[index];
+        var my = ++token;
+        if (pushHash) history.replaceState(null, '', '#' + encodeURIComponent(doc.file));
+        loading();
+
+        Reader.loadDoc(doc.file).then(function (res) {
+            if (my !== token) return;
+            var no = pad(index + 1);
+            if (res.kind === 'html') {
+                sheet.innerHTML = head(doc, '第 ' + no + ' 篇') +
+                    '<a class="open" href="' + esc(res.url) + '" target="_blank" rel="noopener">新窗口 ↗</a>' +
+                    '<div style="margin-top:18px"><iframe class="frame" src="' + esc(res.url) + '" title="' + esc(doc.title) + '"></iframe></div>';
+                sheet.querySelector('.open').style.cssText = 'position:absolute;right:34px;top:52px';
+                Reader.skin(sheet.querySelector('iframe'), { bg:'#fbf9f3',ink:'#2c2823',accent:'#7c2d20',line:'#d9d1bf',chip:'#fffdf7' });
+                return;
+            }
+            var body = Reader.toHtml(res);
+            var html = body.type === 'html'
+                ? '<div class="prose">' + body.value + '</div>'
+                : '<div class="plain">' + esc(body.value) + '</div>';
+            sheet.innerHTML = head(doc, '第 ' + no + ' 篇') + html +
+                '<div class="seal">看过</div>';
+        }).catch(function (err) {
+            if (my !== token) return;
+            fail('这篇没取到：' + err.message);
+        });
+    }
+
+    Reader.loadManifest(MANIFEST).then(function (list) {
+        docs = list;
+        if (!docs.length) {
+            sheet.innerHTML = '<div class="empty">这里还空着。<br>往 index.txt 里写一行「标题 | 文件名」，.md / .txt / .html 都行。</div>';
+            return;
+        }
+        var hash = Reader.safeDecode(location.hash.replace(/^#/, ''));
+        var idx = docs.findIndex(function (d) { return d.file === hash || d.title === hash; });
+        open(idx < 0 ? 0 : idx, false);
+    }).catch(function (err) {
+        fail('清单读不到：' + err.message);
+    });
+</script>
+</body>
+</html>

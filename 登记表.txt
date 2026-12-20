@@ -26,11 +26,14 @@ life_blog 目录登记表
 
 3（杂谈）
   config.txt（category: yes，读取 card.txt）
-  card.txt：
-    /index → 图书馆热议（分类：双眼）
-    笑话/index → 笑话（分类：笑话）
-    地摊/index → 地摊（分类：地摊）
-  笑话/、地摊/ 各有一份 index.html + index.txt：清单里一行「标题 | 文件名」，.md / .txt / .html 都能放
+  card.txt（三张卡，分类分别为 双眼 / 笑话 / 地摊）：
+    双眼/index → 双眼
+    笑话/index → 笑话
+    地摊/index → 地摊
+  三个子页各有自己的 index.html + index.txt，清单里一行「标题 | 文件名」，.md / .txt / .html 都能放；
+  文件名可不写后缀，按 .md → .txt → .html 依次找。html 文件直接在页内 iframe 里显示，md/txt 转成文字排进去。
+  图书馆热议.html 已从 3/ 移进 3/双眼/，作为「双眼」里的第一篇，不再单独占一张卡。
+  公共逻辑在 3/reader.js（清单解析、取文、转 HTML、给内嵌页统一配色）；
   marked.min.js 放在 3/ 下，本地解析 md，不依赖外网 CDN
 
 4（知识）

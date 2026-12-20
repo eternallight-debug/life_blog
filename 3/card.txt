@@ -1,11 +1,11 @@
 # 卡片清单：每张卡片一个块，块与块之间空一行
-title: 图书馆热议
-description: 我无权拒绝他们入内读书，但您有权利选择离开。
-time: 2026-07-30
+title: 双眼
+description: 看见的，和没看见的。
+time: 2026-12-20
 category: 杂谈/双眼
-label: 图书馆,书,拾荒,资源分配,读书
+label: 观察,公共空间,记录
 recommend: 5
-html: /index
+html: 双眼/index
 
 title: 笑话
 description: 攒下来的段子，看完就忘的那一种。

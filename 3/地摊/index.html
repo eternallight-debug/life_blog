@@ -1,465 +1,398 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>地摊</title>
-    <script src="../marked.min.js"></script>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
-        }
-        body {
-            background: #f8f9fa;
-            color: #222;
-            line-height: 1.7;
-        }
-        .page {
-            max-width: 1120px;
-            margin: 0 auto;
-            padding: 24px;
-        }
-        .nav {
-            margin-bottom: 20px;
-        }
-        .back {
-            color: #555;
-            text-decoration: none;
-            font-size: 14px;
-            transition: color 0.2s;
-        }
-        .back:hover {
-            color: #409eff;
-        }
-        .hero {
-            margin-bottom: 22px;
-        }
-        .hero h1 {
-            font-size: 32px;
-            line-height: 1.3;
-            letter-spacing: 1px;
-        }
-        .layout {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 210px;
-            gap: 24px;
-            align-items: start;
-        }
-        .doc-list {
-            position: sticky;
-            top: 24px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            max-height: calc(100vh - 48px);
-            overflow-y: auto;
-            scrollbar-width: thin;
-        }
-        .doc-btn {
-            display: block;
-            width: 100%;
-            padding: 10px 14px;
-            background: #fff;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: 0.2s ease;
-            color: #222;
-            font-size: 14px;
-            text-align: left;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .doc-btn:hover {
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-        }
-        .doc-btn.active {
-            border-color: #409eff;
-            color: #409eff;
-        }
-        .doc-card {
-            background: #fff;
-            border-radius: 14px;
-            box-shadow: 0 1px 8px rgba(0, 0, 0, 0.05);
-            padding: 26px 30px 34px;
-            min-height: 360px;
-        }
-        .doc-head {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            padding-bottom: 16px;
-            margin-bottom: 22px;
-            border-bottom: 1px solid #f0f1f3;
-        }
-        .doc-title {
-            font-size: 22px;
-            line-height: 1.4;
-        }
-        .open-link {
-            color: #409eff;
-            text-decoration: none;
-            font-size: 13px;
-            white-space: nowrap;
-        }
-        .open-link:hover {
-            text-decoration: underline;
-        }
-        .tip {
-            color: #9aa2b1;
-            text-align: center;
-            padding: 70px 0;
-            font-size: 14px;
-        }
-        .html-frame {
-            display: block;
-            width: 100%;
-            height: clamp(480px, calc(100vh - 230px), 900px);
-            border: 1px solid #eceef1;
-            border-radius: 10px;
-            background: #f8f9fa;
-        }
-        .plain-text {
-            white-space: pre-wrap;
-            word-break: break-word;
-            font-size: 16px;
-            line-height: 1.9;
-            color: #333;
-        }
-        .prose {
-            font-size: 16px;
-            line-height: 1.85;
-            color: #333;
-            overflow-wrap: break-word;
-        }
-        .prose > :first-child {
-            margin-top: 0;
-        }
-        .prose > :last-child {
-            margin-bottom: 0;
-        }
-        .prose h1,
-        .prose h2,
-        .prose h3,
-        .prose h4 {
-            color: #1a1a1a;
-            line-height: 1.45;
-            margin: 1.4em 0 0.6em;
-        }
-        .prose h1 {
-            font-size: 24px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid #eee;
-        }
-        .prose h2 {
-            font-size: 20px;
-        }
-        .prose h3 {
-            font-size: 17px;
-        }
-        .prose p {
-            margin: 0 0 1em;
-        }
-        .prose ul,
-        .prose ol {
-            margin: 0 0 1em;
-            padding-left: 1.5em;
-        }
-        .prose li {
-            margin: 0.35em 0;
-        }
-        .prose blockquote {
-            margin: 0 0 1em;
-            padding: 10px 16px;
-            border-left: 4px solid #409eff;
-            background: #f5f9ff;
-            color: #444;
-            border-radius: 0 8px 8px 0;
-        }
-        .prose blockquote p:last-child {
-            margin-bottom: 0;
-        }
-        .prose code {
-            background: #f4f5f7;
-            padding: 2px 5px;
-            border-radius: 4px;
-            font-size: 0.9em;
-        }
-        .prose pre {
-            background: #f6f8fa;
-            padding: 14px 16px;
-            border-radius: 8px;
-            overflow-x: auto;
-            margin: 0 0 1em;
-        }
-        .prose pre code {
-            background: none;
-            padding: 0;
-        }
-        .prose img {
-            max-width: 100%;
-            height: auto;
-            border-radius: 8px;
-            margin: 8px 0;
-        }
-        .prose a {
-            color: #409eff;
-        }
-        .prose hr {
-            border: none;
-            border-top: 1px solid #eee;
-            margin: 24px 0;
-        }
-        .prose table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 0 0 1em;
-            font-size: 14px;
-        }
-        .prose th,
-        .prose td {
-            border: 1px solid #e5e7eb;
-            padding: 8px 10px;
-            text-align: left;
-        }
-        .prose th {
-            background: #f8f9fa;
-        }
-        /* 竖屏：文档列表移到内容上方 */
-        @media (orientation: portrait) {
-            .layout {
-                grid-template-columns: 1fr;
-                gap: 16px;
-            }
-            .doc-list {
-                order: -1;
-                position: static;
-                flex-direction: row;
-                flex-wrap: wrap;
-                max-height: none;
-                overflow: visible;
-            }
-            .doc-btn {
-                width: auto;
-                padding: 7px 14px;
-            }
-            .doc-card {
-                padding: 20px 18px 26px;
-            }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>地摊 · 杂谈</title>
+<script src="../marked.min.js"></script>
+<style>
+    :root {
+        --kraft: #e7d9bd;
+        --kraft-deep: #d8c6a3;
+        --paper: #fdfaf1;
+        --ink: #2b241b;
+        --muted: #7d6d55;
+        --red: #b23a2c;
+        --wood: #33291f;
+        --mono: "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+        --serif: "Songti SC", "Noto Serif SC", "STSong", serif;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { background: var(--kraft); }
+    body {
+        min-height: 100vh;
+        color: var(--ink);
+        font-family: var(--serif);
+        background:
+            linear-gradient(rgba(43, 36, 27, .045) 1px, transparent 1px) 0 0 / 100% 26px,
+            linear-gradient(90deg, rgba(43, 36, 27, .045) 1px, transparent 1px) 0 0 / 26px 100%,
+            radial-gradient(1200px 400px at 50% -20%, rgba(255, 255, 255, .5), transparent 60%),
+            var(--kraft);
+    }
+    a { color: inherit; }
+
+    /* 顶上的雨棚 */
+    .awning {
+        height: 30px;
+        background: repeating-linear-gradient(90deg, var(--red) 0 26px, #f3e7d3 26px 52px);
+        box-shadow: 0 2px 0 rgba(0, 0, 0, .12);
+        position: relative;
+    }
+    .awning::after {
+        content: "";
+        position: absolute;
+        left: 0; right: 0; bottom: -9px;
+        height: 9px;
+        background: radial-gradient(circle at 13px 0, var(--red) 13px, transparent 13px) 0 0 / 26px 9px repeat-x;
+        opacity: .95;
+    }
+
+    .wrap { max-width: 1000px; margin: 0 auto; padding: 34px 26px 90px; }
+
+    .top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: .14em;
+        color: var(--muted);
+        margin-bottom: 24px;
+    }
+    .top a:hover { color: var(--red); }
+    .top .fill { flex: 1; border-top: 1px dashed rgba(43, 36, 27, .3); }
+
+    /* 木牌 */
+    .sign-row { display: flex; align-items: flex-end; gap: 28px; }
+    .sign {
+        position: relative;
+        background: linear-gradient(180deg, #3b3025, var(--wood));
+        color: #f6efdf;
+        padding: 16px 30px 14px;
+        border-radius: 3px;
+        box-shadow: 0 3px 0 #1c150f, 0 14px 26px -14px rgba(0, 0, 0, .6);
+        transform: rotate(-1.6deg);
+    }
+    .sign::before, .sign::after {
+        content: "";
+        position: absolute;
+        top: -16px;
+        width: 2px;
+        height: 16px;
+        background: rgba(43, 36, 27, .55);
+    }
+    .sign::before { left: 22px; }
+    .sign::after { right: 22px; }
+    .sign h1 {
+        font-size: clamp(32px, 5.4vw, 52px);
+        font-weight: 500;
+        letter-spacing: .3em;
+        text-indent: .3em;
+        line-height: 1;
+        text-shadow: 0 1px 0 #000;
+    }
+    .sign .sub {
+        margin-top: 8px;
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: .3em;
+        color: #cdbb9d;
+    }
+    .sign-note {
+        font-family: var(--mono);
+        font-size: 11px;
+        line-height: 2;
+        color: var(--muted);
+        transform: rotate(-.6deg);
+        padding-bottom: 6px;
+    }
+
+    /* 挂牌 */
+    .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px 16px;
+        margin: 34px 0 26px;
+        padding-top: 10px;
+    }
+    .tag {
+        position: relative;
+        background: linear-gradient(180deg, #fbf3e2, #efe1c6);
+        border: 1px solid rgba(43, 36, 27, .35);
+        border-radius: 4px 4px 12px 4px;
+        padding: 12px 16px 12px 34px;
+        font-size: 14px;
+        letter-spacing: .04em;
+        cursor: pointer;
+        transform: rotate(-2deg);
+        box-shadow: 0 3px 0 rgba(43, 36, 27, .14), 0 10px 18px -14px rgba(0, 0, 0, .7);
+        transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+        max-width: 100%;
+    }
+    .tag:nth-child(even) { transform: rotate(1.6deg); }
+    .tag::before {
+        content: "";
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        width: 9px;
+        height: 9px;
+        margin-top: -4.5px;
+        border-radius: 50%;
+        background: var(--kraft-deep);
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, .4);
+    }
+    .tag .ttc { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+    .tag:hover { transform: rotate(0) translateY(-3px); box-shadow: 0 5px 0 rgba(43, 36, 27, .18); }
+    .tag.active {
+        background: linear-gradient(180deg, #fff8e8, #f6e6c6);
+        border-color: var(--red);
+        box-shadow: 0 0 0 2px rgba(178, 58, 44, .18), 0 5px 0 rgba(43, 36, 27, .16);
+        transform: rotate(-.4deg) translateY(-2px);
+    }
+
+    /* 货纸 */
+    .stall {
+        position: relative;
+        background: rgba(255, 255, 255, .22);
+        border: 1px dashed rgba(43, 36, 27, .35);
+        padding: 26px;
+        border-radius: 6px;
+    }
+    .paper {
+        position: relative;
+        background: var(--paper);
+        padding: 44px 46px 56px;
+        min-height: 380px;
+        box-shadow: 0 1px 0 rgba(0, 0, 0, .06), 0 22px 36px -30px rgba(0, 0, 0, .8);
+        background-image: linear-gradient(rgba(43, 36, 27, .035) 1px, transparent 1px);
+        background-size: 100% 30px;
+    }
+    .tape {
+        position: absolute;
+        width: 78px;
+        height: 22px;
+        background: rgba(214, 196, 154, .55);
+        border-left: 1px solid rgba(255, 255, 255, .5);
+        border-right: 1px solid rgba(255, 255, 255, .5);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+    }
+    .tape.t1 { left: -16px; top: 16px; transform: rotate(-38deg); }
+    .tape.t2 { right: -16px; top: 16px; transform: rotate(38deg); }
+    .tape.t3 { left: -16px; bottom: 16px; transform: rotate(38deg); }
+    .tape.t4 { right: -16px; bottom: 16px; transform: rotate(-38deg); }
+
+    .kicker {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        letter-spacing: .16em;
+        color: var(--muted);
+        padding-bottom: 14px;
+        margin-bottom: 24px;
+        border-bottom: 1px dashed rgba(43, 36, 27, .25);
+    }
+    .kicker .no { color: var(--red); }
+    .kicker .open {
+        margin-left: auto;
+        color: var(--red);
+        border-bottom: 1px solid currentColor;
+        white-space: nowrap;
+    }
+    h2.doc-title {
+        font-size: 24px;
+        font-weight: 500;
+        letter-spacing: .05em;
+        line-height: 1.5;
+        margin-bottom: 22px;
+    }
+
+    .prose { font-size: 16.5px; line-height: 2; color: #332b21; overflow-wrap: break-word; }
+    .prose > :first-child { margin-top: 0; }
+    .prose p { margin: 0 0 1.1em; }
+    .prose h1, .prose h2, .prose h3 { font-weight: 500; margin: 1.7em 0 .6em; line-height: 1.55; }
+    .prose h1 { font-size: 22px; }
+    .prose h2 { font-size: 19px; }
+    .prose h3 { font-size: 17px; }
+    .prose ul, .prose ol { margin: 0 0 1.1em; padding-left: 1.5em; }
+    .prose li { margin: .3em 0; }
+    .prose blockquote {
+        margin: 0 0 1.1em;
+        padding: 8px 16px;
+        border-left: 3px solid var(--red);
+        background: rgba(178, 58, 44, .06);
+        color: #4a3f30;
+    }
+    .prose code {
+        font-family: var(--mono);
+        font-size: .88em;
+        background: rgba(43, 36, 27, .07);
+        padding: 1px 5px;
+        border-radius: 3px;
+    }
+    .prose pre {
+        background: #f4eddd;
+        border: 1px dashed rgba(43, 36, 27, .3);
+        padding: 14px 16px;
+        overflow-x: auto;
+        margin: 0 0 1.1em;
+    }
+    .prose pre code { background: none; padding: 0; }
+    .prose img { max-width: 100%; height: auto; }
+    .prose a { color: var(--red); }
+    .prose hr { border: 0; border-top: 1px dashed rgba(43, 36, 27, .3); margin: 24px 0; }
+
+    .plain { white-space: pre-wrap; word-break: break-word; font-size: 16.5px; line-height: 2; color: #332b21; }
+
+    .frame {
+        display: block;
+        width: 100%;
+        height: clamp(520px, calc(100vh - 280px), 1100px);
+        border: 1px solid rgba(43, 36, 27, .2);
+        background: #fff;
+    }
+
+    .empty { text-align: center; font-size: 14px; line-height: 2.1; color: var(--muted); padding: 60px 0; }
+
+    .seal {
+        position: absolute;
+        right: 34px;
+        bottom: 26px;
+        width: 62px;
+        height: 62px;
+        border: 2px solid rgba(178, 58, 44, .6);
+        color: rgba(178, 58, 44, .8);
+        font-size: 12px;
+        line-height: 1.25;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        letter-spacing: .06em;
+        transform: rotate(-9deg);
+        border-radius: 4px;
+    }
+
+    @media (max-width: 760px) {
+        .wrap { padding: 26px 16px 70px; }
+        .sign-row { gap: 16px; }
+        .sign { padding: 12px 20px 10px; }
+        .sign-note { font-size: 10px; }
+        .tags { gap: 12px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px; }
+        .tag { flex: 0 0 auto; }
+        .paper { padding: 28px 20px 40px; }
+        .prose, .plain { font-size: 16px; line-height: 1.95; }
+        .seal { display: none; }
+        .tape { display: none; }
+    }
+</style>
 </head>
 <body>
-    <div class="page">
-        <nav class="nav">
-            <a class="back" href="../../index.html">← 返回博客首页</a>
-        </nav>
-
-        <header class="hero">
-            <h1>地摊</h1>
-        </header>
-
-        <div class="layout">
-            <main id="content">
-                <div class="doc-card">
-                    <div class="tip">正在加载…</div>
-                </div>
-            </main>
-            <aside class="doc-list" id="docList" aria-label="文章列表"></aside>
-        </div>
+<div class="awning" aria-hidden="true"></div>
+<div class="wrap">
+    <div class="top">
+        <a href="../../index.html">← 回首页</a>
+        <span>杂谈</span>
+        <span class="fill"></span>
+        <span>地摊</span>
     </div>
 
+    <div class="sign-row">
+        <div class="sign">
+            <h1>地摊</h1>
+            <div class="sub">SINCE 2026 · 随便翻</div>
+        </div>
+        <p class="sign-note">没有标价<br>看完自己揣走</p>
+    </div>
+
+    <div class="tags" id="tags"></div>
+
+    <div class="stall">
+        <article class="paper" id="paper">
+            <div class="empty">摊子刚支起来…</div>
+        </article>
+    </div>
+</div>
+
+<script src="../reader.js"></script>
 <script>
-    // 目录清单：同目录 index.txt
-    // 每行一个文件，支持 .md / .txt / .html
-    // 格式：「标题 | 文件名」或只写文件名
-    const MANIFEST = "index.txt";
-    const contentEl = document.getElementById("content");
-    const docListEl = document.getElementById("docList");
-    let docs = [];
-    let activeIndex = -1;
-    let loadToken = 0;
+    var MANIFEST = 'index.txt';
+    var tags = document.getElementById('tags');
+    var paper = document.getElementById('paper');
+    var docs = [];
+    var current = -1;
+    var token = 0;
+    var esc = Reader.escapeHtml;
 
-    function escapeHtml(str) {
-        return String(str).replace(/[&<>"']/g, ch => ({
-            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-        }[ch]));
+    function pad(n) { return n < 10 ? '0' + n : String(n); }
+
+    function renderTags() {
+        tags.innerHTML = '';
+        docs.forEach(function (doc, i) {
+            var el = document.createElement('div');
+            el.className = 'tag' + (i === current ? ' active' : '');
+            el.innerHTML = '<span class="ttc">' + esc(doc.title) + '</span>';
+            el.title = doc.title;
+            el.onclick = function () { open(i, true); };
+            tags.appendChild(el);
+        });
     }
 
-    function safeDecode(str) {
-        try { return decodeURIComponent(str); } catch (_) { return str; }
+    function frame(inner) {
+        return '<span class="tape t1"></span><span class="tape t2"></span>' +
+            '<span class="tape t3"></span><span class="tape t4"></span>' + inner;
     }
 
-    function baseName(path) {
-        const name = path.split("/").pop();
-        return name.replace(/\.[^.]+$/, "");
+    function kicker(doc, i, openUrl) {
+        return '<div class="kicker"><span class="no">货号 ' + pad(i + 1) + '</span>' +
+            '<span>品类 杂项</span><span>来源 摊上捡的</span>' +
+            (openUrl ? '<a class="open" href="' + esc(openUrl) + '" target="_blank" rel="noopener">新窗口 ↗</a>' : '') +
+            '</div>';
     }
 
-    function encodePath(path) {
-        return path.split("/").map(encodeURIComponent).join("/");
-    }
+    function open(index, pushHash) {
+        if (index < 0 || index >= docs.length) return;
+        current = index;
+        renderTags();
+        var doc = docs[index];
+        var my = ++token;
+        if (pushHash) history.replaceState(null, '', '#' + encodeURIComponent(doc.file));
+        paper.innerHTML = frame('<div class="empty">正在翻…</div>');
 
-    function extOf(path) {
-        const m = path.match(/\.([^.]+)$/);
-        return m ? m[1].toLowerCase() : "";
-    }
-
-    function isHtmlExt(ext) {
-        return ext === "html" || ext === "htm";
-    }
-
-    function parseManifest(text) {
-        const result = [];
-        text.replace(/^\uFEFF/, "").split(/\r?\n/).forEach(raw => {
-            const line = raw.trim();
-            if (!line || line.startsWith("#")) return;
-            let title = "", file = "";
-            const bracket = line.match(/^\[(.*?)\]\(<?([^)>]+)>?\)$/);
-            if (bracket) {
-                title = bracket[1].trim();
-                file = bracket[2].trim();
-            } else {
-                const sep = line.search(/[|｜]/);
-                if (sep >= 0) {
-                    title = line.slice(0, sep).trim();
-                    file = line.slice(sep + 1).trim();
-                } else {
-                    file = line;
-                }
+        Reader.loadDoc(doc.file).then(function (res) {
+            if (my !== token) return;
+            var head = kicker(doc, index, res.kind === 'html' ? res.url : '') +
+                '<h2 class="doc-title">' + esc(doc.title) + '</h2>';
+            if (res.kind === 'html') {
+                paper.innerHTML = frame(head + '<iframe class="frame" src="' + esc(res.url) + '" title="' + esc(doc.title) + '"></iframe>');
+                Reader.skin(paper.querySelector('iframe'), { bg:'#fdfaf1',ink:'#332b21',accent:'#b23a2c',line:'rgba(43,36,27,.25)',chip:'#fff8e8' });
+                return;
             }
-            file = safeDecode(file);
-            if (!file) return;
-            if (!title) title = baseName(file);
-            result.push({ title, file });
-        });
-        return result;
-    }
-
-    function renderDocList() {
-        docListEl.innerHTML = "";
-        docs.forEach((doc, i) => {
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "doc-btn";
-            btn.textContent = doc.title;
-            btn.title = doc.title;
-            btn.onclick = () => selectDoc(i, true);
-            docListEl.appendChild(btn);
+            var body = Reader.toHtml(res);
+            var html = body.type === 'html'
+                ? '<div class="prose">' + body.value + '</div>'
+                : '<div class="plain">' + esc(body.value) + '</div>';
+            paper.innerHTML = frame(head + html + '<div class="seal">童叟无欺</div>');
+        }).catch(function (err) {
+            if (my !== token) return;
+            paper.innerHTML = frame('<div class="empty">这篇没翻到：' + esc(err.message) + '</div>');
         });
     }
 
-    function updateActive() {
-        docListEl.querySelectorAll(".doc-btn").forEach((btn, i) => {
-            btn.classList.toggle("active", i === activeIndex);
-        });
-    }
-
-    function renderDoc(doc, bodyHtml, openUrl) {
-        contentEl.innerHTML = `
-            <article class="doc-card">
-                <div class="doc-head">
-                    <h2 class="doc-title">${escapeHtml(doc.title)}</h2>
-                    ${openUrl ? `<a class="open-link" href="${openUrl}" target="_blank" rel="noopener">新窗口打开 ↗</a>` : ""}
-                </div>
-                ${bodyHtml}
-            </article>
-        `;
-    }
-
-    function renderMessage(message) {
-        contentEl.innerHTML = `<div class="doc-card"><div class="tip">${escapeHtml(message)}</div></div>`;
-    }
-
-    function resolveCandidates(file) {
-        if (extOf(file)) return [file];
-        return [`${file}.md`, `${file}.txt`, `${file}.html`];
-    }
-
-    async function loadDoc(index) {
-        const doc = docs[index];
-        if (!doc) return;
-        const token = ++loadToken;
-        contentEl.innerHTML = `<div class="doc-card"><div class="tip">正在加载…</div></div>`;
-
-        let response = null;
-        let usedPath = "";
-        for (const candidate of resolveCandidates(doc.file)) {
-            try {
-                const res = await fetch("./" + encodePath(candidate), { cache: "no-cache" });
-                if (res.ok) {
-                    response = res;
-                    usedPath = candidate;
-                    break;
-                }
-            } catch (_) { /* 尝试下一个后缀 */ }
-        }
-        if (token !== loadToken) return;
-
-        if (!response) {
-            renderMessage(`加载失败：找不到文件 ${doc.file}`);
+    Reader.loadManifest(MANIFEST).then(function (list) {
+        docs = list;
+        if (!docs.length) {
+            paper.innerHTML = frame('<div class="empty">摊上还空着。<br>往 index.txt 里写一行「标题 | 文件名」，.md / .txt / .html 都行。</div>');
             return;
         }
-
-        const ext = extOf(usedPath);
-        try {
-            if (isHtmlExt(ext)) {
-                const url = "./" + encodePath(usedPath);
-                renderDoc(doc, `<iframe class="html-frame" src="${url}" title="${escapeHtml(doc.title)}"></iframe>`, url);
-                return;
-            }
-
-            const text = await response.text();
-            if (token !== loadToken) return;
-
-            if (ext === "md" || ext === "markdown") {
-                const html = (window.marked && typeof window.marked.parse === "function")
-                    ? window.marked.parse(text)
-                    : `<div class="plain-text">${escapeHtml(text)}</div>`;
-                renderDoc(doc, `<div class="prose">${html}</div>`, null);
-            } else {
-                renderDoc(doc, `<div class="plain-text">${escapeHtml(text)}</div>`, null);
-            }
-        } catch (err) {
-            if (token !== loadToken) return;
-            renderMessage(`加载失败：${err.message}`);
-        }
-    }
-
-    function selectDoc(index, updateHash) {
-        if (index < 0 || index >= docs.length) return;
-        activeIndex = index;
-        updateActive();
-        if (updateHash) {
-            history.replaceState(null, "", "#" + encodeURIComponent(docs[index].file));
-        }
-        loadDoc(index);
-    }
-
-    async function init() {
-        try {
-            const res = await fetch("./" + MANIFEST, { cache: "no-cache" });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            docs = parseManifest(await res.text());
-            if (docs.length === 0) {
-                renderMessage("这里还空着。往 index.txt 里添一行「标题 | 文件名」，.md / .txt / .html 都行。");
-                return;
-            }
-            renderDocList();
-            const hash = safeDecode(location.hash.replace(/^#/, ""));
-            let idx = docs.findIndex(doc => doc.file === hash || doc.title === hash);
-            if (idx < 0) idx = 0;
-            selectDoc(idx, false);
-        } catch (err) {
-            renderMessage(`加载失败：${MANIFEST} 读取不到（${err.message}）`);
-        }
-    }
-
-    init();
+        var hash = Reader.safeDecode(location.hash.replace(/^#/, ''));
+        var idx = docs.findIndex(function (d) { return d.file === hash || d.title === hash; });
+        open(idx < 0 ? 0 : idx, false);
+    }).catch(function (err) {
+        paper.innerHTML = frame('<div class="empty">清单读不到：' + esc(err.message) + '</div>');
+    });
 </script>
 </body>
 </html>
