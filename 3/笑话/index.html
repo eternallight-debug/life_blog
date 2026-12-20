@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>笑话</title>
+    <script src="../marked.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
+        }
+        body {
+            background: #f8f9fa;
+            color: #222;
+            line-height: 1.7;
+        }
+        .page {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        .nav {
+            margin-bottom: 20px;
+        }
+        .back {
+            color: #555;
+            text-decoration: none;
+            font-size: 14px;
+            transition: color 0.2s;
+        }
+        .back:hover {
+            color: #409eff;
+        }
+        .hero {
+            margin-bottom: 22px;
+        }
+        .hero h1 {
+            font-size: 32px;
+            line-height: 1.3;
+            letter-spacing: 1px;
+        }
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 210px;
+            gap: 24px;
+            align-items: start;
+        }
+        .doc-list {
+            position: sticky;
+            top: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: calc(100vh - 48px);
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+        .doc-btn {
+            display: block;
+            width: 100%;
+            padding: 10px 14px;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s ease;
+            color: #222;
+            font-size: 14px;
+            text-align: left;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .doc-btn:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        .doc-btn.active {
+            border-color: #409eff;
+            color: #409eff;
+        }
+        .doc-card {
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 1px 8px rgba(0, 0, 0, 0.05);
+            padding: 26px 30px 34px;
+            min-height: 360px;
+        }
+        .doc-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 16px;
+            margin-bottom: 22px;
+            border-bottom: 1px solid #f0f1f3;
+        }
+        .doc-title {
+            font-size: 22px;
+            line-height: 1.4;
+        }
+        .open-link {
+            color: #409eff;
+            text-decoration: none;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+        .open-link:hover {
+            text-decoration: underline;
+        }
+        .tip {
+            color: #9aa2b1;
+            text-align: center;
+            padding: 70px 0;
+            font-size: 14px;
+        }
+        .html-frame {
+            display: block;
+            width: 100%;
+            height: clamp(480px, calc(100vh - 230px), 900px);
+            border: 1px solid #eceef1;
+            border-radius: 10px;
+            background: #f8f9fa;
+        }
+        .plain-text {
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-size: 16px;
+            line-height: 1.9;
+            color: #333;
+        }
+        .prose {
+            font-size: 16px;
+            line-height: 1.85;
+            color: #333;
+            overflow-wrap: break-word;
+        }
+        .prose > :first-child {
+            margin-top: 0;
+        }
+        .prose > :last-child {
+            margin-bottom: 0;
+        }
+        .prose h1,
+        .prose h2,
+        .prose h3,
+        .prose h4 {
+            color: #1a1a1a;
+            line-height: 1.45;
+            margin: 1.4em 0 0.6em;
+        }
+        .prose h1 {
+            font-size: 24px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .prose h2 {
+            font-size: 20px;
+        }
+        .prose h3 {
+            font-size: 17px;
+        }
+        .prose p {
+            margin: 0 0 1em;
+        }
+        .prose ul,
+        .prose ol {
+            margin: 0 0 1em;
+            padding-left: 1.5em;
+        }
+        .prose li {
+            margin: 0.35em 0;
+        }
+        .prose blockquote {
+            margin: 0 0 1em;
+            padding: 10px 16px;
+            border-left: 4px solid #409eff;
+            background: #f5f9ff;
+            color: #444;
+            border-radius: 0 8px 8px 0;
+        }
+        .prose blockquote p:last-child {
+            margin-bottom: 0;
+        }
+        .prose code {
+            background: #f4f5f7;
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+        .prose pre {
+            background: #f6f8fa;
+            padding: 14px 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 0 0 1em;
+        }
+        .prose pre code {
+            background: none;
+            padding: 0;
+        }
+        .prose img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            margin: 8px 0;
+        }
+        .prose a {
+            color: #409eff;
+        }
+        .prose hr {
+            border: none;
+            border-top: 1px solid #eee;
+            margin: 24px 0;
+        }
+        .prose table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0 0 1em;
+            font-size: 14px;
+        }
+        .prose th,
+        .prose td {
+            border: 1px solid #e5e7eb;
+            padding: 8px 10px;
+            text-align: left;
+        }
+        .prose th {
+            background: #f8f9fa;
+        }
+        /* 竖屏：文档列表移到内容上方 */
+        @media (orientation: portrait) {
+            .layout {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+            .doc-list {
+                order: -1;
+                position: static;
+                flex-direction: row;
+                flex-wrap: wrap;
+                max-height: none;
+                overflow: visible;
+            }
+            .doc-btn {
+                width: auto;
+                padding: 7px 14px;
+            }
+            .doc-card {
+                padding: 20px 18px 26px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <nav class="nav">
+            <a class="back" href="../../index.html">← 返回博客首页</a>
+        </nav>
+
+        <header class="hero">
+            <h1>笑话</h1>
+        </header>
+
+        <div class="layout">
+            <main id="content">
+                <div class="doc-card">
+                    <div class="tip">正在加载…</div>
+                </div>
+            </main>
+            <aside class="doc-list" id="docList" aria-label="文章列表"></aside>
+        </div>
+    </div>
+
+<script>
+    // 目录清单：同目录 index.txt
+    // 每行一个文件，支持 .md / .txt / .html
+    // 格式：「标题 | 文件名」或只写文件名
+    const MANIFEST = "index.txt";
+    const contentEl = document.getElementById("content");
+    const docListEl = document.getElementById("docList");
+    let docs = [];
+    let activeIndex = -1;
+    let loadToken = 0;
+
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, ch => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[ch]));
+    }
+
+    function safeDecode(str) {
+        try { return decodeURIComponent(str); } catch (_) { return str; }
+    }
+
+    function baseName(path) {
+        const name = path.split("/").pop();
+        return name.replace(/\.[^.]+$/, "");
+    }
+
+    function encodePath(path) {
+        return path.split("/").map(encodeURIComponent).join("/");
+    }
+
+    function extOf(path) {
+        const m = path.match(/\.([^.]+)$/);
+        return m ? m[1].toLowerCase() : "";
+    }
+
+    function isHtmlExt(ext) {
+        return ext === "html" || ext === "htm";
+    }
+
+    function parseManifest(text) {
+        const result = [];
+        text.replace(/^\uFEFF/, "").split(/\r?\n/).forEach(raw => {
+            const line = raw.trim();
+            if (!line || line.startsWith("#")) return;
+            let title = "", file = "";
+            const bracket = line.match(/^\[(.*?)\]\(<?([^)>]+)>?\)$/);
+            if (bracket) {
+                title = bracket[1].trim();
+                file = bracket[2].trim();
+            } else {
+                const sep = line.search(/[|｜]/);
+                if (sep >= 0) {
+                    title = line.slice(0, sep).trim();
+                    file = line.slice(sep + 1).trim();
+                } else {
+                    file = line;
+                }
+            }
+            file = safeDecode(file);
+            if (!file) return;
+            if (!title) title = baseName(file);
+            result.push({ title, file });
+        });
+        return result;
+    }
+
+    function renderDocList() {
+        docListEl.innerHTML = "";
+        docs.forEach((doc, i) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "doc-btn";
+            btn.textContent = doc.title;
+            btn.title = doc.title;
+            btn.onclick = () => selectDoc(i, true);
+            docListEl.appendChild(btn);
+        });
+    }
+
+    function updateActive() {
+        docListEl.querySelectorAll(".doc-btn").forEach((btn, i) => {
+            btn.classList.toggle("active", i === activeIndex);
+        });
+    }
+
+    function renderDoc(doc, bodyHtml, openUrl) {
+        contentEl.innerHTML = `
+            <article class="doc-card">
+                <div class="doc-head">
+                    <h2 class="doc-title">${escapeHtml(doc.title)}</h2>
+                    ${openUrl ? `<a class="open-link" href="${openUrl}" target="_blank" rel="noopener">新窗口打开 ↗</a>` : ""}
+                </div>
+                ${bodyHtml}
+            </article>
+        `;
+    }
+
+    function renderMessage(message) {
+        contentEl.innerHTML = `<div class="doc-card"><div class="tip">${escapeHtml(message)}</div></div>`;
+    }
+
+    function resolveCandidates(file) {
+        if (extOf(file)) return [file];
+        return [`${file}.md`, `${file}.txt`, `${file}.html`];
+    }
+
+    async function loadDoc(index) {
+        const doc = docs[index];
+        if (!doc) return;
+        const token = ++loadToken;
+        contentEl.innerHTML = `<div class="doc-card"><div class="tip">正在加载…</div></div>`;
+
+        let response = null;
+        let usedPath = "";
+        for (const candidate of resolveCandidates(doc.file)) {
+            try {
+                const res = await fetch("./" + encodePath(candidate), { cache: "no-cache" });
+                if (res.ok) {
+                    response = res;
+                    usedPath = candidate;
+                    break;
+                }
+            } catch (_) { /* 尝试下一个后缀 */ }
+        }
+        if (token !== loadToken) return;
+
+        if (!response) {
+            renderMessage(`加载失败：找不到文件 ${doc.file}`);
+            return;
+        }
+
+        const ext = extOf(usedPath);
+        try {
+            if (isHtmlExt(ext)) {
+                const url = "./" + encodePath(usedPath);
+                renderDoc(doc, `<iframe class="html-frame" src="${url}" title="${escapeHtml(doc.title)}"></iframe>`, url);
+                return;
+            }
+
+            const text = await response.text();
+            if (token !== loadToken) return;
+
+            if (ext === "md" || ext === "markdown") {
+                const html = (window.marked && typeof window.marked.parse === "function")
+                    ? window.marked.parse(text)
+                    : `<div class="plain-text">${escapeHtml(text)}</div>`;
+                renderDoc(doc, `<div class="prose">${html}</div>`, null);
+            } else {
+                renderDoc(doc, `<div class="plain-text">${escapeHtml(text)}</div>`, null);
+            }
+        } catch (err) {
+            if (token !== loadToken) return;
+            renderMessage(`加载失败：${err.message}`);
+        }
+    }
+
+    function selectDoc(index, updateHash) {
+        if (index < 0 || index >= docs.length) return;
+        activeIndex = index;
+        updateActive();
+        if (updateHash) {
+            history.replaceState(null, "", "#" + encodeURIComponent(docs[index].file));
+        }
+        loadDoc(index);
+    }
+
+    async function init() {
+        try {
+            const res = await fetch("./" + MANIFEST, { cache: "no-cache" });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            docs = parseManifest(await res.text());
+            if (docs.length === 0) {
+                renderMessage("这里还空着。往 index.txt 里添一行「标题 | 文件名」，.md / .txt / .html 都行。");
+                return;
+            }
+            renderDocList();
+            const hash = safeDecode(location.hash.replace(/^#/, ""));
+            let idx = docs.findIndex(doc => doc.file === hash || doc.title === hash);
+            if (idx < 0) idx = 0;
+            selectDoc(idx, false);
+        } catch (err) {
+            renderMessage(`加载失败：${MANIFEST} 读取不到（${err.message}）`);
+        }
+    }
+
+    init();
+</script>
+</body>
+</html>

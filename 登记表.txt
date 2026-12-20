@@ -26,7 +26,12 @@ life_blog 目录登记表
 
 3（杂谈）
   config.txt（category: yes，读取 card.txt）
-  card.txt：/index → 图书馆热议（分类：社会）
+  card.txt：
+    /index → 图书馆热议（分类：双眼）
+    笑话/index → 笑话（分类：笑话）
+    地摊/index → 地摊（分类：地摊）
+  笑话/、地摊/ 各有一份 index.html + index.txt：清单里一行「标题 | 文件名」，.md / .txt / .html 都能放
+  marked.min.js 放在 3/ 下，本地解析 md，不依赖外网 CDN
 
 4（知识）
   config.txt（category: yes，读取 card.txt）
