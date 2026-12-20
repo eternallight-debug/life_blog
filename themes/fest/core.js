@@ -46,26 +46,9 @@
 
     var navBox = null, navObs = null;
 
-    function applyMenu(id) {
-        var m = mods[id];
-        menuMap = m && m.menu ? m.menu : null;
-        if (!navBox) navBox = document.getElementById('level1TabBox');
-        if (!navBox) return;
-        if (!navObs) {
-            navObs = new MutationObserver(function () { paintMenu(); });
-            navObs.observe(navBox, { childList: true });
-        }
-        paintMenu();
-    }
-
-    function paintMenu() {
-        if (!navBox) return;
-        $$('.tab-item', navBox).forEach(function (el) {
-            var key = el.dataset.orig || el.textContent.trim();
-            el.dataset.orig = key;
-            el.textContent = menuMap && menuMap[key] ? menuMap[key] : key;
-        });
-    }
+    /* 导航标题由用户自己的分类决定，节日舞台不再改写 */
+    function applyMenu() { }
+    function paintMenu() { }
 
     /* 窄屏：整张舞台按 1000px 设计稿等比缩放，避免固定坐标互相压住 */
     var DESIGN_W = 1000;
@@ -91,6 +74,30 @@
         if (fitStage) { fitWrap.style.height = 'auto'; fit(); }
     });
 
+    // 说明文字落在页面底色上：按底色明暗挑深字或浅字
+    function bgLum(el) {
+        var node = el;
+        while (node && node.nodeType === 1) {
+            var c = getComputedStyle(node).backgroundColor;
+            var m = /rgba?\(([^)]+)\)/.exec(c);
+            if (m) {
+                var p4 = m[1].split(',').map(function (v) { return parseFloat(v); });
+                if ((p4.length < 4 || p4[3] > 0.35)) {
+                    return (0.2126 * p4[0] + 0.7152 * p4[1] + 0.0722 * p4[2]) / 255;
+                }
+            }
+            node = node.parentElement;
+        }
+        return 1;
+    }
+
+    function toneNote(el) {
+        var lum = bgLum(el);
+        el.style.color = lum < 0.42 ? 'rgba(255,255,255,.62)' : 'rgba(0,0,0,.52)';
+    }
+
+    var noteEl = null;
+
     var api = { add: add, rand: rand, $: $, $$: $$, burst: burst, shake: shake, reduce: reduce };
 
     function render(stage, ctx) {
@@ -106,6 +113,22 @@
         wrap.innerHTML = mods[id].html(ctx);
         stage.appendChild(wrap);
 
+        if (noteEl && noteEl.parentNode) noteEl.parentNode.removeChild(noteEl);
+        noteEl = null;
+        var noteText = window.FestNotes && window.FestNotes[id];
+        if (noteText && stage.parentNode) {
+            noteEl = document.createElement('p');
+            noteEl.className = 'stage-note';
+            noteEl.textContent = noteText;
+            stage.parentNode.insertBefore(noteEl, stage.nextSibling);
+            toneNote(noteEl);
+            // 底色可能要等开机动画/主题类挂上才定下来，再过一会儿按真实底色改一次
+            (function (el) {
+                setTimeout(function () { if (el.parentNode) toneNote(el); }, 300);
+                setTimeout(function () { if (el.parentNode) toneNote(el); }, 1600);
+            })(noteEl);
+        }
+
         if (mods[id].mount) {
             try { cleanup = mods[id].mount(wrap, ctx, api) || null; } catch (e) { cleanup = null; }
         }
@@ -119,6 +142,8 @@
 
     function clear(stage) {
         fitStage = fitWrap = null;
+        if (noteEl && noteEl.parentNode) noteEl.parentNode.removeChild(noteEl);
+        noteEl = null;
         if (cleanup) { try { cleanup(); } catch (e) { } cleanup = null; }
         if (stage) { stage.innerHTML = ''; stage.classList.remove('has-stage'); }
         document.documentElement.dataset.stage = '';

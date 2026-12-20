@@ -14,10 +14,18 @@
         lunarFmt = null;
     }
 
+    // Intl 给的是「正月 / 十一月 / 十二月」，也可能是数字月，统一到 1-12
+    var MONTH_MAP = {
+        '正': 1, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6,
+        '七': 7, '八': 8, '九': 9, '十': 10, '十一': 11, '十二': 12,
+        '冬': 11, '腊': 12
+    };
+
     function monthToNum(s, isLeap) {
         if (!s) return 0;
         var t = s.replace(/月/g, '');
         if (isLeap) t = t.replace(/闰/g, '');
+        if (MONTH_MAP[t]) return MONTH_MAP[t];
         var i = CN_NUM.indexOf(t);
         if (i >= 0) return i + 1;
         var n = parseInt(t, 10);

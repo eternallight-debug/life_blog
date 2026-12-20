@@ -181,7 +181,7 @@
             html: function (ctx) {
                 return '<div class="cv pat-' + cfg.pat + '" style="--w1:' + cfg.w1 + ';--w2:' + cfg.w2 + ';--cink:' + cfg.ink + '">' +
                     '<div class="cv-head">' +
-                    '<div class="cv-meta">' + (ctx.meta || cfg.meta) + ' · ' + cfg.name + '</div>' +
+                    '<div class="cv-meta">' + (ctx.meta || cfg.meta) + '</div>' +
                     '<h1 class="cv-name">' + cfg.name + '</h1>' +
                     '<p class="cv-line">' + (ctx.line || cfg.line) + '</p>' +
                     '</div>' +

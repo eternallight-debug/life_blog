@@ -49,3 +49,28 @@ html[data-stage] .today.has-stage {
     .stage h1 { font-size: 82px !important; line-height: 1.16; }
     .stage .stage-note, .stage .meta, .stage .cj-meta { font-size: 22px !important; }
 }
+
+/* 彩蛋只留动作，不留文字提示 */
+.stage [class$="-tip"] { display: none !important; }
+
+/* 每个节日底部的一句说明 */
+.stage-note {
+    position: static;
+    margin: 6px auto 20px;
+    padding: 0 24px;
+    width: auto;
+    max-width: 660px;
+    z-index: 1;
+    font-family: var(--display);
+    font-size: 12.5px;
+    line-height: 2;
+    letter-spacing: .14em;
+    text-align: center;
+    color: inherit;
+    opacity: .66;
+    pointer-events: none;
+}
+
+@media (max-width: 759px) {
+    .stage-note { font-size: 21px; line-height: 1.75; margin: 2px auto 18px; max-width: 86%; }
+}
