@@ -53,7 +53,25 @@ html[data-stage] .today.has-stage {
 /* 彩蛋只留动作，不留文字提示 */
 .stage [class$="-tip"] { display: none !important; }
 
-/* 每个节日底部的一句说明 */
+/* 每个节日底部的一句说明：压在舞台底边上，不另起一条底色 */
+.stage > .stage-note {
+    position: absolute;
+    left: 0; right: 0; bottom: 2px;
+    margin: 0 auto;
+    width: auto;
+    max-width: 720px;
+    display: table;
+    padding: 4px 14px;
+    opacity: 1;
+    border-radius: 999px;
+    background: rgba(252, 250, 245, .82);
+    color: #33302a;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 6;
+    pointer-events: none;
+}
 .stage-note {
     position: static;
     margin: 6px auto 20px;
@@ -63,8 +81,8 @@ html[data-stage] .today.has-stage {
     z-index: 1;
     font-family: var(--display);
     font-size: 12.5px;
-    line-height: 2;
-    letter-spacing: .14em;
+    line-height: 1.5;
+    letter-spacing: .08em;
     text-align: center;
     color: inherit;
     opacity: .66;

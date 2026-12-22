@@ -26,13 +26,15 @@
                 <div class="today-lunar" id="todayLunar"></div>
             </div>
         </template>
+    </header>
+    <!-- 路径栏 + 搜索：都在封面下面那一屏 -->
+    <div class="content-head">
+        <div class="path-bar" id="pathBar">
+            <span class="path-tip">当前位置：推荐首页</span>
+        </div>
         <div class="blog-head">
             <input type="text" id="search-input" placeholder="搜索标题 / 标签...">
         </div>
-    </header>
-    <!-- 路径栏 -->
-    <div class="path-bar" id="pathBar">
-        <span class="path-tip">当前位置：推荐首页</span>
     </div>
     <!-- 文章主内容区 + 大标题侧栏（横屏在右，竖屏在上） -->
     <div class="page-layout">
@@ -604,6 +606,171 @@ function scheduleRender() {
         refreshAllUI();
     });
 }
+
+// 深色节日主题时给 body 挂 stage-dark，搜索框等浅色元素自动跟着变暗
+(() => {
+    const box = document.getElementById("todayStage");
+    if (!box) return;
+    function syncDark() {
+        // 从主题块一路往上看，把有颜色的背景都收集起来取平均
+        let node = box.querySelector(".stage > *") || box;
+        const cols = [];
+        while (node) {
+            const cs = getComputedStyle(node);
+            const src = cs.backgroundImage + " " + cs.backgroundColor;
+            for (const m of src.matchAll(/rgba?\(([^)]+)\)/g)) {
+                const c = m[1].split(/[,\s\/]+/).map(parseFloat);
+                if (c.length >= 3 && (c[3] === undefined || c[3] > 0.45)) cols.push(c);
+            }
+            node = node.parentElement;
+        }
+        // 用最亮的那个底色判断：只有整页都是深色（如 918 / 平安夜）才把搜索框调暗
+        let lum = null;
+        for (const c of cols) {
+            const l = (0.299 * (c[0] || 0) + 0.587 * (c[1] || 0) + 0.114 * (c[2] || 0)) / 255;
+            lum = lum === null ? l : Math.max(lum, l);
+        }
+        document.documentElement.classList.toggle("stage-dark", lum !== null && lum < 0.24);
+    }
+    // 主题是异步挂上来的，多跑几次把时机兜住
+    [0, 80, 250, 600, 1200, 2200].forEach(t => setTimeout(syncDark, t));
+    const mo = new MutationObserver(syncDark);
+    mo.observe(box, { childList: true, subtree: true });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-stage"] });
+})();
+
+// 封面 / 内容两屏：封面占满一屏，滚一下整屏翻过去，不会停在「标题被切一半」的位置
+// 刷新总是回到封面，别让浏览器恢复上次的滚动位置
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+window.scrollTo(0, 0);
+
+const COVER = (() => {
+    const topEl = document.getElementById("top");
+    if (!topEl) return null;
+    let locked = false;
+    const coverH = () => topEl.getBoundingClientRect().height;
+    // 封面照常跟着滚上去：完整划过一屏之后才把它从页面里拿掉，
+    // 拿掉的同时把滚动位置归零（内容页正好在顶部），画面不跳、也再滑不回去
+    function lock() {
+        if (locked) return;
+        locked = true;
+        topEl.style.display = "none";
+        document.documentElement.classList.add("past-cover");
+        window.scrollTo(0, 0);
+    }
+    window.addEventListener("scroll", () => {
+        if (locked) return;
+        if (window.scrollY >= coverH() - 2) lock();
+    }, { passive: true });
+    function fit() {
+        if (locked) return;
+        topEl.style.minHeight = Math.max(520, window.innerHeight - topEl.offsetTop) + "px";
+    }
+    fit();
+    window.addEventListener("resize", fit);
+    window.addEventListener("load", fit);
+    return { fit };
+})();
+
+// 节日舞台会把背景改成某个渐变：把 html 底色对齐过去，免得两侧留出另一套颜色、字也就看得清了
+(() => {
+    const box = document.getElementById("todayStage");
+    if (!box) return;
+    function syncStageBg() {
+        const html = document.documentElement, body = document.body;
+        const clear = () => {
+            ["backgroundColor", "backgroundImage", "backgroundAttachment", "backgroundSize", "backgroundPosition", "backgroundRepeat"].forEach(k => {
+                html.style[k] = "";
+            });
+            body.style.background = "";
+        };
+        if (!box.querySelector(".stage")) { clear(); return; }
+        const cs = getComputedStyle(body);
+        // 舞台换了整页底色（实色或渐变）：把这套底色提到 html 上铺满视口，
+        // body 自己变透明，免得 1180 宽的正文盒两侧/底部露出另一套颜色
+        const img = cs.backgroundImage && cs.backgroundImage !== "none" ? cs.backgroundImage : "";
+        if (!img && (!cs.backgroundColor || cs.backgroundColor === "rgba(0, 0, 0, 0)")) { clear(); return; }
+        html.style.backgroundColor = cs.backgroundColor;
+        html.style.backgroundImage = img || "none";
+        html.style.backgroundAttachment = "fixed";
+        html.style.backgroundSize = "cover";
+        html.style.backgroundPosition = cs.backgroundPosition && cs.backgroundPosition !== "0% 0%" ? cs.backgroundPosition : "50% 0";
+        html.style.backgroundRepeat = "no-repeat";
+        body.style.background = "transparent";
+    }
+    // 节日舞台常把 body 换成另一套底色，主题调色板里的字色却是按原来那套写的
+    // （例如冬至：深色夜主题写浅字，舞台却是米色），字色和页面对不上就整页发灰
+    function tuneInk() {
+        const html = document.documentElement;
+        const KEYS = ["--ink", "--ink-2", "--ink-3", "--line", "--card", "--card-line", "--chip", "--accent"];
+        KEYS.forEach(k => html.style.removeProperty(k));
+        if (!box.querySelector(".stage")) return;
+        const lum = c => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+        const parse = str => {
+            const m = /rgba?\(([^)]+)\)/.exec(str || "");
+            if (m) {
+                const q = m[1].split(/[,\s\/]+/).map(parseFloat);
+                if (q.length >= 3) return [q[0], q[1], q[2]];
+            }
+            const h = /^#([0-9a-f]{6})$/i.exec((str || "").trim());
+            if (h) return [0, 2, 4].map(i => parseInt(h[1].substr(i, 2), 16));
+            return null;
+        };
+        let L = null;
+        for (const cand of [html.style.backgroundImage, getComputedStyle(document.body).backgroundImage]) {
+            if (L !== null || !cand || cand === "none") continue;
+            const cols = [];
+            for (const m of cand.matchAll(/rgba?\(([^)]+)\)/g)) {
+                const q = m[1].split(/[,\s\/]+/).map(parseFloat);
+                if (q.length >= 3 && (q[3] === undefined || q[3] > 0.45)) cols.push(q);
+            }
+            if (cols.length) L = lum([0, 1, 2].map(i => cols.reduce((s2, q) => s2 + q[i], 0) / cols.length));
+        }
+        if (L === null) {
+            const c = parse(html.style.backgroundColor) || parse(getComputedStyle(document.body).backgroundColor);
+            if (c) L = lum(c);
+        }
+        if (L === null) return;
+        const ink = parse(getComputedStyle(html).getPropertyValue("--ink").trim());
+        if (!ink) return;
+        const iL = lum(ink);
+        const contrast = (Math.max(L, iL) + 0.05) / (Math.min(L, iL) + 0.05);
+        if (contrast >= 4) return;
+        const dark = L < 0.45;
+        const set = {
+            "--ink": dark ? "#f2ece0" : "#241f19",
+            "--ink-2": dark ? "#cdc4b4" : "#4d4436",
+            "--ink-3": dark ? "#9c9484" : "#79705f",
+            "--line": dark ? "rgba(255,255,255,.16)" : "rgba(0,0,0,.11)",
+            "--card": dark ? "rgba(255,255,255,.06)" : "rgba(255,255,255,.74)",
+            "--card-line": dark ? "rgba(255,255,255,.15)" : "rgba(0,0,0,.06)",
+            "--chip": dark ? "rgba(255,255,255,.08)" : "rgba(255,255,255,.52)"
+        };
+        Object.keys(set).forEach(k => html.style.setProperty(k, set[k]));
+        const acc = parse(getComputedStyle(html).getPropertyValue("--accent").trim());
+        if (acc) {
+            const goal = dark ? [255, 255, 255] : [0, 0, 0];
+            let t = 0, mixed = acc.slice();
+            while (t <= 0.6) {
+                mixed = acc.map((v, i) => v + (goal[i] - v) * t);
+                const c2 = (Math.max(L, lum(mixed)) + 0.05) / (Math.min(L, lum(mixed)) + 0.05);
+                if (c2 >= 3.2) break;
+                t += 0.08;
+            }
+            html.style.setProperty("--accent", "rgb(" + mixed.map(v => Math.round(v)).join(",") + ")");
+        }
+    }
+    function apply() { syncStageBg(); tuneInk(); }
+    [0, 120, 400, 1000, 2000].forEach(t => setTimeout(apply, t));
+    let pending = 0;
+    const schedule = () => {
+        if (pending) cancelAnimationFrame(pending);
+        pending = requestAnimationFrame(() => { pending = 0; apply(); });
+    };
+    const mo = new MutationObserver(schedule);
+    mo.observe(box, { childList: true, subtree: true });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-stage", "data-theme"] });
+})();
 
 // 搜索监听
 searchInput.addEventListener("input", e => {

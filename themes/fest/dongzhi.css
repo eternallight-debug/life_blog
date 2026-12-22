@@ -19,7 +19,7 @@ html[data-stage="term-冬至"] body {
     overflow: hidden;
 }
 .dz-head { position: absolute; left: 5vw; top: 30px; z-index: 4; text-align: left; }
-.dz-meta { font-size: 11px; letter-spacing: .3em; color: #8b7c63; }
+.dz-meta { font-size: 11.5px; letter-spacing: .26em; color: #4a3f28; }
 .dz-name {
     display: flex; flex-direction: column;
     font-family: var(--display);
@@ -30,7 +30,7 @@ html[data-stage="term-冬至"] body {
     color: #241d13;
 }
 .dz-name span { writing-mode: vertical-rl; }
-.dz-line { font-size: 11.5px; letter-spacing: .2em; color: #6f6250; max-width: 210px; }
+.dz-line { font-size: 11.5px; letter-spacing: .2em; color: #4b4027; max-width: 210px; }
 
 .dz-figure {
     position: absolute; left: 46%; top: 18px; transform: translateX(-32%);
@@ -68,7 +68,7 @@ html[data-stage="term-冬至"] body {
     color: #9d3b2c;
     font-variant-numeric: tabular-nums;
 }
-.dz-count i { font-style: normal; font-size: 11px; letter-spacing: .16em; color: #a2947c; margin-left: 4px; }
+.dz-count i { font-style: normal; font-size: 11px; letter-spacing: .16em; color: #6b5d44; margin-left: 4px; }
 
 .dz-song {
     position: absolute; left: 5vw; bottom: 86px; z-index: 5;
@@ -77,9 +77,9 @@ html[data-stage="term-冬至"] body {
 }
 .dz-verse {
     font-family: var(--display);
-    font-size: 12.5px;
-    letter-spacing: .2em;
-    color: #b0a48c;
+    font-size: 13px;
+    letter-spacing: .14em;
+    color: #4a3f28;
     transition: color .5s;
 }
 .dz-verse.lit { color: #9d3b2c; }

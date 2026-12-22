@@ -719,6 +719,13 @@ header {
     backdrop-filter: blur(6px);
 }
 #search-input::placeholder { color: var(--ink-3); }
+/* 深色节日：搜索框跟着变暗，别糊一块白 */
+html.stage-dark #search-input {
+    background: rgba(255,255,255,.06);
+    border-color: rgba(255,255,255,.16);
+    color: #ececec;
+}
+html.stage-dark #search-input::placeholder { color: rgba(255,255,255,.42); }
 #search-input:focus {
     border-color: var(--accent);
     box-shadow: 0 0 0 3px var(--accent-soft);
@@ -747,11 +754,41 @@ header {
 .path-item:hover { background: var(--accent-soft); }
 .path-sep { color: var(--ink-3); opacity: .7; }
 .path-tip { color: var(--ink-3); }
+.content-head {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 2px 0 14px;
+    margin-bottom: 34px;
+    border-bottom: 1px solid var(--line);
+}
+.content-head .path-bar { flex: 1; min-width: 0; margin-bottom: 0; border-bottom: 0; }
+.content-head .blog-head { margin: 0; flex: none; }
+.content-head #search-input { width: 240px; padding: 7px 14px; }
 
 /* ---------- 布局 ---------- */
+/* ---------- 封面撑满一屏：节日舞台跟着长高，标题和徽记竖着居中 ---------- */
+html[data-stage] body { padding-top: 0; max-width: none; }   /* 封面从页面最顶上开始，底色也铺满整页 */
+html[data-stage] #todayStage,
+html[data-stage] #todayStage > .stage { padding-top: 0 !important; margin-top: 0 !important; }
+html[data-stage] #top {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+html[data-stage] #top .today.has-stage { flex: 1 1 auto; display: flex; flex-direction: column; padding-bottom: 0; margin-bottom: 0; border-bottom: 0; }
+html[data-stage] #top .stage { flex: 1 1 auto; display: flex; flex-direction: column; }
+html[data-stage] #top .stage > * {
+    flex: 1 1 auto;
+    justify-content: center;
+    align-items: center;
+}
+
+/* ---------- 封面 / 内容，两屏：只在头条还没滚完时吸附，进了内容区就自由滚动 ---------- */
 .page-layout {
     position: relative;
     z-index: 2;
+    min-height: 100vh; /* 内容区至少一屏，滚到底时头条整块退出视野 */
     display: grid;
     grid-template-columns: var(--side-w) minmax(0, 1fr);
     gap: 26px;

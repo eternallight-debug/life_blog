@@ -2,354 +2,384 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>笑话 · 杂谈</title>
-<script src="../marked.min.js"></script>
 <style>
-    :root {
-        --cream: #fffdf6;
-        --ink: #1e1c19;
-        --muted: #8c857a;
-        --hot: #e8462b;
-        --lemon: #ffd94a;
-        --serif: "Songti SC", "Noto Serif SC", "STSong", serif;
-        --mono: "SFMono-Regular", Consolas, monospace;
-    }
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html { background: var(--cream); }
-    body {
-        min-height: 100vh;
-        background:
-            radial-gradient(circle at 12% 8%, rgba(255, 217, 74, .35), transparent 26%),
-            radial-gradient(circle at 88% 4%, rgba(232, 70, 43, .10), transparent 24%),
-            var(--cream);
-        color: var(--ink);
-        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
-        padding: 0 0 80px;
-    }
-    a { color: inherit; text-decoration: none; }
+  :root{ --bg:#fffdf6; --ink:#262421; --dim:#8d8880; --line:#ece5d3; --hot:#e8462b; --mark:#ffe45e; }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  body{ background:var(--bg); color:var(--ink); min-height:100vh;
+        font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+        background-image:radial-gradient(120% 80% at 12% 0%, #fff6d8 0%, rgba(255,246,216,0) 55%); }
+  a{ color:inherit; text-decoration:none; }
 
-    .wrap { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+  .top{ display:flex; align-items:center; gap:14px; padding:18px 30px; }
+  .top .back{ font-size:13px; color:var(--dim); }
+  .top .back:hover{ color:var(--hot); }
+  .top .crumb{ font-size:13px; color:var(--dim); }
+  .top .spacer{ flex:1; }
 
-    .top {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 20px 0 0;
-        font-family: var(--mono);
-        font-size: 11px;
-        letter-spacing: .16em;
-        color: var(--muted);
-    }
-    .top a:hover { color: var(--hot); }
-    .top .rule { flex: 1; border-top: 1px dashed rgba(0, 0, 0, .18); }
+  .head{ max-width:700px; margin:0 auto; padding:26px 30px 22px; position:relative; }
+  .head h1{ display:inline-block; font-size:54px; font-weight:800; letter-spacing:.06em; line-height:1.25;
+            background:linear-gradient(transparent 58%, var(--mark) 58%, var(--mark) 90%, transparent 90%);
+            padding-right:10px; }
+  .head .squig{ display:block; width:132px; height:12px; margin-top:6px; }
+  .head p{ margin-top:12px; font-size:14px; color:var(--dim); letter-spacing:.08em; }
 
-    header.head { padding: 26px 0 6px; position: relative; }
-    h1 {
-        font-family: var(--serif);
-        font-size: clamp(52px, 11vw, 104px);
-        font-weight: 600;
-        letter-spacing: .08em;
-        line-height: .95;
-        display: inline-block;
-        position: relative;
-        transform: rotate(-1.2deg);
-    }
-    h1 .mark {
-        position: absolute;
-        left: -6px;
-        right: -6px;
-        bottom: 6px;
-        height: 16px;
-        background: var(--lemon);
-        z-index: -1;
-        transform: skewX(-8deg) rotate(-.6deg);
-        opacity: .9;
-    }
-    .squiggle { display: block; margin-top: 6px; width: 168px; height: 14px; color: var(--hot); }
-    .sub { margin-top: 12px; font-size: 13px; color: var(--muted); letter-spacing: .14em; }
-    .blurb {
-        position: absolute;
-        right: 0;
-        top: 46px;
-        font-family: var(--mono);
-        font-size: 10.5px;
-        line-height: 1.9;
-        color: var(--muted);
-        text-align: right;
-        transform: rotate(2deg);
-    }
+  .wrap{ max-width:700px; margin:0 auto; padding:54px 30px 110px; }
+  .bubble{ position:relative; max-width:700px; margin:0 auto; background:#fff; border:1.5px solid #262421; border-radius:24px 24px 24px 8px;
+           padding:30px 34px 28px; box-shadow:5px 5px 0 rgba(38,36,33,.09); }
+  .bubble::after{ content:''; position:absolute; left:-2px; bottom:-13px; width:22px; height:22px; background:#fff;
+                  border-left:1.5px solid #262421; border-bottom:1.5px solid #262421; transform:skewX(28deg) rotate(-14deg); }
+  .bubble .quot{ position:absolute; left:16px; top:6px; font-family:Georgia,serif; font-size:40px; color:var(--mark); line-height:1; }
+  .prose{ font-size:17px; line-height:1.95; padding-top:6px; }
+  .prose p{ margin-bottom:12px; }
+  .prose h1,.prose h2,.prose h3{ margin:22px 0 8px; line-height:1.5; }
+  .prose h1{ font-size:21px } .prose h2{ font-size:19px } .prose h3{ font-size:17px }
+  .prose img{ max-width:100%; display:block; margin:16px auto; border-radius:8px; }
+  .prose blockquote{ border-left:3px solid var(--mark); padding-left:14px; color:#4a4640; margin:14px 0; }
+  .prose pre{ background:#fbf6e6; padding:14px; overflow:auto; border-radius:10px; font-size:14px; }
+  .prose code{ font-family:ui-monospace,Menlo,monospace; font-size:.92em; }
+  .prose iframe{ width:100%; border:0; border-radius:8px; height:clamp(460px,72vh,880px); display:block; }
+  .empty{ padding:34px 0; text-align:center; color:var(--dim); font-size:14px; }
 
-    .chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 28px 0 26px; }
-    .chip {
-        font-size: 13.5px;
-        padding: 8px 16px;
-        border-radius: 999px;
-        background: #fff;
-        border: 1.5px solid rgba(0, 0, 0, .14);
-        cursor: pointer;
-        transition: transform .16s ease, background .16s ease, color .16s ease, box-shadow .16s ease;
-        max-width: 100%;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-    .chip:hover { transform: rotate(-1.2deg) translateY(-1px); box-shadow: 0 4px 0 rgba(0, 0, 0, .08); }
-    .chip.active {
-        background: var(--ink);
-        color: var(--cream);
-        border-color: var(--ink);
-        transform: rotate(-1deg);
-        box-shadow: 3px 3px 0 var(--hot);
-    }
+  .pager{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:22px auto 0; max-width:700px; }
+  .pager button{ font:inherit; font-size:14px; color:var(--ink); background:#fff; border:1.5px solid var(--ink);
+                 border-radius:999px; padding:9px 20px; cursor:pointer; transition:.16s; letter-spacing:.04em; }
+  .pager button:hover:not(:disabled){ background:var(--hot); border-color:var(--hot); color:#fff; }
+  .pager button:disabled{ opacity:.28; cursor:default; }
+  .pop{ animation:pop .22s ease; }
+  @keyframes pop{ from{ transform:scale(.985); opacity:.5 } to{ transform:none; opacity:1 } }
 
-    .bubble {
-        position: relative;
-        background: #fff;
-        border: 2px solid var(--ink);
-        border-radius: 26px 26px 26px 8px;
-        padding: 40px 44px 46px;
-        box-shadow: 6px 8px 0 rgba(30, 28, 25, .1);
-        min-height: 300px;
-    }
-    .bubble::after {
-        content: "";
-        position: absolute;
-        left: 34px;
-        bottom: -13px;
-        width: 22px;
-        height: 22px;
-        background: #fff;
-        border-right: 2px solid var(--ink);
-        border-bottom: 2px solid var(--ink);
-        transform: rotate(45deg);
-    }
-    .bubble.pop { animation: pop .3s ease; }
-    @keyframes pop {
-        0% { transform: scale(.984) rotate(.2deg); }
-        60% { transform: scale(1.004) rotate(-.12deg); }
-        100% { transform: scale(1) rotate(0); }
-    }
-    .quote {
-        position: absolute;
-        left: 16px;
-        top: 0;
-        font-family: var(--serif);
-        font-size: 88px;
-        line-height: 1;
-        color: var(--lemon);
-        z-index: 0;
-        user-select: none;
-    }
-    .doc-title {
-        position: relative;
-        z-index: 1;
-        font-family: var(--serif);
-        font-size: 22px;
-        letter-spacing: .04em;
-        margin-bottom: 22px;
-        display: inline-block;
-        border-bottom: 3px solid var(--lemon);
-        padding-bottom: 4px;
-    }
-    .open {
-        float: right;
-        font-family: var(--mono);
-        font-size: 10.5px;
-        letter-spacing: .1em;
-        color: var(--hot);
-        border-bottom: 1px solid currentColor;
-        margin-top: 10px;
-    }
+  /* 模式入口：平时完全透明，只有鼠标移到右下角/键盘聚焦时才略微显形 */
+  .mode-btn{ position:fixed; right:0; bottom:0; width:32px; height:32px; padding:0; border:0; background:transparent;
+             color:var(--dim); opacity:0; font-size:12px; line-height:1; cursor:pointer; z-index:60; transition:opacity .2s; }
+  .mode-btn:hover,.mode-btn:focus-visible{ opacity:.22; outline:none; }
+  .mode-pop{ position:fixed; right:8px; bottom:34px; min-width:96px; padding:5px; background:#fff; border:1px solid var(--line);
+             border-radius:10px; box-shadow:0 4px 16px rgba(38,36,33,.10); display:flex; flex-direction:column; gap:2px;
+             opacity:0; visibility:hidden; transform:translateY(4px); transition:.16s; z-index:61; pointer-events:none; }
+  .mode-pop.on{ opacity:1; visibility:visible; transform:none; pointer-events:auto; }
+  .mode-pop button{ border:0; background:transparent; font:inherit; font-size:12px; color:var(--dim); text-align:left;
+                    padding:6px 10px; border-radius:6px; cursor:pointer; letter-spacing:.04em; white-space:nowrap; }
+  .mode-pop button:hover{ background:#fffaea; color:var(--ink); }
+  .mode-pop button.on{ background:var(--mark); color:var(--ink); font-weight:700; }
 
-    .prose {
-        position: relative;
-        z-index: 1;
-        font-size: 17px;
-        line-height: 2;
-        color: #262421;
-        overflow-wrap: break-word;
-    }
-    .prose > :first-child { margin-top: 0; }
-    .prose p { margin: 0 0 1.1em; }
-    .prose h1, .prose h2, .prose h3 {
-        font-family: var(--serif);
-        font-weight: 600;
-        margin: 1.6em 0 .6em;
-        line-height: 1.5;
-    }
-    .prose h1 { font-size: 21px; }
-    .prose h2 { font-size: 19px; }
-    .prose h3 { font-size: 17px; }
-    .prose ul, .prose ol { margin: 0 0 1.1em; padding-left: 1.4em; }
-    .prose li { margin: .25em 0; }
-    .prose blockquote {
-        margin: 0 0 1.1em;
-        padding: 10px 16px;
-        background: rgba(255, 217, 74, .22);
-        border-radius: 10px;
-        color: #403a31;
-    }
-    .prose code {
-        font-family: var(--mono);
-        font-size: .88em;
-        background: rgba(0, 0, 0, .06);
-        padding: 1px 5px;
-        border-radius: 4px;
-    }
-    .prose pre {
-        background: #f6f4ec;
-        border-radius: 10px;
-        padding: 14px 16px;
-        overflow-x: auto;
-        margin: 0 0 1.1em;
-    }
-    .prose pre code { background: none; padding: 0; }
-    .prose img { max-width: 100%; height: auto; border-radius: 10px; }
-    .prose a { color: var(--hot); border-bottom: 1px solid rgba(232, 70, 43, .35); }
-    .prose hr { border: 0; border-top: 1px dashed rgba(0, 0, 0, .2); margin: 24px 0; }
-
-    .plain {
-        position: relative;
-        z-index: 1;
-        white-space: pre-wrap;
-        word-break: break-word;
-        font-size: 17px;
-        line-height: 2;
-        color: #262421;
-    }
-
-    .frame {
-        display: block;
-        width: 100%;
-        height: clamp(480px, calc(100vh - 300px), 1000px);
-        border: 0;
-        border-radius: 14px;
-        background: #fbfaf5;
-        position: relative;
-        z-index: 1;
-    }
-
-    .empty { text-align: center; font-size: 14px; line-height: 2.1; color: var(--muted); padding: 54px 0; }
-    .stamp {
-        position: absolute;
-        right: 26px;
-        bottom: 18px;
-        font-family: var(--mono);
-        font-size: 10px;
-        letter-spacing: .18em;
-        color: rgba(232, 70, 43, .8);
-        border: 1.5px solid rgba(232, 70, 43, .55);
-        border-radius: 4px;
-        padding: 4px 8px;
-        transform: rotate(-7deg);
-        z-index: 1;
-    }
-
-    @media (max-width: 700px) {
-        .blurb { display: none; }
-        .bubble { padding: 28px 22px 34px; border-radius: 20px 20px 20px 8px; }
-        .quote { font-size: 64px; left: 10px; }
-        .prose, .plain { font-size: 16.5px; line-height: 1.95; }
-        .stamp { display: none; }
-    }
+  @media (max-width:640px){
+    .top{ padding:14px 18px; }
+    .head{ padding:18px 18px 16px; }
+    .head h1{ font-size:40px; }
+    .wrap{ padding:36px 16px 80px; }
+    .bubble{ padding:24px 18px 22px; border-radius:18px 18px 18px 6px; }
+    .prose{ font-size:16px; }
+    .pager button{ padding:8px 16px; }
+    .mode-btn{ width:28px; height:28px; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-    <div class="top">
-        <a href="../../index.html">← 回首页</a>
-        <span>杂谈</span>
-        <span class="rule"></span>
-        <span>笑话</span>
-    </div>
+<header class="top">
+  <a class="back" href="../../index.html">← 回首页</a>
+  <span class="crumb">杂谈</span>
+</header>
 
-    <header class="head">
-        <h1>笑话<span class="mark"></span></h1>
-        <svg class="squiggle" viewBox="0 0 168 14" fill="none" aria-hidden="true">
-            <path d="M2 9C18 3 30 12 46 7s26-6 42 0 26 8 42 2 22-6 34-2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-        </svg>
-        <p class="sub">攒着的，看完就忘的那一种</p>
-        <div class="blurb">别当真<br>笑完就还给你</div>
-    </header>
+<main class="wrap">
+  <article class="bubble" id="bubble">
+    <span class="quot">“</span>
+    <div class="prose" id="docBody"></div>
+  </article>
+  <div class="pager">
+    <button id="prev" type="button">← 上一则</button>
+    <button id="next" type="button">下一则 →</button>
+  </div>
+</main>
 
-    <div class="chips" id="chips"></div>
+<button class="mode-btn" id="modeBtn" type="button" aria-label="模式设置" title="模式设置" aria-haspopup="true" aria-expanded="false">⚙</button>
+<div class="mode-pop" id="modePop" role="menu" aria-label="模式设置"></div>
 
-    <div class="bubble" id="bubble">
-        <div class="empty">正在找笑点…</div>
-    </div>
-</div>
-
-<script src="../reader.js"></script>
 <script>
-    var MANIFEST = 'index.txt';
-    var chips = document.getElementById('chips');
-    var bubble = document.getElementById('bubble');
-    var docs = [];
-    var current = -1;
-    var token = 0;
-    var esc = Reader.escapeHtml;
+(function () {
+  'use strict';
+  var el = function (id) { return document.getElementById(id); };
+  var bodyEl = el('docBody'), bubble = el('bubble');
+  var prevBtn = el('prev'), nextBtn = el('next');
+  var modeBtn = el('modeBtn'), modePop = el('modePop');
 
-    function renderChips() {
-        chips.innerHTML = '';
-        docs.forEach(function (doc, i) {
-            var el = document.createElement('div');
-            el.className = 'chip' + (i === current ? ' active' : '');
-            el.textContent = doc.title;
-            el.title = doc.title;
-            el.onclick = function () { open(i, true); };
-            chips.appendChild(el);
+  var MODES = [
+    { id: 'normal', dir: 'normal', label: '普通模式' },
+    { id: 'featured', dir: 'featured', label: '精选模式' },
+    { id: 'original', dir: 'original', label: '原创模式' }
+  ];
+  var MODE_MAP = {};
+  MODES.forEach(function (m) { MODE_MAP[m.id] = m; });
+
+  var STORE_KEY = 'life_joke_mode';
+  var state = {
+    mode: 'normal',
+    manifest: null,
+    plan: null,
+    pos: 0,
+    token: 0,
+    dateKey: '',
+    manifestCache: Object.create(null),
+    fileCache: Object.create(null)
+  };
+
+  // ?d=2026-12-22 可指定日期预览；默认用本机本地日期
+  function getDate() {
+    var m = location.search.match(/[?&]d=(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) {
+      var d = new Date(+m[1], +m[2] - 1, +m[3]);
+      if (!isNaN(d.getTime())) return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+    var now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function dateKeyOf(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function dayNumber(d) { return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
+  function hashStr(s) {
+    var h = 2166136261 >>> 0;
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+  function gcd(a, b) { while (b) { var t = a % b; a = b; b = t; } return a; }
+
+  // 每日起点 = 日期序号 × 与总数互质的步长；每日顺序 = 起点 + 与总数互质的步长循环。
+  // 总数 20000 时，相邻两天起点相差 7919，整条阅读顺序也完全不同。
+  function buildPlan(date, total, modeId) {
+    if (!total || total < 1) return null;
+    var day = dayNumber(date);
+    var start = ((day * 7919) % total + total) % total;
+    if (total === 1) return { total: 1, start: 0, step: 1 };
+    var seed = hashStr(dateKeyOf(date) + '|' + modeId);
+    var lo = Math.max(1, Math.floor(total * 0.17));
+    var span = Math.max(1, total - lo * 2);
+    var step = lo + (seed % span);
+    if (step >= total) step = total - 1;
+    var guard = 0;
+    while (gcd(step, total) !== 1 && guard < total) {
+      step++;
+      if (step >= total) step = 1;
+      guard++;
+    }
+    if (seed & 1) step = total - step;
+    if (step === 0) step = 1;
+    return { total: total, start: start, step: step };
+  }
+  function idxAt(pos) {
+    var p = state.plan;
+    if (!p) return 0;
+    var v = (p.start + pos * p.step) % p.total;
+    return v < 0 ? v + p.total : v;
+  }
+
+  function loadManifest(modeId) {
+    if (state.manifestCache[modeId]) return Promise.resolve(state.manifestCache[modeId]);
+    var dir = MODE_MAP[modeId].dir;
+    return fetch('./data/' + dir + '/manifest.json', { cache: 'no-cache' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        var files = Array.isArray(data.files) ? data.files : [];
+        var prefix = [0], total = 0;
+        files.forEach(function (f) {
+          var c = Number(f.count) || 0;
+          total += c;
+          prefix.push(total);
         });
+        var mf = { files: files, prefix: prefix, total: total };
+        state.manifestCache[modeId] = mf;
+        return mf;
+      })
+      .catch(function () {
+        var mf = { files: [], prefix: [0], total: 0 };
+        state.manifestCache[modeId] = mf;
+        return mf;
+      });
+  }
+
+  function fileIndexFor(idx) {
+    var mf = state.manifest;
+    var lo = 0, hi = mf.files.length - 1;
+    while (lo < hi) {
+      var mid = (lo + hi + 1) >> 1;
+      if (mf.prefix[mid] <= idx) lo = mid; else hi = mid - 1;
     }
+    return lo;
+  }
 
-    function reset(html) {
-        bubble.innerHTML = html;
-        bubble.classList.remove('pop');
-        void bubble.offsetWidth;
-        bubble.classList.add('pop');
-    }
+  function loadFile(modeId, fi) {
+    var key = modeId + ':' + fi;
+    if (state.fileCache[key]) return state.fileCache[key];
+    var mf = state.manifestCache[modeId];
+    var f = mf && mf.files[fi];
+    if (!f) return Promise.reject(new Error('bad file'));
+    var url = './data/' + MODE_MAP[modeId].dir + '/' + encodeURIComponent(f.name);
+    var p = fetch(url, { cache: 'no-cache' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      })
+      .then(function (text) {
+        return text.replace(/^\uFEFF/, '').split(/\r?\n/).map(function (line) {
+          // txt 里每行前面的「1. 」只是编号，展示时去掉
+          return line.replace(/^\s*\d+\s*[\.、)]\s*/, '').trim();
+        }).filter(Boolean);
+      });
+    state.fileCache[key] = p;
+    p.catch(function () { delete state.fileCache[key]; });
+    return p;
+  }
 
-    function open(index, pushHash) {
-        if (index < 0 || index >= docs.length) return;
-        current = index;
-        renderChips();
-        var doc = docs[index];
-        var my = ++token;
-        if (pushHash) history.replaceState(null, '', '#' + encodeURIComponent(doc.file));
-        reset('<div class="empty">正在找笑点…</div>');
-
-        Reader.loadDoc(doc.file).then(function (res) {
-            if (my !== token) return;
-            var titleHtml = '<span class="quote">“</span><div class="doc-title">' + esc(doc.title) + '</div>';
-            if (res.kind === 'html') {
-                reset(titleHtml + '<a class="open" href="' + esc(res.url) + '" target="_blank" rel="noopener">新窗口 ↗</a>' +
-                    '<iframe class="frame" src="' + esc(res.url) + '" title="' + esc(doc.title) + '"></iframe>');
-                Reader.skin(bubble.querySelector('iframe'), { bg:'#fffdf6',ink:'#262421',accent:'#e8462b',line:'rgba(0,0,0,.14)',chip:'#ffffff' });
-                return;
-            }
-            var body = Reader.toHtml(res);
-            var html = body.type === 'html'
-                ? '<div class="prose">' + body.value + '</div>'
-                : '<div class="plain">' + esc(body.value) + '</div>';
-            reset(titleHtml + html + '<div class="stamp">笑 过</div>');
-        }).catch(function (err) {
-            if (my !== token) return;
-            reset('<div class="empty">这篇没取到：' + esc(err.message) + '</div>');
-        });
-    }
-
-    Reader.loadManifest(MANIFEST).then(function (list) {
-        docs = list;
-        if (!docs.length) {
-            bubble.innerHTML = '<div class="empty">还一条都没有。<br>往 index.txt 里写一行「标题 | 文件名」，.md / .txt / .html 都行。</div>';
-            return;
-        }
-        var hash = Reader.safeDecode(location.hash.replace(/^#/, ''));
-        var idx = docs.findIndex(function (d) { return d.file === hash || d.title === hash; });
-        open(idx < 0 ? 0 : idx, false);
-    }).catch(function (err) {
-        bubble.innerHTML = '<div class="empty">清单读不到：' + esc(err.message) + '</div>';
+  function itemAt(pos) {
+    var p = state.plan, mf = state.manifest;
+    return Promise.resolve().then(function () {
+      if (!p || !mf || !mf.total) throw new Error('empty');
+      var idx = idxAt(pos);
+      var fi = fileIndexFor(idx);
+      var local = idx - mf.prefix[fi];
+      return loadFile(state.mode, fi).then(function (lines) {
+        if (!lines.length) return '';
+        return lines[Math.min(local, lines.length - 1)] || '';
+      });
     });
+  }
+
+  function prefetch(pos, delta) {
+    if (!state.plan || !state.manifest || !state.manifest.total) return;
+    var n = pos + delta;
+    if (n < 0 || n >= state.plan.total) return;
+    var modeId = state.mode;
+    var fi = fileIndexFor(idxAt(n));
+    loadFile(modeId, fi).catch(function () {});
+  }
+
+  function setPager() {
+    var p = state.plan;
+    var total = p ? p.total : 0;
+    prevBtn.disabled = !total || state.pos <= 0;
+    nextBtn.disabled = !total || state.pos >= total - 1;
+  }
+
+  function showEmpty(msg) {
+    bodyEl.innerHTML = '';
+    var d = document.createElement('div');
+    d.className = 'empty';
+    d.textContent = msg;
+    bodyEl.appendChild(d);
+  }
+
+  function renderCurrent(initial) {
+    var token = ++state.token, modeId = state.mode;
+    if (!state.manifest || !state.plan || !state.plan.total) {
+      setPager();
+      showEmpty(MODE_MAP[modeId].label + '还空着，慢慢补充中。');
+      return;
+    }
+    setPager();
+    if (initial) showEmpty('正在翻页…');
+    itemAt(state.pos).then(function (text) {
+      if (token !== state.token || modeId !== state.mode) return;
+      bodyEl.innerHTML = '';
+      var p = document.createElement('p');
+      p.style.whiteSpace = 'pre-wrap';
+      p.textContent = text || '这一则暂时翻不到了。';
+      bodyEl.appendChild(p);
+      bubble.classList.remove('pop');
+      void bubble.offsetWidth;
+      bubble.classList.add('pop');
+      prefetch(state.pos, 1);
+      prefetch(state.pos, -1);
+    }).catch(function () {
+      if (token !== state.token || modeId !== state.mode) return;
+      showEmpty('这一页加载失败了，稍后再试。');
+    });
+  }
+
+  function go(delta) {
+    if (!state.plan || !state.plan.total) return;
+    var n = state.pos + delta;
+    if (n < 0 || n >= state.plan.total) return;
+    state.pos = n;
+    renderCurrent(false);
+  }
+
+  function renderModeUI() {
+    modePop.innerHTML = '';
+    MODES.forEach(function (m) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'menuitemradio');
+      b.setAttribute('aria-checked', m.id === state.mode ? 'true' : 'false');
+      b.className = m.id === state.mode ? 'on' : '';
+      b.textContent = m.label;
+      b.addEventListener('click', function () { setMode(m.id); setOpen(false); });
+      modePop.appendChild(b);
+    });
+  }
+
+  function setOpen(on) {
+    modePop.classList.toggle('on', on);
+    modeBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+  }
+
+  function setMode(modeId) {
+    if (!MODE_MAP[modeId]) return;
+    state.mode = modeId;
+    state.manifest = null;
+    state.plan = null;
+    state.pos = 0;
+    state.dateKey = dateKeyOf(getDate());
+    try { localStorage.setItem(STORE_KEY, modeId); } catch (e) {}
+    renderModeUI();
+    loadManifest(modeId).then(function (mf) {
+      if (state.mode !== modeId) return;
+      state.manifest = mf;
+      state.plan = buildPlan(getDate(), mf.total, modeId);
+      renderCurrent(true);
+    });
+  }
+
+  function checkRollover() {
+    var k = dateKeyOf(getDate());
+    if (k === state.dateKey) return;
+    state.dateKey = k;
+    state.pos = 0;
+    if (state.manifest) state.plan = buildPlan(getDate(), state.manifest.total, state.mode);
+    renderModeUI();
+    renderCurrent(true);
+  }
+
+  prevBtn.addEventListener('click', function () { go(-1); });
+  nextBtn.addEventListener('click', function () { go(1); });
+  modeBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    setOpen(!modePop.classList.contains('on'));
+  });
+  document.addEventListener('click', function (e) {
+    if (!modePop.contains(e.target) && e.target !== modeBtn) setOpen(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') setOpen(false);
+    if (e.key === 'ArrowLeft' && !prevBtn.disabled) go(-1);
+    if (e.key === 'ArrowRight' && !nextBtn.disabled) go(1);
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) checkRollover();
+  });
+  setInterval(checkRollover, 30000);
+
+  var saved = 'normal';
+  try {
+    var s = localStorage.getItem(STORE_KEY);
+    if (s && MODE_MAP[s]) saved = s;
+  } catch (e) {}
+  setMode(saved);
+})();
 </script>
 </body>
 </html>

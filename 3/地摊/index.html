@@ -2,397 +2,201 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>地摊 · 杂谈</title>
-<script src="../marked.min.js"></script>
 <style>
-    :root {
-        --kraft: #e7d9bd;
-        --kraft-deep: #d8c6a3;
-        --paper: #fdfaf1;
-        --ink: #2b241b;
-        --muted: #7d6d55;
-        --red: #b23a2c;
-        --wood: #33291f;
-        --mono: "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
-        --serif: "Songti SC", "Noto Serif SC", "STSong", serif;
-    }
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html { background: var(--kraft); }
-    body {
-        min-height: 100vh;
-        color: var(--ink);
-        font-family: var(--serif);
-        background:
-            linear-gradient(rgba(43, 36, 27, .045) 1px, transparent 1px) 0 0 / 100% 26px,
-            linear-gradient(90deg, rgba(43, 36, 27, .045) 1px, transparent 1px) 0 0 / 26px 100%,
-            radial-gradient(1200px 400px at 50% -20%, rgba(255, 255, 255, .5), transparent 60%),
-            var(--kraft);
-    }
-    a { color: inherit; }
+  :root{ --kraft:#e7d9bd; --paper:#fdfaf1; --ink:#332b21; --dim:#8b7c63; --line:#cbb894; --red:#b23a2c; }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  body{ background:var(--kraft); color:var(--ink); min-height:100vh;
+        font-family:"Songti SC","Noto Serif SC",Georgia,serif;
+        background-image:linear-gradient(rgba(120,96,60,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(120,96,60,.07) 1px,transparent 1px);
+        background-size:26px 26px; }
+  a{ color:inherit; text-decoration:none; }
+  .awning{ height:14px; background:repeating-linear-gradient(90deg,#b23a2c 0 18px,#f6efe0 18px 36px); }
 
-    /* 顶上的雨棚 */
-    .awning {
-        height: 30px;
-        background: repeating-linear-gradient(90deg, var(--red) 0 26px, #f3e7d3 26px 52px);
-        box-shadow: 0 2px 0 rgba(0, 0, 0, .12);
-        position: relative;
-    }
-    .awning::after {
-        content: "";
-        position: absolute;
-        left: 0; right: 0; bottom: -9px;
-        height: 9px;
-        background: radial-gradient(circle at 13px 0, var(--red) 13px, transparent 13px) 0 0 / 26px 9px repeat-x;
-        opacity: .95;
-    }
+  .top{ display:flex; align-items:center; gap:14px; padding:16px 30px; }
+  .top .back{ font-size:13px; color:var(--dim); }
+  .top .back:hover{ color:var(--red); }
+  .top .crumb{ font-size:13px; color:var(--dim); letter-spacing:.3em; }
+  .top .spacer{ flex:1; }
+  .burger{ width:40px; height:40px; background:transparent; border:1px dashed var(--dim); cursor:pointer;
+           display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; transition:.2s; }
+  .burger:hover{ border-color:var(--red); border-style:solid; }
+  .burger i{ width:18px; height:1.5px; background:var(--ink); }
 
-    .wrap { max-width: 1000px; margin: 0 auto; padding: 34px 26px 90px; }
+  .head{ max-width:860px; margin:0 auto; padding:24px 30px 18px; }
+  .head h1{ display:inline-block; font-size:52px; letter-spacing:.28em; font-weight:400; color:#2c2419;
+            border-bottom:2px dashed var(--line); padding-bottom:10px; padding-right:6px; }
+  .head p{ margin-top:14px; font-size:14px; color:var(--dim); letter-spacing:.12em; }
 
-    .top {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        font-family: var(--mono);
-        font-size: 11px;
-        letter-spacing: .14em;
-        color: var(--muted);
-        margin-bottom: 24px;
-    }
-    .top a:hover { color: var(--red); }
-    .top .fill { flex: 1; border-top: 1px dashed rgba(43, 36, 27, .3); }
+  .wrap{ max-width:860px; margin:0 auto; padding:6px 30px 110px; }
+  .paper{ position:relative; max-width:760px; margin:0 auto; background:var(--paper); border:1px solid var(--line);
+          box-shadow:0 10px 24px rgba(90,68,36,.13); padding:30px 34px 32px; }
+  .kicker{ display:flex; gap:18px; font-size:11px; letter-spacing:.2em; color:var(--dim);
+           font-family:ui-monospace,Menlo,monospace; border-bottom:1px dashed var(--line); padding-bottom:12px; margin-bottom:22px; }
+  .kicker b{ color:var(--red); font-weight:400; }
+  .prose{ font-size:16.5px; line-height:2.05; }
+  .prose p{ text-indent:2em; margin-bottom:14px; }
+  .prose h1,.prose h2,.prose h3{ font-weight:400; letter-spacing:.06em; margin:24px 0 10px; }
+  .prose h1{ font-size:22px } .prose h2{ font-size:19px } .prose h3{ font-size:17px }
+  .prose blockquote{ border-left:2px solid var(--line); padding-left:16px; color:#4c4335; margin:16px 0; }
+  .prose img{ max-width:100%; display:block; margin:18px auto; border:1px solid var(--line); }
+  .prose pre{ background:#f6f0e2; padding:14px 16px; overflow:auto; font-size:14px; }
+  .prose code{ font-family:ui-monospace,Menlo,monospace; font-size:.92em; }
+  .prose iframe{ width:100%; border:0; height:clamp(460px,72vh,880px); display:block; }
+  .empty{ padding:44px 0; text-align:center; color:var(--dim); font-size:14px; letter-spacing:.08em; }
 
-    /* 木牌 */
-    .sign-row { display: flex; align-items: flex-end; gap: 28px; }
-    .sign {
-        position: relative;
-        background: linear-gradient(180deg, #3b3025, var(--wood));
-        color: #f6efdf;
-        padding: 16px 30px 14px;
-        border-radius: 3px;
-        box-shadow: 0 3px 0 #1c150f, 0 14px 26px -14px rgba(0, 0, 0, .6);
-        transform: rotate(-1.6deg);
-    }
-    .sign::before, .sign::after {
-        content: "";
-        position: absolute;
-        top: -16px;
-        width: 2px;
-        height: 16px;
-        background: rgba(43, 36, 27, .55);
-    }
-    .sign::before { left: 22px; }
-    .sign::after { right: 22px; }
-    .sign h1 {
-        font-size: clamp(32px, 5.4vw, 52px);
-        font-weight: 500;
-        letter-spacing: .3em;
-        text-indent: .3em;
-        line-height: 1;
-        text-shadow: 0 1px 0 #000;
-    }
-    .sign .sub {
-        margin-top: 8px;
-        font-family: var(--mono);
-        font-size: 10px;
-        letter-spacing: .3em;
-        color: #cdbb9d;
-    }
-    .sign-note {
-        font-family: var(--mono);
-        font-size: 11px;
-        line-height: 2;
-        color: var(--muted);
-        transform: rotate(-.6deg);
-        padding-bottom: 6px;
-    }
+  .pager{ display:flex; align-items:center; justify-content:space-between; margin:20px auto 0; max-width:760px;
+          font-size:14px; letter-spacing:.06em; }
+  .pager button{ font:inherit; color:var(--ink); background:transparent; border:0; border-bottom:1px dashed var(--line);
+                 padding:4px 2px; cursor:pointer; }
+  .pager button:hover:not(:disabled){ color:var(--red); border-bottom-color:var(--red); }
+  .pager button:disabled{ opacity:.3; cursor:default; }
+  .pager .count{ font-size:11px; color:var(--dim); font-family:ui-monospace,Menlo,monospace; letter-spacing:.2em; }
 
-    /* 挂牌 */
-    .tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 18px 16px;
-        margin: 34px 0 26px;
-        padding-top: 10px;
-    }
-    .tag {
-        position: relative;
-        background: linear-gradient(180deg, #fbf3e2, #efe1c6);
-        border: 1px solid rgba(43, 36, 27, .35);
-        border-radius: 4px 4px 12px 4px;
-        padding: 12px 16px 12px 34px;
-        font-size: 14px;
-        letter-spacing: .04em;
-        cursor: pointer;
-        transform: rotate(-2deg);
-        box-shadow: 0 3px 0 rgba(43, 36, 27, .14), 0 10px 18px -14px rgba(0, 0, 0, .7);
-        transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
-        max-width: 100%;
-    }
-    .tag:nth-child(even) { transform: rotate(1.6deg); }
-    .tag::before {
-        content: "";
-        position: absolute;
-        left: 12px;
-        top: 50%;
-        width: 9px;
-        height: 9px;
-        margin-top: -4.5px;
-        border-radius: 50%;
-        background: var(--kraft-deep);
-        box-shadow: inset 0 1px 2px rgba(0, 0, 0, .4);
-    }
-    .tag .ttc { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
-    .tag:hover { transform: rotate(0) translateY(-3px); box-shadow: 0 5px 0 rgba(43, 36, 27, .18); }
-    .tag.active {
-        background: linear-gradient(180deg, #fff8e8, #f6e6c6);
-        border-color: var(--red);
-        box-shadow: 0 0 0 2px rgba(178, 58, 44, .18), 0 5px 0 rgba(43, 36, 27, .16);
-        transform: rotate(-.4deg) translateY(-2px);
-    }
+  .mask{ position:fixed; inset:0; background:rgba(43,32,18,.25); opacity:0; visibility:hidden; transition:.24s; z-index:40; }
+  .mask.on{ opacity:1; visibility:visible; }
+  .drawer{ position:fixed; top:0; right:0; width:330px; max-width:88vw; height:100%; background:var(--paper);
+           border-left:1px solid var(--line); z-index:50; transform:translateX(102%); transition:transform .26s ease;
+           display:flex; flex-direction:column; box-shadow:-8px 0 24px rgba(90,68,36,.12); }
+  .drawer.on{ transform:none; }
+  .drawer-head{ display:flex; align-items:center; justify-content:space-between; padding:22px 22px 14px;
+                border-bottom:1px dashed var(--line); }
+  .drawer-head span{ font-size:12px; letter-spacing:.5em; color:var(--dim); }
+  .drawer-head button{ border:0; background:transparent; font-size:22px; line-height:1; cursor:pointer; color:var(--dim); }
+  .drawer-head button:hover{ color:var(--red); }
+  .nav{ overflow:auto; padding:10px 18px 26px; }
+  .nav-list{ list-style:none; }
+  .nav-item,.nav-toggle{ width:100%; text-align:left; border:0; background:transparent; font:inherit; color:var(--ink);
+      font-size:15.5px; padding:9px 0; cursor:pointer; display:flex; align-items:baseline; gap:8px; letter-spacing:.04em; }
+  .nav-item .nav-text{ border-bottom:1px dotted transparent; }
+  .nav-item:hover .nav-text{ border-bottom-color:var(--ink); }
+  .nav-item.is-active .nav-text{ color:var(--red); border-bottom:1px solid var(--red); }
+  .nav-toggle{ font-size:12px; letter-spacing:.24em; color:var(--dim); padding-top:14px; }
+  .caret{ width:6px; height:6px; border-right:1px solid currentColor; border-bottom:1px solid currentColor;
+          transform:rotate(-45deg); margin-left:auto; transition:.2s; }
+  .nav-group.open > .nav-toggle .caret{ transform:rotate(45deg); }
+  .nav-sub{ display:none; list-style:none; padding-left:14px; border-left:1px dotted var(--line); margin-left:4px; }
+  .nav-group.open > .nav-sub{ display:block; }
 
-    /* 货纸 */
-    .stall {
-        position: relative;
-        background: rgba(255, 255, 255, .22);
-        border: 1px dashed rgba(43, 36, 27, .35);
-        padding: 26px;
-        border-radius: 6px;
-    }
-    .paper {
-        position: relative;
-        background: var(--paper);
-        padding: 44px 46px 56px;
-        min-height: 380px;
-        box-shadow: 0 1px 0 rgba(0, 0, 0, .06), 0 22px 36px -30px rgba(0, 0, 0, .8);
-        background-image: linear-gradient(rgba(43, 36, 27, .035) 1px, transparent 1px);
-        background-size: 100% 30px;
-    }
-    .tape {
-        position: absolute;
-        width: 78px;
-        height: 22px;
-        background: rgba(214, 196, 154, .55);
-        border-left: 1px solid rgba(255, 255, 255, .5);
-        border-right: 1px solid rgba(255, 255, 255, .5);
-        box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
-    }
-    .tape.t1 { left: -16px; top: 16px; transform: rotate(-38deg); }
-    .tape.t2 { right: -16px; top: 16px; transform: rotate(38deg); }
-    .tape.t3 { left: -16px; bottom: 16px; transform: rotate(38deg); }
-    .tape.t4 { right: -16px; bottom: 16px; transform: rotate(-38deg); }
-
-    .kicker {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 12px;
-        font-family: var(--mono);
-        font-size: 10.5px;
-        letter-spacing: .16em;
-        color: var(--muted);
-        padding-bottom: 14px;
-        margin-bottom: 24px;
-        border-bottom: 1px dashed rgba(43, 36, 27, .25);
-    }
-    .kicker .no { color: var(--red); }
-    .kicker .open {
-        margin-left: auto;
-        color: var(--red);
-        border-bottom: 1px solid currentColor;
-        white-space: nowrap;
-    }
-    h2.doc-title {
-        font-size: 24px;
-        font-weight: 500;
-        letter-spacing: .05em;
-        line-height: 1.5;
-        margin-bottom: 22px;
-    }
-
-    .prose { font-size: 16.5px; line-height: 2; color: #332b21; overflow-wrap: break-word; }
-    .prose > :first-child { margin-top: 0; }
-    .prose p { margin: 0 0 1.1em; }
-    .prose h1, .prose h2, .prose h3 { font-weight: 500; margin: 1.7em 0 .6em; line-height: 1.55; }
-    .prose h1 { font-size: 22px; }
-    .prose h2 { font-size: 19px; }
-    .prose h3 { font-size: 17px; }
-    .prose ul, .prose ol { margin: 0 0 1.1em; padding-left: 1.5em; }
-    .prose li { margin: .3em 0; }
-    .prose blockquote {
-        margin: 0 0 1.1em;
-        padding: 8px 16px;
-        border-left: 3px solid var(--red);
-        background: rgba(178, 58, 44, .06);
-        color: #4a3f30;
-    }
-    .prose code {
-        font-family: var(--mono);
-        font-size: .88em;
-        background: rgba(43, 36, 27, .07);
-        padding: 1px 5px;
-        border-radius: 3px;
-    }
-    .prose pre {
-        background: #f4eddd;
-        border: 1px dashed rgba(43, 36, 27, .3);
-        padding: 14px 16px;
-        overflow-x: auto;
-        margin: 0 0 1.1em;
-    }
-    .prose pre code { background: none; padding: 0; }
-    .prose img { max-width: 100%; height: auto; }
-    .prose a { color: var(--red); }
-    .prose hr { border: 0; border-top: 1px dashed rgba(43, 36, 27, .3); margin: 24px 0; }
-
-    .plain { white-space: pre-wrap; word-break: break-word; font-size: 16.5px; line-height: 2; color: #332b21; }
-
-    .frame {
-        display: block;
-        width: 100%;
-        height: clamp(520px, calc(100vh - 280px), 1100px);
-        border: 1px solid rgba(43, 36, 27, .2);
-        background: #fff;
-    }
-
-    .empty { text-align: center; font-size: 14px; line-height: 2.1; color: var(--muted); padding: 60px 0; }
-
-    .seal {
-        position: absolute;
-        right: 34px;
-        bottom: 26px;
-        width: 62px;
-        height: 62px;
-        border: 2px solid rgba(178, 58, 44, .6);
-        color: rgba(178, 58, 44, .8);
-        font-size: 12px;
-        line-height: 1.25;
-        display: grid;
-        place-items: center;
-        text-align: center;
-        letter-spacing: .06em;
-        transform: rotate(-9deg);
-        border-radius: 4px;
-    }
-
-    @media (max-width: 760px) {
-        .wrap { padding: 26px 16px 70px; }
-        .sign-row { gap: 16px; }
-        .sign { padding: 12px 20px 10px; }
-        .sign-note { font-size: 10px; }
-        .tags { gap: 12px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px; }
-        .tag { flex: 0 0 auto; }
-        .paper { padding: 28px 20px 40px; }
-        .prose, .plain { font-size: 16px; line-height: 1.95; }
-        .seal { display: none; }
-        .tape { display: none; }
-    }
+  @media (max-width:640px){
+    .top{ padding:12px 18px; }
+    .head{ padding:16px 18px 12px; }
+    .head h1{ font-size:38px; }
+    .wrap{ padding:4px 16px 80px; }
+    .paper{ padding:22px 18px 24px; }
+    .prose{ font-size:16px; }
+  }
 </style>
 </head>
 <body>
-<div class="awning" aria-hidden="true"></div>
-<div class="wrap">
-    <div class="top">
-        <a href="../../index.html">← 回首页</a>
-        <span>杂谈</span>
-        <span class="fill"></span>
-        <span>地摊</span>
-    </div>
+<div class="awning"></div>
+<header class="top">
+  <a class="back" href="../../index.html">← 回首页</a>
+  <span class="crumb">杂谈</span>
+  <span class="spacer"></span>
+  <button class="burger" id="burger" aria-label="篇目"><i></i><i></i><i></i></button>
+</header>
 
-    <div class="sign-row">
-        <div class="sign">
-            <h1>地摊</h1>
-            <div class="sub">SINCE 2026 · 随便翻</div>
-        </div>
-        <p class="sign-note">没有标价<br>看完自己揣走</p>
-    </div>
-
-    <div class="tags" id="tags"></div>
-
-    <div class="stall">
-        <article class="paper" id="paper">
-            <div class="empty">摊子刚支起来…</div>
-        </article>
-    </div>
+<div class="head">
+  <h1>地 摊</h1>
+  <p>路边摊上捡来的零碎，什么都有</p>
 </div>
 
+<main class="wrap">
+  <article class="paper" id="paper">
+    <div class="kicker"><span>货号 <b id="no">--</b></span><span>来源 摊上捡的</span><span id="name"></span></div>
+    <div class="prose" id="docBody"><div class="empty">正在翻…</div></div>
+  </article>
+  <div class="pager">
+    <button id="prev" type="button">← 前一件</button>
+    <span class="count" id="count"></span>
+    <button id="next" type="button">后一件 →</button>
+  </div>
+</main>
+
+<div class="mask" id="mask"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-head"><span>摊 上 有</span><button id="close" aria-label="关闭">×</button></div>
+  <nav class="nav" id="nav"></nav>
+</aside>
+
+<script src="../marked.min.js"></script>
 <script src="../reader.js"></script>
 <script>
-    var MANIFEST = 'index.txt';
-    var tags = document.getElementById('tags');
-    var paper = document.getElementById('paper');
-    var docs = [];
-    var current = -1;
-    var token = 0;
-    var esc = Reader.escapeHtml;
+(function () {
+  var el = function (id) { return document.getElementById(id); };
+  var bodyEl = el('docBody'), navBox = el('nav'), noEl = el('no'), nameEl = el('name');
+  var prevBtn = el('prev'), nextBtn = el('next'), countEl = el('count');
+  var drawer = el('drawer'), mask = el('mask');
+  var state = { tree: null, flat: [], cur: -1 };
+  var SKIN = { bg: '#fdfaf1', ink: '#332b21', accent: '#b23a2c', line: '#cbb894', chip: '#fff8e8' };
 
-    function pad(n) { return n < 10 ? '0' + n : String(n); }
+  function setDrawer(on) {
+    drawer.classList.toggle('on', on); mask.classList.toggle('on', on);
+    drawer.setAttribute('aria-hidden', on ? 'false' : 'true');
+  }
+  el('burger').addEventListener('click', function () { setDrawer(true); });
+  el('close').addEventListener('click', function () { setDrawer(false); });
+  mask.addEventListener('click', function () { setDrawer(false); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') setDrawer(false);
+    if (e.key === 'ArrowLeft' && !prevBtn.disabled) open(state.cur - 1);
+    if (e.key === 'ArrowRight' && !nextBtn.disabled) open(state.cur + 1);
+  });
 
-    function renderTags() {
-        tags.innerHTML = '';
-        docs.forEach(function (doc, i) {
-            var el = document.createElement('div');
-            el.className = 'tag' + (i === current ? ' active' : '');
-            el.innerHTML = '<span class="ttc">' + esc(doc.title) + '</span>';
-            el.title = doc.title;
-            el.onclick = function () { open(i, true); };
-            tags.appendChild(el);
-        });
-    }
+  function empty(msg) {
+    bodyEl.innerHTML = '<div class="empty">' + msg + '</div>';
+    prevBtn.disabled = nextBtn.disabled = true; countEl.textContent = ''; noEl.textContent = '--'; nameEl.textContent = '';
+  }
+  function pager() {
+    var n = state.flat.length;
+    prevBtn.disabled = state.cur <= 0;
+    nextBtn.disabled = state.cur < 0 || state.cur >= n - 1;
+    countEl.textContent = n ? (String(state.cur + 1).padStart(2, '0') + ' / ' + String(n).padStart(2, '0')) : '';
+  }
 
-    function frame(inner) {
-        return '<span class="tape t1"></span><span class="tape t2"></span>' +
-            '<span class="tape t3"></span><span class="tape t4"></span>' + inner;
-    }
-
-    function kicker(doc, i, openUrl) {
-        return '<div class="kicker"><span class="no">货号 ' + pad(i + 1) + '</span>' +
-            '<span>品类 杂项</span><span>来源 摊上捡的</span>' +
-            (openUrl ? '<a class="open" href="' + esc(openUrl) + '" target="_blank" rel="noopener">新窗口 ↗</a>' : '') +
-            '</div>';
-    }
-
-    function open(index, pushHash) {
-        if (index < 0 || index >= docs.length) return;
-        current = index;
-        renderTags();
-        var doc = docs[index];
-        var my = ++token;
-        if (pushHash) history.replaceState(null, '', '#' + encodeURIComponent(doc.file));
-        paper.innerHTML = frame('<div class="empty">正在翻…</div>');
-
-        Reader.loadDoc(doc.file).then(function (res) {
-            if (my !== token) return;
-            var head = kicker(doc, index, res.kind === 'html' ? res.url : '') +
-                '<h2 class="doc-title">' + esc(doc.title) + '</h2>';
-            if (res.kind === 'html') {
-                paper.innerHTML = frame(head + '<iframe class="frame" src="' + esc(res.url) + '" title="' + esc(doc.title) + '"></iframe>');
-                Reader.skin(paper.querySelector('iframe'), { bg:'#fdfaf1',ink:'#332b21',accent:'#b23a2c',line:'rgba(43,36,27,.25)',chip:'#fff8e8' });
-                return;
-            }
-            var body = Reader.toHtml(res);
-            var html = body.type === 'html'
-                ? '<div class="prose">' + body.value + '</div>'
-                : '<div class="plain">' + esc(body.value) + '</div>';
-            paper.innerHTML = frame(head + html + '<div class="seal">童叟无欺</div>');
-        }).catch(function (err) {
-            if (my !== token) return;
-            paper.innerHTML = frame('<div class="empty">这篇没翻到：' + esc(err.message) + '</div>');
-        });
-    }
-
-    Reader.loadManifest(MANIFEST).then(function (list) {
-        docs = list;
-        if (!docs.length) {
-            paper.innerHTML = frame('<div class="empty">摊上还空着。<br>往 index.txt 里写一行「标题 | 文件名」，.md / .txt / .html 都行。</div>');
-            return;
-        }
-        var hash = Reader.safeDecode(location.hash.replace(/^#/, ''));
-        var idx = docs.findIndex(function (d) { return d.file === hash || d.title === hash; });
-        open(idx < 0 ? 0 : idx, false);
-    }).catch(function (err) {
-        paper.innerHTML = frame('<div class="empty">清单读不到：' + esc(err.message) + '</div>');
+  function open(i) {
+    var e = state.flat[i];
+    if (!e) return;
+    state.cur = i;
+    try { history.replaceState(null, '', '#' + encodeURIComponent(e.file)); } catch (err) {}
+    Reader.renderNav(navBox, state.tree, function (x) { open(x.index); }, i);
+    pager();
+    noEl.textContent = String(i + 1).padStart(2, '0');
+    nameEl.textContent = e.title;
+    bodyEl.innerHTML = '<div class="empty">正在翻…</div>';
+    Reader.loadDoc(e.file).then(function (res) {
+      if (res.kind === 'html') {
+        bodyEl.innerHTML = '';
+        var f = document.createElement('iframe');
+        f.src = res.url; f.title = e.title;
+        bodyEl.appendChild(f);
+        Reader.skin(f, SKIN);
+      } else {
+        var h = Reader.toHtml(res);
+        if (h.type === 'html') bodyEl.innerHTML = h.value;
+        else { bodyEl.innerHTML = ''; var p = document.createElement('div'); p.style.whiteSpace = 'pre-wrap'; p.textContent = h.value; bodyEl.appendChild(p); }
+      }
+      setDrawer(false);
+    }, function () {
+      bodyEl.innerHTML = '<div class="empty">没翻到这件：' + Reader.escapeHtml(e.file) + '</div>';
     });
+  }
+
+  prevBtn.addEventListener('click', function () { if (state.cur > 0) open(state.cur - 1); });
+  nextBtn.addEventListener('click', function () { if (state.cur < state.flat.length - 1) open(state.cur + 1); });
+
+  Reader.loadTree().then(function (tree) {
+    state.tree = tree; state.flat = tree.flat;
+    if (!tree.flat.length) { Reader.renderNav(navBox, tree, function () {}, -1); empty('摊上还空着。往 index.md 里写一行「- [标题](文件名)」。'); return; }
+    var want = 0, hash = decodeURIComponent((location.hash || '').slice(1));
+    if (hash) for (var k = 0; k < tree.flat.length; k++) {
+      if (tree.flat[k].file === hash || Reader.baseName(tree.flat[k].file) === Reader.baseName(hash)) { want = k; break; }
+    }
+    open(want);
+  }, function () { empty('没找到 index.md。'); });
+})();
 </script>
 </body>
 </html>
