@@ -61,6 +61,7 @@ life_blog 目录登记表
 6（游戏）
   config.txt（不写 link，读取 card.txt）
   card.txt：00/index → 游戏
+  入口：6/00/index.html，含三个同级游戏页：pages/五子棋.html、pages/汉诺塔.html、pages/贪吃蛇.html
 
 7（电影）
   config.txt（不写 link，读取 card.txt）
