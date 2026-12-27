@@ -1,0 +1,820 @@
+/* 素日：没有节日、也没有节气的那一天。
+   一扇窗，一天的光，几件寻常东西。（配合 pingri.js 使用） */
+
+/* ---------- 整页底色跟着时辰走 ---------- */
+html[data-stage="pingri"] body {
+    background: linear-gradient(180deg, #edf1e6 0%, #f5f3ea 42%, #f7efe1 100%) fixed;
+}
+html[data-stage="pingri"].pr-dawn body {
+    background: linear-gradient(180deg, #e6e6ef 0%, #f3eae4 46%, #f9eee0 100%) fixed;
+}
+html[data-stage="pingri"].pr-dusk body {
+    background: linear-gradient(180deg, #f0dcc9 0%, #f5e6d4 46%, #f4ead9 100%) fixed;
+}
+/* 入夜：整页跟着一起天黑 */
+html[data-stage="pingri"].pr-night {
+    --bg: #16232b;
+    --ink: #e9e4d7;
+    --ink-2: #b9c2b8;
+    --ink-3: #86958f;
+    --line: rgba(255, 255, 255, .12);
+    --card: rgba(255, 255, 255, .06);
+    --card-line: rgba(255, 255, 255, .1);
+    --chip: rgba(255, 255, 255, .08);
+    --accent: #a3c9b3;
+    --accent-soft: rgba(163, 201, 179, .14);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .25), 0 12px 34px rgba(0, 0, 0, .3);
+}
+html[data-stage="pingri"].pr-night body {
+    background: linear-gradient(180deg, #121e28 0%, #16242e 46%, #1a2b35 100%) fixed;
+}
+
+/* ---------- 舞台本体：默认是白天的配色 ---------- */
+.pr {
+    position: relative;
+    flex: 1 1 auto;
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    font-family: var(--display);
+    color: var(--pr-ink);
+    background: linear-gradient(180deg, var(--pr-sky-1) 0%, var(--pr-sky-2) 34%, var(--pr-sky-3) 66%, var(--pr-sky-4) 100%);
+
+    --pr-ink: #22302a;
+    --pr-ink-2: #4f6057;
+    --pr-ink-3: #7e8e85;
+    --pr-sky-1: #e9f0e4;
+    --pr-sky-2: #f3f3e9;
+    --pr-sky-3: #f8efdd;
+    --pr-sky-4: #f7e6cd;
+    --pr-sun: #f2cf83;
+    --pr-sun-2: #fae3b3;
+    --pr-glow: rgba(244, 214, 146, .6);
+    --pr-glow-2: rgba(244, 214, 146, .24);
+    --pr-hill-1: #dfe7d5;
+    --pr-hill-2: #cfdcc4;
+    --pr-hill-3: #b9caae;
+    --pr-sill-1: #f6efe1;
+    --pr-sill-2: #efe3cd;
+    --pr-sill-3: #e6d5b8;
+    --pr-sill-edge: #d8c5a3;
+    --pr-cloud: #ffffff;
+    --pr-cloud-op: .85;
+    --pr-cat: #2d3832;
+    --pr-cat-eye: #f1e9d6;
+    --pr-leaf: #6d955c;
+    --pr-leaf-2: #8db374;
+    --pr-stem: #5f8a52;
+    --pr-pot: #c68a63;
+    --pr-pot-2: #a26547;
+    --pr-soil: #5e4a3a;
+    --pr-book-1: #41604f;
+    --pr-book-2: #2e473a;
+    --pr-feather: #fbf8ee;
+    --pr-bird: #3a4a41;
+    --pr-drop: #9dbdcb;
+    --pr-mote: rgba(140, 125, 95, .3);
+    --pr-panel: rgba(255, 253, 247, .9);
+    --pr-panel-line: rgba(60, 70, 55, .12);
+    --pr-paper: #fbf6ea;
+    --pr-paper-ink: #2b2a24;
+    --pr-paper-src: #7c6f58;
+}
+
+.pr.m-dawn {
+    --pr-ink: #2a2a34;
+    --pr-ink-2: #55525f;
+    --pr-ink-3: #84808f;
+    --pr-sky-1: #dfe2ee;
+    --pr-sky-2: #f0e6e2;
+    --pr-sky-3: #fae8d6;
+    --pr-sky-4: #fbe0c9;
+    --pr-sun: #f5b488;
+    --pr-sun-2: #f9cfa8;
+    --pr-glow: rgba(246, 180, 136, .5);
+    --pr-glow-2: rgba(246, 180, 136, .24);
+    --pr-hill-1: #dcdde6;
+    --pr-hill-2: #cbd0da;
+    --pr-hill-3: #b8c2cc;
+    --pr-sill-1: #f6ece2;
+    --pr-sill-2: #eedfd0;
+    --pr-sill-3: #e6d1bd;
+    --pr-sill-edge: #d7bfa7;
+    --pr-cloud: #fff2ea;
+    --pr-cat: #33323c;
+    --pr-cat-eye: #f4ebe2;
+}
+
+.pr.m-dusk {
+    --pr-ink: #3a2a20;
+    --pr-ink-2: #6b5445;
+    --pr-ink-3: #93796a;
+    --pr-sky-1: #e9cfc2;
+    --pr-sky-2: #f3d3b1;
+    --pr-sky-3: #f8d6a8;
+    --pr-sky-4: #f5bf8c;
+    --pr-sun: #f0a057;
+    --pr-sun-2: #f6bb7c;
+    --pr-glow: rgba(242, 164, 92, .55);
+    --pr-glow-2: rgba(242, 150, 90, .25);
+    --pr-hill-1: #e0c6b4;
+    --pr-hill-2: #ceb2a0;
+    --pr-hill-3: #b99e8d;
+    --pr-sill-1: #f6e6d3;
+    --pr-sill-2: #edd8c0;
+    --pr-sill-3: #e3c9ab;
+    --pr-sill-edge: #d2b493;
+    --pr-cloud: #fde3cd;
+    --pr-cloud-op: .8;
+    --pr-cat: #362a24;
+    --pr-cat-eye: #f5e9da;
+    --pr-leaf: #7d8f53;
+    --pr-leaf-2: #9aa969;
+    --pr-stem: #6f804b;
+    --pr-mote: rgba(150, 110, 70, .3);
+}
+
+.pr.m-night {
+    --pr-ink: #ece7d9;
+    --pr-ink-2: #bcc4ba;
+    --pr-ink-3: #8a9994;
+    --pr-sky-1: #121e28;
+    --pr-sky-2: #182832;
+    --pr-sky-3: #213641;
+    --pr-sky-4: #2a434e;
+    --pr-glow: rgba(244, 238, 218, .34);
+    --pr-glow-2: rgba(244, 238, 218, .14);
+    --pr-hill-1: #22343f;
+    --pr-hill-2: #1b2c36;
+    --pr-hill-3: #15242d;
+    --pr-sill-1: #3a3832;
+    --pr-sill-2: #2c2a25;
+    --pr-sill-3: #23211d;
+    --pr-sill-edge: #4a463c;
+    --pr-cloud: #3a525e;
+    --pr-cloud-op: .55;
+    --pr-cat: #0f161a;
+    --pr-cat-eye: #d9dccb;
+    --pr-leaf: #5b8767;
+    --pr-leaf-2: #79a37d;
+    --pr-stem: #4d7459;
+    --pr-pot: #7d5c49;
+    --pr-pot-2: #5f4436;
+    --pr-soil: #2c2620;
+    --pr-book-1: #3a5a52;
+    --pr-book-2: #26403a;
+    --pr-feather: #e9e6d8;
+    --pr-bird: #9fb1ad;
+    --pr-drop: #7fa6b8;
+    --pr-panel: rgba(20, 32, 41, .9);
+    --pr-panel-line: rgba(255, 255, 255, .12);
+}
+
+/* ---------- 天：星、日、月、云、山 ---------- */
+.pr-sky {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.pr-stars { position: absolute; inset: 0; z-index: 0; }
+.pr-star {
+    position: absolute;
+    border-radius: 50%;
+    background: #fbf6e6;
+    box-shadow: 0 0 6px rgba(251, 246, 230, .85);
+    opacity: 0;
+}
+.pr.m-night .pr-star { animation: pr-twinkle var(--t, 3s) ease-in-out var(--dl, 0s) infinite alternate; }
+@keyframes pr-twinkle {
+    from { opacity: .1; }
+    to { opacity: var(--o, .8); }
+}
+
+.pr-sun {
+    position: absolute;
+    left: 50%;
+    top: 30%;
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle at 38% 36%, #fff8e2 0%, var(--pr-sun) 56%, var(--pr-sun-2) 100%);
+    box-shadow: 0 0 46px 14px var(--pr-glow), 0 0 150px 70px var(--pr-glow-2);
+    pointer-events: auto;
+    z-index: 1;
+    transition: left 1.2s ease, top 1.2s ease;
+}
+.pr.m-night .pr-sun { display: none; }
+.pr-sun:hover { filter: brightness(1.04); }
+.pr-sun.pulse { animation: pr-sunp .9s ease; }
+@keyframes pr-sunp {
+    0%, 100% { box-shadow: 0 0 46px 14px var(--pr-glow), 0 0 150px 70px var(--pr-glow-2); }
+    40% { box-shadow: 0 0 80px 40px var(--pr-glow), 0 0 220px 110px var(--pr-glow-2); }
+}
+
+.pr-moon {
+    position: absolute;
+    left: 50%;
+    top: 30%;
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    overflow: hidden;
+    display: none;
+    background: radial-gradient(circle at 40% 38%, #fffdf3 0%, #f1ead2 58%, #e0d8bc 100%);
+    box-shadow: 0 0 34px 8px var(--pr-glow), 0 0 96px 32px var(--pr-glow-2);
+    pointer-events: auto;
+    z-index: 1;
+    transition: left 1.2s ease, top 1.2s ease;
+}
+.pr.m-night .pr-moon { display: block; }
+.pr-moon-shade {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: #1a2b36;
+    transition: transform .6s ease;
+}
+.pr-moon.pulse { animation: pr-moonp .9s ease; }
+@keyframes pr-moonp {
+    0%, 100% { box-shadow: 0 0 34px 8px var(--pr-glow), 0 0 96px 32px var(--pr-glow-2); }
+    40% { box-shadow: 0 0 54px 20px var(--pr-glow), 0 0 140px 60px var(--pr-glow-2); }
+}
+
+.pr-clouds { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.pr-cloud {
+    position: absolute;
+    left: 0;
+    top: 16%;
+    width: 132px;
+    height: 34px;
+    border-radius: 40px;
+    background: var(--pr-cloud);
+    opacity: var(--pr-cloud-op);
+    pointer-events: auto;
+    cursor: pointer;
+    animation: pr-cloud-drift linear infinite;
+    transition: opacity .3s ease, filter .3s ease;
+}
+.pr-cloud::before, .pr-cloud::after {
+    content: "";
+    position: absolute;
+    background: inherit;
+    border-radius: 50%;
+}
+.pr-cloud::before { left: 16%; top: -52%; width: 42%; height: 130%; }
+.pr-cloud::after { left: 48%; top: -36%; width: 34%; height: 104%; }
+.pr-cloud.c0 { top: 29%; animation-duration: 220s; animation-delay: -50s; }
+.pr-cloud.c1 { top: 38%; width: 92px; height: 24px; animation-duration: 290s; animation-delay: -170s; opacity: calc(var(--pr-cloud-op) * .8); }
+.pr-cloud.c2 { top: 46%; width: 68px; height: 18px; animation-duration: 350s; animation-delay: -255s; opacity: calc(var(--pr-cloud-op) * .6); }
+.pr-cloud.puff { opacity: .35; filter: blur(1.4px); }
+.pr-cloud:hover { opacity: .95; }
+@keyframes pr-cloud-drift {
+    from { transform: translateX(-18vw); }
+    to { transform: translateX(114vw); }
+}
+
+.pr-hills {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 132px;
+    height: clamp(150px, 30vh, 280px);
+    z-index: 2;
+}
+.pr-hills svg { width: 100%; height: 100%; display: block; }
+.pr-hills .h1 { fill: var(--pr-hill-1); }
+.pr-hills .h2 { fill: var(--pr-hill-2); }
+.pr-hills .h3 { fill: var(--pr-hill-3); }
+
+/* ---------- 浮尘（夜里的萤火） ---------- */
+.pr-motes { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.pr-mote {
+    position: absolute;
+    border-radius: 50%;
+    background: var(--pr-mote);
+    filter: blur(.6px);
+    animation: pr-mote var(--d, 10s) ease-in-out var(--dl, 0s) infinite alternate;
+}
+@keyframes pr-mote {
+    from { transform: translate(0, 0); }
+    to { transform: translate(var(--mx, 20px), var(--my, -16px)); }
+}
+.pr.m-night .pr-mote {
+    background: #f6e58b;
+    filter: none;
+    box-shadow: 0 0 10px 2px rgba(246, 229, 139, .7);
+    animation: pr-mote var(--d, 10s) ease-in-out var(--dl, 0s) infinite alternate, pr-blink 2.6s ease-in-out infinite;
+}
+@keyframes pr-blink {
+    0%, 100% { opacity: .15; }
+    50% { opacity: .95; }
+}
+
+/* ---------- 鸟 ---------- */
+.pr-birds { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.pr-bird {
+    position: absolute;
+    width: 34px;
+    height: 16px;
+    cursor: pointer;
+    pointer-events: auto;
+    color: var(--pr-bird);
+    will-change: transform;
+}
+.pr-bird svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+    animation: pr-flap .52s ease-in-out infinite alternate;
+    transform-origin: 50% 70%;
+}
+.pr-bird path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pr-bird:hover svg { animation-duration: .24s; }
+@keyframes pr-flap {
+    from { transform: scaleY(1); }
+    to { transform: scaleY(.58) translateY(1px); }
+}
+
+/* ---------- 雨 ---------- */
+.pr-drops { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.pr-drop {
+    position: absolute;
+    width: 2px;
+    height: 10px;
+    border-radius: 1px;
+    background: var(--pr-drop);
+    opacity: .85;
+    animation: pr-rain 1s ease-in forwards;
+}
+@keyframes pr-rain {
+    0% { transform: translate(0, 0); opacity: 0; }
+    12% { opacity: .85; }
+    100% { transform: translate(var(--dx, 0px), var(--fall, 300px)); opacity: 0; }
+}
+
+/* ---------- 流星 ---------- */
+.pr-shoot {
+    position: absolute;
+    width: 130px;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, rgba(253, 248, 230, .95), rgba(253, 248, 230, 0));
+    transform-origin: 0 50%;
+    opacity: 0;
+    animation: pr-shoot 1.05s ease-out forwards;
+}
+@keyframes pr-shoot {
+    0% { opacity: 0; transform: translate(0, 0) rotate(-32deg); }
+    10% { opacity: .95; }
+    100% { opacity: 0; transform: translate(var(--sx, -200px), var(--sy, 120px)) rotate(-32deg); }
+}
+
+/* ---------- 羽毛 ---------- */
+.pr-feathers { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.pr-feather {
+    position: absolute;
+    width: 18px;
+    height: 30px;
+    transform: translate(-50%, -50%);
+    will-change: transform;
+}
+.pr-feather svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.pr-f { fill: var(--pr-feather); stroke: rgba(90, 80, 60, .35); stroke-width: .8; }
+.pr-fq { stroke: rgba(110, 98, 74, .45); stroke-width: .9; fill: none; }
+
+/* ---------- 左上角：日期 + 大字 + 小字 ---------- */
+.pr-head {
+    position: absolute;
+    left: 5vw;
+    top: clamp(26px, 5vh, 52px);
+    z-index: 6;
+    pointer-events: none;
+}
+.pr-crumbs { position: relative; display: inline-block; pointer-events: auto; }
+.pr-date {
+    display: inline-block;
+    padding: 4px 2px;
+    font-family: var(--display);
+    font-size: 11.5px;
+    letter-spacing: .26em;
+    color: var(--pr-ink-2);
+    cursor: pointer;
+}
+.pr-date::after {
+    content: "";
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-left: 9px;
+    border-right: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+    opacity: .55;
+    transition: transform .3s ease;
+}
+.pr-date.open::after { transform: translateY(1px) rotate(-135deg); }
+.pr-date:hover { color: var(--pr-ink); }
+
+.pr-name {
+    margin: 12px 0 0 !important;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: clamp(48px, 6vw, 86px);
+    line-height: 1.12;
+    letter-spacing: .16em;
+    color: var(--pr-ink);
+    white-space: nowrap;
+}
+.pr-seal {
+    display: inline-block;
+    vertical-align: top;
+    margin-left: 16px;
+    margin-top: .14em;
+    writing-mode: vertical-rl;
+    font-style: normal;
+    font-weight: 400;
+    font-size: 13px;
+    line-height: 1.1;
+    letter-spacing: .12em;
+    padding: 6px 5px;
+    color: #fff6ea;
+    background: #b03a2e;
+    border-radius: 4px;
+    transform: rotate(3deg);
+    box-shadow: inset 0 0 0 1px rgba(255, 240, 220, .42), 0 2px 6px rgba(0, 0, 0, .12);
+}
+.pr-line {
+    margin-top: 14px !important;
+    font-family: var(--display);
+    font-size: 12.5px;
+    letter-spacing: .22em;
+    color: var(--pr-ink-2);
+}
+
+/* 日期点开的小纸条：落在标题下面，不挡字 */
+.pr-cal {
+    position: absolute;
+    left: 0;
+    top: 100%;
+    margin-top: 12px;
+    pointer-events: auto;
+    min-width: 280px;
+    padding: 14px 18px;
+    background: var(--pr-panel);
+    border: 1px solid var(--pr-panel-line);
+    border-radius: 10px;
+    box-shadow: 0 14px 34px rgba(50, 45, 30, .14);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    font-family: var(--display);
+    font-size: 13px;
+    line-height: 2.05;
+    letter-spacing: .06em;
+    color: var(--pr-ink);
+    text-align: left;
+    white-space: nowrap;
+    animation: pr-drop-in .32s ease;
+}
+.pr-cal[hidden] { display: none; }
+.pr-cal-row { display: block; }
+.pr-cal-row + .pr-cal-row { border-top: 1px dashed var(--pr-panel-line); }
+@keyframes pr-drop-in {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- 耳语 ---------- */
+.pr-whisper {
+    position: absolute;
+    left: 50%;
+    bottom: 344px;
+    transform: translate(-50%, 6px);
+    max-width: 86%;
+    z-index: 6;
+    padding: 0 16px;
+    font-family: var(--display);
+    font-size: 14.5px;
+    letter-spacing: .2em;
+    line-height: 1.8;
+    color: var(--pr-ink);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0;
+    transition: opacity .5s ease, transform .5s ease;
+    pointer-events: none;
+}
+.pr-whisper.on { opacity: .92; transform: translate(-50%, 0); }
+
+/* ---------- 书页小签 ---------- */
+.pr-bookcard {
+    position: absolute;
+    left: 15%;
+    bottom: 286px;
+    z-index: 7;
+    max-width: 348px;
+    padding: 20px 24px 16px;
+    background: var(--pr-paper);
+    border-radius: 3px;
+    box-shadow: 0 14px 30px rgba(60, 50, 30, .2), 0 1px 0 rgba(255, 255, 255, .6) inset;
+    font-family: var(--display);
+    transform: translateY(10px) rotate(-1.4deg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .35s ease, transform .35s ease;
+}
+.pr-bookcard::before {
+    content: "";
+    position: absolute;
+    left: 10px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: rgba(176, 58, 46, .22);
+}
+.pr-bookcard.on { opacity: 1; transform: translateY(0) rotate(-1.4deg); }
+.pr-q { display: block; font-size: 16px; line-height: 1.9; letter-spacing: .06em; color: var(--pr-paper-ink); }
+.pr-src { display: block; margin-top: 10px; text-align: right; font-size: 11.5px; letter-spacing: .06em; color: var(--pr-paper-src); }
+
+/* ---------- 窗台 ---------- */
+.pr-sill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 132px;
+    z-index: 4;
+    background: linear-gradient(180deg, var(--pr-sill-1) 0%, var(--pr-sill-2) 24%, var(--pr-sill-3) 100%);
+    border-top: 1px solid var(--pr-sill-edge);
+}
+.pr-sill::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 26px;
+    background: linear-gradient(180deg, transparent, rgba(40, 35, 20, .07));
+    pointer-events: none;
+}
+.pr-sill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(180deg, rgba(120, 90, 50, .045) 0 1px, transparent 1px 10px);
+    pointer-events: none;
+}
+
+.pr-obj {
+    position: absolute;
+    bottom: calc(100% - 3px);
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    transition: transform .28s ease;
+    transform-origin: 50% 100%;
+}
+.pr-obj:hover { transform: translateY(-3px); }
+.pr-obj:active { transform: translateY(-1px) scale(.98); }
+
+/* 书 */
+.pr-book { left: 16%; width: 118px; height: 34px; }
+.pr-book-p {
+    position: absolute;
+    left: 8px;
+    right: 4px;
+    bottom: 0;
+    height: 10px;
+    background: linear-gradient(180deg, #fbf7ec, #e3d7bf);
+    border-radius: 0 0 4px 4px;
+    box-shadow: 0 2px 3px rgba(60, 45, 25, .18);
+}
+.pr-book-c {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 6px;
+    top: 2px;
+    background: linear-gradient(180deg, var(--pr-book-1), var(--pr-book-2));
+    border-radius: 4px 6px 6px 4px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -2px 0 rgba(0, 0, 0, .18), 0 6px 10px -4px rgba(50, 40, 20, .38);
+}
+.pr-book-c::before {
+    content: "";
+    position: absolute;
+    left: 14px;
+    top: 5px;
+    right: 16px;
+    height: 1px;
+    background: rgba(255, 246, 220, .3);
+    box-shadow: 0 5px 0 rgba(255, 246, 220, .16);
+}
+.pr-ribbon {
+    position: absolute;
+    left: 26px;
+    bottom: -7px;
+    width: 6px;
+    height: 17px;
+    background: #b03a2e;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+}
+
+/* 茶 */
+.pr-cup { left: 38%; width: 88px; height: 80px; }
+.pr-saucer {
+    position: absolute;
+    left: 3px;
+    bottom: 0;
+    width: 80px;
+    height: 12px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 38%, #fdfaf2 0%, #e9dfca 62%, #d5c6aa 100%);
+    box-shadow: 0 5px 8px -4px rgba(50, 40, 20, .35);
+}
+.pr-cup-b {
+    position: absolute;
+    left: 18px;
+    bottom: 9px;
+    width: 50px;
+    height: 40px;
+    border-radius: 5px 5px 24px 24px / 4px 4px 28px 28px;
+    background: linear-gradient(100deg, #fcf9f0 0%, #f1e8d5 55%, #ddd0b6 100%);
+    box-shadow: inset -5px -3px 7px rgba(130, 105, 70, .16), 0 8px 12px -7px rgba(50, 40, 20, .4);
+}
+.pr-tea {
+    display: block;
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: 1px;
+    height: 9px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 45%, #cb9b57 0%, #a8763a 72%, #90602c 100%);
+    box-shadow: inset 0 1px 2px rgba(60, 30, 0, .35);
+}
+.pr-handle {
+    position: absolute;
+    right: -14px;
+    top: 7px;
+    width: 18px;
+    height: 19px;
+    border: 4px solid #eadfc9;
+    border-left-color: transparent;
+    border-radius: 50%;
+}
+.pr-cup.sip .pr-tea { animation: pr-ripple .8s ease; }
+@keyframes pr-ripple {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.16, 1.1); }
+    100% { transform: scale(1); }
+}
+.pr-steam { position: absolute; left: 20px; bottom: 48px; width: 44px; height: 34px; pointer-events: none; }
+.pr-steam i {
+    position: absolute;
+    bottom: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255, 253, 246, .92);
+    filter: blur(3px);
+    opacity: 0;
+    animation: pr-steam 3.4s ease-out infinite;
+}
+.pr.m-night .pr-steam i { background: rgba(236, 231, 217, .7); }
+.pr-steam i:nth-child(1) { left: 4px; animation-delay: .2s; }
+.pr-steam i:nth-child(2) { left: 18px; animation-delay: 1.3s; }
+.pr-steam i:nth-child(3) { left: 32px; animation-delay: 2.4s; }
+@keyframes pr-steam {
+    0% { opacity: 0; transform: translateY(0) scale(.6); }
+    30% { opacity: .85; }
+    100% { opacity: 0; transform: translateY(-30px) scale(1.7); }
+}
+
+/* 草 */
+.pr-sprout { left: 53%; width: 124px; height: 168px; }
+.pr-sprout svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.pr-pot-shade { fill: rgba(0, 0, 0, .16); }
+.pr-pot { fill: var(--pr-pot-2); }
+.pr-pot-rim { fill: var(--pr-pot); }
+.pr-soil { fill: var(--pr-soil); }
+.pr-stem { fill: none; stroke: var(--pr-stem); stroke-width: 3; stroke-linecap: round; }
+.pr-leaf {
+    fill: var(--pr-leaf);
+    transform: scale(0);
+    transform-box: view-box;
+    transition: transform .7s cubic-bezier(.2, 1.3, .4, 1);
+}
+.pr-leaf.lt { fill: var(--pr-leaf-2); }
+.pr-leaf.on { transform: scale(1); }
+.pr-bloom {
+    opacity: 0;
+    transform: scale(0) rotate(-30deg);
+    transform-box: view-box;
+    transition: transform .9s cubic-bezier(.2, 1.4, .4, 1), opacity .5s ease;
+}
+.pr-bloom ellipse { fill: #fdfbf4; stroke: rgba(150, 130, 95, .4); stroke-width: .8; }
+.pr-bloom-eye { fill: #e8bf58; }
+.pr-sprout.bloom .pr-bloom { opacity: 1; transform: scale(1) rotate(0deg); }
+.pr-sprout.sway svg { animation: pr-sway .9s ease; transform-origin: 50% 96%; }
+@keyframes pr-sway {
+    0% { transform: rotate(0deg); }
+    25% { transform: rotate(-2.6deg); }
+    55% { transform: rotate(2.2deg); }
+    80% { transform: rotate(-1deg); }
+    100% { transform: rotate(0deg); }
+}
+
+/* 猫 */
+.pr-cat { right: 9%; width: 196px; height: 118px; }
+.pr-cat svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.pr-cat-shadow { fill: rgba(0, 0, 0, .15); }
+.pr-cat-body, .pr-cat-head, .pr-ear { fill: var(--pr-cat); }
+.pr-ear { stroke: var(--pr-cat); stroke-width: 4; stroke-linejoin: round; }
+.pr-cat-body {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: pr-breathe 3.8s ease-in-out infinite alternate;
+}
+@keyframes pr-breathe {
+    from { transform: scaleY(1); }
+    to { transform: scaleY(1.024); }
+}
+.pr-tail {
+    fill: none;
+    stroke: var(--pr-cat);
+    stroke-width: 11;
+    stroke-linecap: round;
+    transform-box: view-box;
+    transform-origin: 160px 92px;
+}
+.pr-eye { fill: none; stroke: var(--pr-cat-eye); stroke-width: 2.2; stroke-linecap: round; }
+.pr-nose { fill: var(--pr-cat-eye); opacity: .78; }
+.pr-cat.wake .pr-ear {
+    animation: pr-ear .42s ease 2;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+}
+@keyframes pr-ear {
+    0%, 100% { transform: rotate(0deg); }
+    40% { transform: rotate(-10deg); }
+    70% { transform: rotate(5deg); }
+}
+.pr-cat.wake .pr-tail { animation: pr-tail 1s ease; }
+@keyframes pr-tail {
+    0%, 100% { transform: rotate(0deg); }
+    30% { transform: rotate(-7deg); }
+    65% { transform: rotate(4deg); }
+}
+.pr-z {
+    position: absolute;
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-size: 15px;
+    color: var(--pr-ink-2);
+    pointer-events: none;
+    opacity: 0;
+    animation: pr-z 1.9s ease-out forwards;
+    animation-delay: var(--d, 0s);
+}
+@keyframes pr-z {
+    0% { opacity: 0; transform: translate(0, 0) scale(.8); }
+    25% { opacity: .8; }
+    100% { opacity: 0; transform: translate(14px, -26px) scale(1.15); }
+}
+
+/* ---------- 一次性粒子 ---------- */
+.stage .p.pr-p-sun { background: #fff3c9; border-radius: 50%; box-shadow: 0 0 10px #ffd98a; }
+.stage .p.pr-p-moon { background: #f4eed8; border-radius: 50%; box-shadow: 0 0 10px rgba(244, 238, 216, .8); }
+.stage .p.pr-p-steam { background: rgba(255, 253, 246, .85); border-radius: 50%; filter: blur(2px); }
+.stage .p.pr-p-paper { background: #e9dcc0; border-radius: 1px; }
+.stage .p.pr-p-bloom { background: #e8bf58; border-radius: 50%; box-shadow: 0 0 8px rgba(232, 191, 88, .7); }
+
+/* ---------- 焦点：键盘走到时只留一圈虚线 ---------- */
+.pr :focus { outline: none; }
+.pr :focus-visible { outline: 1px dashed var(--pr-ink-3); outline-offset: 4px; border-radius: 3px; }
+
+/* ---------- 手机 ---------- */
+@media (max-width: 759px) {
+    .pr-head { left: 5%; top: 30px; }
+    .pr-book { left: 8%; }
+    .pr-cup { left: 30%; }
+    .pr-sprout { left: 46%; }
+    .pr-cat { right: 3%; width: 168px; height: 101px; }
+    .pr-date { font-size: 22px; letter-spacing: .16em; }
+    .pr-name { margin-top: 14px !important; }
+    .pr-seal { font-size: 22px; padding: 9px 7px; margin-left: 18px; }
+    .pr-line { font-size: 21px; letter-spacing: .12em; margin-top: 16px !important; max-width: 88%; }
+    .pr-whisper { font-size: 25px; letter-spacing: .12em; bottom: 310px; }
+    .pr-cal { font-size: 23px; min-width: 0; padding: 18px 22px; margin-top: 16px; }
+    .pr-bookcard { max-width: 440px; padding: 26px 28px 22px; bottom: 300px; left: 10%; }
+    .pr-q { font-size: 27px; }
+    .pr-src { font-size: 21px; }
+    .pr-hills { height: 190px; }
+}

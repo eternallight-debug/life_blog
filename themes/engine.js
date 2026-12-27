@@ -1,5 +1,5 @@
 /* 把「今天」换成主题：选主题 → 挂 data-theme → 写横幅 → 撒装饰 → 开机动画
-   预览：?d=2026-02-17，或 ?debug=1 打开右下角下拉 */
+   预览：?d=2026-02-17；素日舞台另收 ?t=21:30（看某个时辰的光） */
 (function () {
     'use strict';
 
@@ -107,7 +107,7 @@
         var picked = rules.pick(date, cal);
         var ymd = cal.ymd(date);
 
-        // 什么也不是的日子：只有日期和农历，素色、无舞台、无动画
+        // 什么节也不是的日子：素色横幅，没有节日动画
         var isFest = !!(picked.rule && picked.priority >= 40);
         if (!isFest) {
             picked = { theme: 'neutral', name: '', line: '', priority: 0, rule: null, back: 0 };
@@ -125,6 +125,7 @@
         if (window.Fest) {
             if (picked.rule && Fest.has(picked.rule.id)) stageId = picked.rule.id;
             else if (Fest.has(picked.theme)) stageId = picked.theme;
+            else if (!isFest && Fest.has('pingri')) stageId = 'pingri';   // 寻常日子交给「素日」舞台
         }
 
         if (stageId) {
