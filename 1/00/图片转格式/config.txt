@@ -1,0 +1,5 @@
+title:图片转格式
+description:图片格式互转（WebP / PNG / JPG / TIFF / ICO），支持批量导入、全局统一宽高比例和逐张自由裁剪
+time:2026-12-27
+label:图片,格式转换,裁剪,批量
+category:工具/图片/格式

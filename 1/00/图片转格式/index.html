@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片转格式</title>
+    <style>
+        :root {
+            --bg: #f3f4f6;
+            --card: #ffffff;
+            --line: #e4e6eb;
+            --line-strong: #cfd4dc;
+            --ink: #111827;
+            --muted: #6b7280;
+            --faint: #9ca3af;
+            --accent: #1f3a5c;
+            --accent-hover: #162c47;
+            --soft: #eef2f7;
+            --danger: #c0392b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            min-height: 100%;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            font-size: 14px;
+            line-height: 1.45;
+            color: var(--ink);
+            background: var(--bg);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        button,
+        input {
+            font-family: inherit;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .app {
+            max-width: 1160px;
+            margin: 0 auto;
+            padding: 26px 20px 44px;
+        }
+
+        /* ---------- 顶栏 ---------- */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .topbar h1 {
+            font-size: 20px;
+            font-weight: 650;
+            letter-spacing: 0.2px;
+        }
+
+        /* ---------- 全局设置按钮 + 弹出卡片 ---------- */
+        .gs-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 30px;
+            padding: 0 11px;
+            border: 1px solid var(--line-strong);
+            border-radius: 8px;
+            background: #fff;
+            color: #374151;
+            font-size: 13px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.12s, border-color 0.12s;
+        }
+
+        .gs-toggle:hover {
+            background: #f7f8fa;
+            border-color: #b8c0cc;
+        }
+
+        .gs-summary {
+            color: var(--muted);
+            font-size: 12px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .gs-summary:empty {
+            display: none;
+        }
+
+        .set-row-top .gs-toggle {
+            margin-left: auto;
+        }
+
+        .modal-mask {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(17, 24, 39, 0.34);
+        }
+
+        .gs-card {
+            width: min(480px, 100%);
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            box-shadow: 0 18px 48px rgba(15, 23, 42, 0.22);
+        }
+
+        .gs-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 10px 8px 16px;
+        }
+
+        .gs-title {
+            font-size: 14px;
+            font-weight: 650;
+            color: var(--ink);
+        }
+
+        .gs-close {
+            font-size: 16px;
+        }
+
+        .gs-card-body {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 2px 16px 14px;
+        }
+
+        .gs-card-body .set-row {
+            gap: 8px 12px;
+        }
+
+        .gs-card-body .field {
+            flex-wrap: wrap;
+            row-gap: 6px;
+        }
+
+        .gs-card-body .field .label {
+            min-width: 52px;
+        }
+
+        .gs-select {
+            height: 30px;
+            max-width: min(210px, 100%);
+            min-width: 0;
+            padding: 0 8px;
+            border: 1px solid var(--line-strong);
+            border-radius: 8px;
+            background: #fff;
+            color: var(--ink);
+            font-family: inherit;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .gs-select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(31, 58, 92, 0.12);
+        }
+
+        .gs-card-foot {
+            display: flex;
+            justify-content: flex-end;
+            padding: 0 16px 14px;
+        }
+
+        .ref-mask {
+            z-index: 50;
+        }
+
+        .ref-card {
+            width: min(420px, 100%);
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            box-shadow: 0 18px 48px rgba(15, 23, 42, 0.22);
+        }
+
+        .ref-drop {
+            margin: 2px 16px 16px;
+            padding: 34px 16px;
+            border: 1.5px dashed var(--line-strong);
+            border-radius: 12px;
+            text-align: center;
+            transition: border-color 0.12s, background 0.12s;
+        }
+
+        .ref-drop.over {
+            border-color: var(--accent);
+            background: #f5f8fc;
+        }
+
+        .ref-drop p {
+            font-size: 14px;
+            color: #374151;
+            margin-bottom: 12px;
+        }
+
+        .ref-drop small {
+            display: block;
+            margin-top: 11px;
+            font-size: 12px;
+            color: var(--faint);
+        }
+
+        .num:disabled {
+            background: #f3f4f6;
+            color: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        /* ---------- 空状态拖放区 ---------- */
+        .drop {
+            border: 1.5px dashed var(--line-strong);
+            border-radius: 14px;
+            background: #fff;
+            padding: 56px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.15s, background 0.15s;
+        }
+
+        .drop:hover {
+            border-color: #9aa4b2;
+            background: #fcfdfe;
+        }
+
+        .drop p {
+            font-size: 15px;
+            color: #374151;
+            margin-bottom: 14px;
+        }
+
+        .drop .pick {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 13px;
+        }
+
+        .drop small {
+            font-size: 12.5px;
+            color: var(--faint);
+        }
+
+        /* ---------- 按钮 ---------- */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            height: 34px;
+            padding: 0 14px;
+            border: 1px solid var(--line-strong);
+            border-radius: 9px;
+            background: #fff;
+            color: #1f2937;
+            font-size: 13px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: #f7f8fa;
+            border-color: #b8c0cc;
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(0.5px);
+        }
+
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .btn.primary:hover:not(:disabled) {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        .btn.small {
+            height: 28px;
+            padding: 0 10px;
+            border-radius: 7px;
+            font-size: 12.5px;
+        }
+
+        .btn.ghost {
+            border-color: transparent;
+            background: transparent;
+            color: var(--muted);
+        }
+
+        .btn.ghost:hover:not(:disabled) {
+            background: #f1f3f5;
+            border-color: transparent;
+            color: var(--ink);
+        }
+
+        /* ---------- 工作区 ---------- */
+        .workspace {
+            display: flex;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(17, 24, 39, 0.03);
+        }
+
+        .sidebar {
+            flex: 0 0 308px;
+            width: 308px;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            border-right: 1px solid var(--line);
+            background: #fcfcfd;
+        }
+
+        .side-tools {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 9px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .side-tools .spacer {
+            flex: 1;
+        }
+
+        .filelist {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 6px;
+            max-height: 620px;
+        }
+
+        .filelist::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        .filelist::-webkit-scrollbar-thumb {
+            background: #d8dde4;
+            border-radius: 4px;
+        }
+
+        .item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 7px 7px 7px 8px;
+            border-radius: 9px;
+            cursor: pointer;
+            transition: background 0.12s;
+        }
+
+        .item:hover {
+            background: #f3f5f7;
+        }
+
+        .item.active {
+            background: var(--soft);
+        }
+
+        .item.ref {
+            box-shadow: inset 0 0 0 1px #c3cfdd;
+            background: #f2f6fa;
+        }
+
+        .item.active.ref {
+            background: #e6eef7;
+        }
+
+        .thumb {
+            flex: 0 0 40px;
+            width: 40px;
+            height: 40px;
+            border-radius: 6px;
+            border: 1px solid var(--line);
+            object-fit: cover;
+            background: repeating-conic-gradient(#eef0f3 0% 25%, #fff 0% 50%) 0 0 / 10px 10px;
+        }
+
+        .item-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .item-name {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #1f2937;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .item-meta {
+            margin-top: 2px;
+            font-size: 11px;
+            color: var(--muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .item.error .item-meta {
+            color: var(--danger);
+        }
+
+        .item-ops {
+            display: flex;
+            align-items: center;
+            gap: 1px;
+            flex: 0 0 auto;
+        }
+
+        .icon-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 23px;
+            height: 23px;
+            padding: 0;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: #9ca3af;
+            font-size: 14px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .icon-btn:hover:not(:disabled) {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .icon-btn.star.on {
+            color: #b7791f;
+        }
+
+        .icon-btn.del:hover {
+            color: var(--danger);
+            background: #fbeaea;
+        }
+
+        /* ---------- 右侧舞台 ---------- */
+        .stage {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 14px 16px 16px;
+        }
+
+        .settings {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+
+        .set-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px 16px;
+        }
+
+        .field {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-width: 0;
+        }
+
+        .field .label {
+            font-size: 12.5px;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .seg {
+            display: inline-flex;
+            border: 1px solid var(--line-strong);
+            border-radius: 8px;
+            background: #fff;
+            overflow: hidden;
+        }
+
+        .seg button {
+            height: 30px;
+            padding: 0 12px;
+            border: 0;
+            border-right: 1px solid var(--line);
+            background: transparent;
+            color: #374151;
+            font-size: 13px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.12s, color 0.12s;
+        }
+
+        .seg button:last-child {
+            border-right: 0;
+        }
+
+        .seg button:hover {
+            background: #f7f8fa;
+        }
+
+        .seg button.active {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .seg button.active + button {
+            border-left-color: transparent;
+        }
+
+        .num {
+            width: 64px;
+            height: 30px;
+            padding: 0 6px;
+            border: 1px solid var(--line-strong);
+            border-radius: 8px;
+            background: #fff;
+            color: var(--ink);
+            font-size: 13px;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .num:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(31, 58, 92, 0.12);
+        }
+
+        .num::placeholder {
+            color: #a3aab6;
+        }
+
+        .field .x {
+            color: var(--faint);
+            font-size: 12px;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: var(--faint);
+            white-space: nowrap;
+        }
+
+        input[type="range"] {
+            width: 112px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        output {
+            display: inline-block;
+            width: 24px;
+            font-size: 12px;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .ref-chip {
+            min-width: 0;
+            max-width: 100%;
+            padding: 4px 10px;
+            border-radius: 7px;
+            background: #f2f4f7;
+            color: #4b5563;
+            font-size: 12px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ---------- 预览 ---------- */
+        .preview {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .pane {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            overflow: hidden;
+            background: #fafbfc;
+        }
+
+        .pane-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 7px 11px;
+            border-bottom: 1px solid var(--line);
+            background: #f7f8fa;
+            font-size: 12.5px;
+            color: #374151;
+        }
+
+        .pane-head .meta {
+            min-width: 0;
+            font-size: 11.5px;
+            color: var(--muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .pane-body {
+            position: relative;
+            height: 360px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            background: repeating-conic-gradient(#f1f3f6 0% 25%, #fff 0% 50%) 0 0 / 18px 18px;
+        }
+
+        .pane-body img {
+            display: block;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 4px;
+            box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
+        }
+
+        .pane-body img.hidden {
+            display: none;
+        }
+
+        .pane-empty {
+            padding: 16px;
+            color: #8b93a1;
+            font-size: 13px;
+            line-height: 1.6;
+            text-align: center;
+            word-break: break-word;
+        }
+
+        .pane-empty.error-text {
+            color: var(--danger);
+        }
+
+        /* ---------- 底部操作 ---------- */
+        .actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px 12px;
+            padding-top: 2px;
+        }
+
+        .status {
+            font-size: 12.5px;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .actions .btns {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        /* ---------- 全屏拖入遮罩 ---------- */
+        .drag-mask {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px dashed #9aa4b2;
+            background: rgba(243, 244, 246, 0.88);
+            color: var(--accent);
+            font-size: 16px;
+            font-weight: 600;
+            pointer-events: none;
+        }
+
+        /* ---------- 原图上的自由裁剪框（类似 PS 裁剪工具） ---------- */
+        .pane-head-right {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .crop-reset {
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .crop-reset:hover:not(:disabled) {
+            color: var(--accent);
+            background: #e8edf4;
+        }
+
+        .crop-layer {
+            position: absolute;
+            overflow: hidden;
+            border-radius: 4px;
+            z-index: 2;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .crop-box {
+            position: absolute;
+            box-sizing: border-box;
+            border: 1.5px solid #fff;
+            outline: 1px solid rgba(31, 58, 92, 0.9);
+            box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.5);
+            cursor: grab;
+            touch-action: none;
+        }
+
+        .crop-box.dragging {
+            cursor: grabbing;
+        }
+
+        .crop-box:focus {
+            outline: 2px solid var(--accent);
+        }
+
+        .crop-box .crop-line {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.42);
+            pointer-events: none;
+        }
+
+        .crop-box .crop-line.v1,
+        .crop-box .crop-line.v2 {
+            top: 0;
+            bottom: 0;
+            width: 1px;
+        }
+
+        .crop-box .crop-line.h1,
+        .crop-box .crop-line.h2 {
+            left: 0;
+            right: 0;
+            height: 1px;
+        }
+
+        .crop-box .crop-line.v1 { left: 33.333%; }
+        .crop-box .crop-line.v2 { left: 66.666%; }
+        .crop-box .crop-line.h1 { top: 33.333%; }
+        .crop-box .crop-line.h2 { top: 66.666%; }
+
+        .crop-handle {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #fff;
+            border: 1.5px solid var(--accent);
+            border-radius: 2px;
+            box-sizing: border-box;
+            touch-action: none;
+        }
+
+        /* 手柄放在框内角上：框贴到图片边缘时也不会被裁剪层裁掉，始终可拖 */
+        .crop-handle[data-dir="nw"] { left: 0; top: 0; cursor: nwse-resize; }
+        .crop-handle[data-dir="ne"] { right: 0; top: 0; cursor: nesw-resize; }
+        .crop-handle[data-dir="sw"] { left: 0; bottom: 0; cursor: nesw-resize; }
+        .crop-handle[data-dir="se"] { right: 0; bottom: 0; cursor: nwse-resize; }
+
+        /* ---------- 响应式 ---------- */
+        @media (max-width: 880px) {
+            .workspace {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                flex: none;
+                width: 100%;
+                border-right: 0;
+                border-bottom: 1px solid var(--line);
+            }
+
+            .filelist {
+                display: flex;
+                gap: 6px;
+                overflow-x: auto;
+                overflow-y: hidden;
+                max-height: none;
+                padding: 8px;
+            }
+
+            .item {
+                flex: 0 0 232px;
+                background: #fff;
+                border: 1px solid var(--line);
+            }
+
+            .preview {
+                grid-template-columns: 1fr;
+            }
+
+            .pane-body {
+                height: 260px;
+            }
+        }
+
+        @media (max-width: 520px) {
+            .app {
+                padding: 16px 10px 28px;
+            }
+
+            .topbar h1 {
+                font-size: 18px;
+            }
+
+            .drop {
+                padding: 40px 14px;
+            }
+
+            .stage {
+                padding: 12px;
+            }
+
+            .pane-body {
+                height: 220px;
+            }
+
+            .actions {
+                align-items: stretch;
+            }
+
+            .actions .btns {
+                width: 100%;
+            }
+
+            .actions .btns .btn {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+    <header class="topbar">
+        <h1>图片转格式</h1>
+    </header>
+
+    <!-- 空状态 -->
+    <section class="drop" id="dropZone">
+        <p>拖入图片或文件夹</p>
+        <div class="pick">
+            <button type="button" class="btn" data-pick="files">选择图片</button>
+            <button type="button" class="btn" data-pick="dir">选择文件夹</button>
+        </div>
+        <small>JPG · PNG · WebP · TIFF · ICO · GIF · BMP</small>
+    </section>
+
+    <!-- 工作区 -->
+    <section class="workspace hidden" id="workspace">
+        <aside class="sidebar">
+            <div class="side-tools">
+                <button type="button" class="btn small" data-pick="files">＋ 图片</button>
+                <button type="button" class="btn small" data-pick="dir">＋ 文件夹</button>
+                <span class="spacer"></span>
+                <button type="button" class="btn small ghost" id="clearBtn">清空</button>
+            </div>
+            <div class="filelist" id="fileList"></div>
+        </aside>
+
+        <div class="stage">
+            <div class="settings">
+                <div class="set-row set-row-top">
+                    <div class="field" id="sizeField">
+                        <span class="label">尺寸</span>
+                        <input class="num" id="cwInput" type="number" min="1" max="16384" inputmode="numeric" placeholder="宽" aria-label="当前图片宽度" title="只改当前这张图（清空 = 跟随全局设置）">
+                        <span class="x">×</span>
+                        <input class="num" id="chInput" type="number" min="1" max="16384" inputmode="numeric" placeholder="高" aria-label="当前图片高度" title="只改当前这张图（清空 = 跟随全局设置）">
+                        <span class="hint" id="sizeHint">留空 = 原图</span>
+                    </div>
+                    <button type="button" class="gs-toggle" id="gsToggle" aria-haspopup="dialog" aria-controls="gsModal" title="批量设定所有图片的基础：宽高、比例、分辨率、保存格式">全局设置<span class="gs-summary" id="gsSummary"></span></button>
+                </div>
+            </div>
+
+            <div class="preview">
+                <div class="pane">
+                    <div class="pane-head">
+                        <span>原图</span>
+                        <span class="pane-head-right">
+                            <button type="button" class="icon-btn crop-reset hidden" id="cropReset" title="复位裁剪（居中、不放大）" aria-label="复位裁剪">↺</button>
+                            <span class="meta" id="origMeta"></span>
+                        </span>
+                    </div>
+                    <div class="pane-body" id="origBody">
+                        <img id="origImg" class="hidden" alt="原图" draggable="false">
+                        <div class="pane-empty" id="origEmpty">导入图片开始</div>
+                        <div class="crop-layer hidden" id="cropLayer">
+                            <div class="crop-box" id="cropBox" tabindex="0" title="拖动调整位置 · 拖四角缩放 · 滚轮缩放 · 方向键微调 · 双击复位">
+                                <span class="crop-line v1"></span><span class="crop-line v2"></span>
+                                <span class="crop-line h1"></span><span class="crop-line h2"></span>
+                                <span class="crop-handle" data-dir="nw"></span><span class="crop-handle" data-dir="ne"></span>
+                                <span class="crop-handle" data-dir="sw"></span><span class="crop-handle" data-dir="se"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="pane">
+                    <div class="pane-head">
+                        <span id="resTitle">结果 · WebP</span>
+                        <span class="meta" id="resMeta"></span>
+                    </div>
+                    <div class="pane-body">
+                        <img id="resImg" class="hidden" alt="转换结果">
+                        <div class="pane-empty hidden" id="resEmpty"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="actions">
+                <span class="status" id="statusText">就绪</span>
+                <div class="btns">
+                    <button type="button" class="btn" id="downloadOne" disabled>下载 WebP</button>
+                    <button type="button" class="btn primary hidden" id="downloadAll" disabled>下载全部 ZIP</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<!-- 全局设置卡片：批量设定所有图片的初始尺寸与保存格式，关闭后再逐张调整 -->
+<div class="modal-mask hidden" id="gsModal">
+    <div class="gs-card" role="dialog" aria-modal="true" aria-labelledby="gsTitle">
+        <div class="gs-card-head">
+            <span class="gs-title" id="gsTitle">全局设置</span>
+            <button type="button" class="icon-btn gs-close" id="gsClose" title="关闭" aria-label="关闭">×</button>
+        </div>
+        <div class="gs-card-body">
+            <div class="set-row">
+                <div class="field">
+                    <span class="label">尺寸</span>
+                    <input class="num" id="gwInput" type="number" min="1" max="16384" inputmode="numeric" placeholder="宽" aria-label="全局宽度" title="全局宽高：比例/分辨率模式按它来，随时可改">
+                    <span class="x">×</span>
+                    <input class="num" id="ghInput" type="number" min="1" max="16384" inputmode="numeric" placeholder="高" aria-label="全局高度" title="全局宽高：比例/分辨率模式按它来，随时可改">
+                </div>
+                <button type="button" class="btn small ref-pick-btn" id="refPickBtn" title="选一张图片，把它的宽高填进左边的尺寸里（只取宽高，不参与其它设置）">选择参考</button>
+            </div>
+            <div class="set-row">
+                <div class="field">
+                    <span class="label">统一</span>
+                    <div class="seg" id="targetSeg">
+                        <button type="button" data-target="none" class="active" title="不统一：每张图用自己的宽高（留空 = 原图）">不统一</button>
+                        <button type="button" data-target="ratio" title="比例：按全局宽高比，每张图按自己分辨率算出各自的宽高并裁剪">比例</button>
+                        <button type="button" data-target="resolution" title="分辨率：每张图的宽高都设为全局宽高">分辨率</button>
+                    </div>
+                </div>
+                <div class="field hidden" id="fitField">
+                    <span class="label">填充</span>
+                    <div class="seg" id="fitSeg">
+                        <button type="button" data-fit="cover" class="active">裁剪</button>
+                        <button type="button" data-fit="contain">留白</button>
+                    </div>
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="field">
+                    <span class="label">保存格式</span>
+                    <div class="seg" id="formatSeg">
+                        <button type="button" data-format="webp" class="active">WebP</button>
+                        <button type="button" data-format="png">PNG</button>
+                        <button type="button" data-format="jpg">JPG</button>
+                        <button type="button" data-format="tiff">TIFF</button>
+                        <button type="button" data-format="ico">ICO</button>
+                    </div>
+                </div>
+            </div>
+            <div class="set-row">
+                <label class="field" id="qualityField">
+                    <span class="label">质量</span>
+                    <input type="range" id="qualityRange" min="10" max="100" step="1" value="90">
+                    <output id="qualityVal">90</output>
+                </label>
+            </div>
+        </div>
+        <div class="gs-card-foot">
+            <button type="button" class="btn primary small" id="gsDone">完成</button>
+        </div>
+    </div>
+</div>
+
+<!-- 选择参考：拖入/选一张图片，只把它的宽高填进全局设置，填完即结束 -->
+<div class="modal-mask ref-mask hidden" id="refModal">
+    <div class="ref-card" role="dialog" aria-modal="true" aria-labelledby="refTitle">
+        <div class="gs-card-head">
+            <span class="gs-title" id="refTitle">选择参考</span>
+            <button type="button" class="icon-btn gs-close" id="refClose" title="关闭" aria-label="关闭">×</button>
+        </div>
+        <div class="ref-drop" id="refDrop">
+            <p>把图片拖到这里</p>
+            <button type="button" class="btn" id="refPickFile">选择图片</button>
+            <small>只取宽高填入全局设置</small>
+        </div>
+    </div>
+</div>
+<input type="file" id="refInput" accept=".jpg,.jpeg,.jfif,.png,.apng,.webp,.gif,.bmp,.avif,.tif,.tiff,.ico,image/*" hidden>
+
+<div class="drag-mask hidden" id="dragMask"><div>松开导入图片</div></div>
+
+<input type="file" id="fileInput" accept=".jpg,.jpeg,.jfif,.png,.apng,.webp,.gif,.bmp,.avif,.tif,.tiff,.ico,image/*" multiple hidden>
+<input type="file" id="dirInput" webkitdirectory multiple hidden>
+
+<script src="js/lib/pako.min.js"></script>
+<script src="js/lib/utif.js"></script>
+<script src="js/codec.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
