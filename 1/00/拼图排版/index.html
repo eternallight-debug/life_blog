@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>拼图排版</title>
+<style>
+    :root {
+        --bg: #f5f5f3;
+        --panel: #ffffff;
+        --line: #e8e8e5;
+        --line-2: #dcdcd8;
+        --text: #1f2328;
+        --muted: #8a8f98;
+        --accent: #1f2d3d;
+        --focus: #2f6fed;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font: 13px/1.4 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    }
+    button, input { font: inherit; color: inherit; }
+    .hidden { display: none !important; }
+
+    /* ---------- 顶栏 ---------- */
+    .top {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 9px 18px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--line);
+    }
+    .brand { font-size: 16px; font-weight: 700; letter-spacing: .5px; margin-right: 6px; }
+    .spacer { flex: 1 1 0; min-width: 0; }
+    .group { display: inline-flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; background: #fff; }
+    .group button {
+        border: 0;
+        background: transparent;
+        padding: 5px 10px;
+        cursor: pointer;
+        color: #3a3f46;
+        border-left: 1px solid var(--line);
+        white-space: nowrap;
+    }
+    .group button:first-child { border-left: 0; }
+    .group button:hover { background: #f3f4f5; }
+    .group button.on { background: var(--accent); color: #fff; }
+
+    /* 「其他」布局下拉 */
+    .other-wrap { position: relative; }
+    .other-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .other-btn.on:hover { background: #2a3d53; }
+    .other-pop {
+        position: absolute; top: calc(100% + 6px); left: 0; z-index: 30;
+        min-width: 98px; padding: 5px;
+        display: flex; flex-direction: column; gap: 2px;
+        background: #fff; border: 1px solid var(--line-2); border-radius: 10px;
+        box-shadow: 0 10px 30px rgba(15, 25, 40, .16);
+    }
+    .other-pop button {
+        border: 0; background: transparent; text-align: left;
+        padding: 6px 10px; border-radius: 7px; cursor: pointer; white-space: nowrap;
+    }
+    .other-pop button:hover { background: #f3f4f5; }
+    .other-pop button.on { background: var(--accent); color: #fff; }
+
+    .btn {
+        border: 1px solid var(--line-2);
+        background: #fff;
+        border-radius: 8px;
+        padding: 6px 13px;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+    .btn:hover { background: #f3f4f5; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover { background: #2a3d53; }
+    .btn.ghost { background: transparent; border-color: transparent; color: #5b636e; }
+    .btn.ghost:hover { background: #eef0f2; color: var(--text); }
+    .btn.big { padding: 11px 26px; font-size: 15px; }
+    .btn.small { padding: 4px 10px; font-size: 12px; }
+
+    .dims { display: inline-flex; align-items: center; gap: 5px; color: #5b636e; white-space: nowrap; }
+    .dims input {
+        width: 58px;
+        padding: 4px 6px;
+        border: 1px solid var(--line-2);
+        border-radius: 7px;
+        background: #fff;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+    .dims input:focus { outline: none; border-color: var(--focus); }
+    .dims .x { color: var(--muted); }
+
+    /* ---------- 参数条 ---------- */
+    .bar {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding: 7px 18px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--line);
+        min-height: 44px;
+    }
+    .slider { display: inline-flex; align-items: center; gap: 7px; color: #4a515a; white-space: nowrap; }
+    .slider input[type=range] { width: 92px; accent-color: var(--accent); margin: 0; }
+    .slider .val { min-width: 22px; color: var(--text); font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+    .bg-btn { display: inline-flex; align-items: center; gap: 6px; }
+    .bg-dot {
+        width: 15px; height: 15px;
+        border-radius: 50%;
+        border: 1px solid rgba(0,0,0,.18);
+        background: #fff;
+        flex: none;
+    }
+    .bg-dot.checker {
+        background-image: conic-gradient(#d9d9d6 25%, #fff 0 50%, #d9d9d6 0 75%, #fff 0);
+        background-size: 8px 8px;
+    }
+    .bg-dot.has-img { box-shadow: inset 0 0 0 2px #fff, 0 0 0 1px rgba(0,0,0,.16); }
+
+    .free-bar { gap: 14px; }
+    .free-bar .lbl { color: #7b828c; font-size: 12px; margin-right: -6px; }
+    #frameTools { display: inline-flex; align-items: center; gap: 8px; }
+
+    /* ---------- 背景弹层 ---------- */
+    .pop-mask {
+        position: fixed; inset: 0; z-index: 45;
+        background: rgba(20, 28, 38, .18);
+    }
+    .bg-pop {
+        position: fixed;
+        z-index: 46;
+        left: 50%; top: 110px;
+        transform: translateX(-50%);
+        width: min(336px, calc(100vw - 24px));
+        background: #fff;
+        border-radius: 14px;
+        box-shadow: 0 16px 50px rgba(15, 25, 40, .24), 0 0 0 1px rgba(15, 25, 40, .05);
+        padding: 14px 16px 12px;
+    }
+    .bg-pop .head { display: flex; align-items: center; justify-content: space-between; font-weight: 600; margin-bottom: 10px; }
+    .bg-pop .close { border: 0; background: transparent; font-size: 18px; line-height: 1; color: #8a8f98; cursor: pointer; padding: 2px 6px; }
+    .bg-pop .close:hover { color: var(--text); }
+    .bg-pop .row { display: flex; align-items: center; gap: 8px; min-height: 30px; margin-bottom: 8px; flex-wrap: wrap; }
+    .bg-pop .row .lbl { width: 34px; flex: none; color: #6b727c; }
+    .bg-pop .row input[type=range] { flex: 1; min-width: 80px; accent-color: var(--accent); margin: 0; }
+    .bg-pop .row .val { width: 34px; text-align: right; color: #4a515a; font-variant-numeric: tabular-nums; }
+    .swatch {
+        width: 22px; height: 22px; padding: 0;
+        border-radius: 50%;
+        border: 1px solid rgba(0,0,0,.16);
+        cursor: pointer;
+        position: relative;
+        flex: none;
+    }
+    .swatch.on { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--accent); }
+    .swatch[data-bg="transparent"] {
+        background-image: conic-gradient(#d9d9d6 25%, #fff 0 50%, #d9d9d6 0 75%, #fff 0);
+        background-size: 8px 8px;
+    }
+    .swatch.custom {
+        background: conic-gradient(#f55, #fd5, #5d5, #5df, #d5f, #f55);
+        overflow: hidden;
+    }
+    .swatch.custom input[type=color] {
+        position: absolute; inset: -4px; width: 30px; height: 30px; opacity: 0; cursor: pointer; border: 0; padding: 0;
+    }
+    .swatch.custom span {
+        position: absolute; inset: 5px; border-radius: 50%; background: #fff; pointer-events: none;
+    }
+    .swatch.veil { width: 18px; height: 18px; }
+    .swatch.veil.on { box-shadow: 0 0 0 2px #fff, 0 0 0 3.2px var(--accent); }
+
+    /* ---------- 画布区 ---------- */
+    #stageWrap {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+        overflow: hidden;
+        position: relative;
+    }
+    #stage {
+        display: block;
+        width: 0; height: 0;
+        border-radius: 2px;
+        box-shadow: 0 6px 30px rgba(20, 30, 45, .16), 0 0 0 1px rgba(20, 30, 45, .06);
+        background-image: conic-gradient(#e6e6e3 25%, #fbfbfa 0 50%, #e6e6e3 0 75%, #fbfbfa 0);
+        background-size: 16px 16px;
+        cursor: grab;
+        touch-action: none;
+    }
+    #stage:active { cursor: grabbing; }
+    #stage.painting { cursor: cell; }
+    #stage.tool-fill { cursor: copy; }
+    #stage.frame-edit { cursor: default; }
+    #stage.tool-adjust { cursor: grab; }
+    #stage.tool-adjust:active { cursor: grabbing; }
+    #empty { text-align: center; color: var(--muted); padding: 60px 20px; }
+    #empty p { margin: 14px 0 0; font-size: 13px; }
+
+    /* ---------- 底部缩略条 ---------- */
+    #stripWrap {
+        flex: none;
+        background: var(--panel);
+        border-top: 1px solid var(--line);
+        padding: 10px 18px;
+        overflow: hidden;
+    }
+    #strip { display: flex; align-items: center; gap: 9px; overflow-x: auto; padding: 2px; min-height: 68px; }
+    .thumb {
+        position: relative;
+        flex: none;
+        width: 64px; height: 64px;
+        border-radius: 9px;
+        cursor: pointer;
+        border: 2px solid transparent;
+        background: #f0f0ee;
+    }
+    .thumb canvas { display: block; width: 60px; height: 60px; border-radius: 7px; object-fit: cover; pointer-events: none; }
+    .thumb.sel { border-color: var(--accent); }
+    .thumb.dragging { opacity: .35; }
+    .thumb.over { outline: 2px dashed var(--focus); outline-offset: 2px; }
+    .thumb .x {
+        position: absolute; top: -6px; right: -6px;
+        width: 18px; height: 18px; line-height: 16px; padding: 0;
+        border-radius: 50%;
+        border: 1px solid var(--line-2);
+        background: #fff;
+        color: #6b7280;
+        font-size: 12px;
+        cursor: pointer;
+        display: none;
+        text-align: center;
+    }
+    .thumb:hover .x { display: block; }
+    .thumb .x:hover { background: #1f2328; color: #fff; border-color: #1f2328; }
+    .add-tile {
+        flex: none;
+        width: 60px; height: 60px;
+        margin: 2px;
+        border-radius: 9px;
+        border: 1.5px dashed var(--line-2);
+        background: transparent;
+        color: #7d848d;
+        font-size: 22px;
+        line-height: 1;
+        cursor: pointer;
+    }
+    .add-tile:hover { border-color: #9aa1aa; color: var(--text); background: #f3f4f5; }
+
+    /* ---------- 拖入遮罩 ---------- */
+    #dropMask {
+        position: fixed; inset: 0; z-index: 40;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(31, 45, 61, .32);
+        pointer-events: none;
+    }
+    #dropMask .box {
+        background: #fff; border-radius: 14px; padding: 22px 40px;
+        font-size: 16px; font-weight: 600;
+        box-shadow: 0 14px 44px rgba(15, 25, 40, .28);
+    }
+
+    @media (max-width: 720px) {
+        .top, .bar { padding: 8px 12px; gap: 8px; }
+        .slider input[type=range] { width: 64px; }
+        .brand { font-size: 15px; }
+        .dims input { width: 52px; }
+        .bg-pop { top: 84px; }
+    }
+</style>
+</head>
+<body>
+
+<header class="top">
+    <div class="brand">拼图排版</div>
+    <div class="group" id="modeSeg">
+        <button type="button" data-mode="fill" title="选一张图，在画布格子上填图；相邻同图自动合并">填充</button>
+        <button type="button" data-mode="frame" title="自己画横竖框线分出任意区域，再往区域里填图">框架</button>
+    </div>
+    <div class="other-wrap">
+        <button type="button" class="btn other-btn" id="otherBtn" title="网格 / 长图 / 横排 / 主图">其他 ▾</button>
+        <div class="other-pop hidden" id="otherPop">
+            <button type="button" data-mode="grid" title="等分格子，铺满画布">网格</button>
+            <button type="button" data-mode="stack" title="纵向依次拼接">长图</button>
+            <button type="button" data-mode="row" title="横向排成一排">横排</button>
+            <button type="button" data-mode="feature" title="第一张为主图，其余在下方排一排">主图</button>
+        </div>
+    </div>
+    <div class="group" id="colsSeg">
+        <button type="button" data-cols="2">2 列</button>
+        <button type="button" data-cols="3">3 列</button>
+        <button type="button" data-cols="4">4 列</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="dims" title="出图画布宽高（像素）">
+        <span>宽</span><input type="number" id="wInput" min="16" max="16384" step="1" value="2250">
+        <span class="x">×</span>
+        <span>高</span><input type="number" id="hInput" min="16" max="16384" step="1" value="1650">
+    </div>
+    <div class="group" id="formatSeg">
+        <button type="button" data-format="png">PNG</button>
+        <button type="button" data-format="jpg">JPG</button>
+        <button type="button" data-format="webp">WebP</button>
+    </div>
+    <button type="button" class="btn primary" id="exportBtn" disabled>导出</button>
+</header>
+
+<section class="bar hidden" id="bar">
+    <div class="group hidden" id="toolSeg">
+        <button type="button" data-tool="edit" title="填充：画格 / 合并格子　框架：画线、移动、断点、删段">编辑</button>
+        <button type="button" data-tool="fill" title="先点下方图片选中，再点画布上的格子/区域填进去">填图</button>
+        <button type="button" data-tool="adjust" title="点选图片后拖动 / 方向键微调，滚轮缩放，双击复位">调整</button>
+    </div>
+    <label class="slider">间距 <input type="range" id="gapRange" min="0" max="80" step="2" value="16"><span class="val" id="gapVal">16</span></label>
+    <label class="slider">圆角 <input type="range" id="radiusRange" min="0" max="60" step="2" value="16"><span class="val" id="radiusVal">16</span></label>
+    <div class="group" id="fillSeg">
+        <button type="button" data-fill="cover" title="填满格子，多出的部分裁掉（可在画布上拖动调整位置）">裁剪</button>
+        <button type="button" data-fill="contain" title="整张图片完整放进格子">完整</button>
+    </div>
+    <button type="button" class="btn bg-btn" id="bgBtn" title="背景颜色、背景图、模糊、遮挡">
+        <span class="bg-dot" id="bgDot"></span>背景
+    </button>
+    <div class="spacer"></div>
+    <span class="muted" id="outInfo"></span>
+    <button type="button" class="btn ghost" id="clearBtn">清空</button>
+    <button type="button" class="btn ghost" id="addBtn">+ 图片</button>
+</section>
+
+<section class="bar free-bar hidden" id="freeBar">
+    <span class="lbl">画格</span>
+    <div class="group" id="densSeg">
+        <button type="button" data-cols="8">粗</button>
+        <button type="button" data-cols="12">中</button>
+        <button type="button" data-cols="16">细</button>
+    </div>
+    <button type="button" class="btn ghost" id="freeClear">清画格</button>
+    <span class="muted" id="freeHint"></span>
+</section>
+
+<section class="bar free-bar hidden" id="frameBar">
+    <span id="frameTools">
+        <button type="button" class="btn small" id="addH">＋ 横线</button>
+        <button type="button" class="btn small" id="addV">＋ 竖线</button>
+        <button type="button" class="btn small" id="frameDel" disabled>删除</button>
+        <button type="button" class="btn small ghost" id="frameClear">清空框架</button>
+    </span>
+    <span class="muted" id="frameHint"></span>
+</section>
+
+<main id="stageWrap">
+    <div id="empty">
+        <button type="button" class="btn primary big" id="emptyPick">选择图片</button>
+        <p>也可以直接把图片拖进来</p>
+    </div>
+    <canvas id="stage" class="hidden"></canvas>
+</main>
+
+<footer id="stripWrap" class="hidden">
+    <div id="strip"></div>
+</footer>
+
+<!-- 背景设置弹层 -->
+<div id="bgMask" class="pop-mask hidden"></div>
+<div class="bg-pop hidden" id="bgPop">
+    <div class="head"><span>背景</span><button type="button" class="close" id="bgClose" aria-label="关闭">×</button></div>
+    <div class="row">
+        <span class="lbl">颜色</span>
+        <button type="button" class="swatch" data-bg="#ffffff" style="background:#ffffff" title="白"></button>
+        <button type="button" class="swatch" data-bg="#111111" style="background:#111111" title="黑"></button>
+        <button type="button" class="swatch" data-bg="#f3ede2" style="background:#f3ede2" title="米"></button>
+        <button type="button" class="swatch" data-bg="#e7eef5" style="background:#e7eef5" title="雾蓝"></button>
+        <button type="button" class="swatch" data-bg="#ffe3ea" style="background:#ffe3ea" title="浅粉"></button>
+        <button type="button" class="swatch" data-bg="transparent" title="透明"></button>
+        <button type="button" class="swatch custom" title="自定义颜色"><input type="color" id="bgCustom" value="#ffffff" aria-label="自定义背景色"><span id="bgCustomDot"></span></button>
+    </div>
+    <div class="row">
+        <span class="lbl">图片</span>
+        <button type="button" class="btn small" id="bgPickBtn">选择图片</button>
+        <button type="button" class="btn small ghost" id="bgClearImg">清除</button>
+        <span class="muted" id="bgImgName"></span>
+    </div>
+    <div class="row">
+        <span class="lbl">模糊</span>
+        <input type="range" id="bgBlurRange" min="0" max="60" step="1" value="0">
+        <span class="val" id="bgBlurVal">0</span>
+    </div>
+    <div class="row">
+        <span class="lbl">遮挡</span>
+        <button type="button" class="swatch veil" data-veil="#000000" style="background:#000000" title="黑色遮挡"></button>
+        <button type="button" class="swatch veil" data-veil="#ffffff" style="background:#ffffff" title="白色遮挡"></button>
+        <button type="button" class="swatch custom" title="自定义遮挡颜色"><input type="color" id="veilCustom" value="#000000" aria-label="自定义遮挡颜色"><span id="veilCustomDot"></span></button>
+        <input type="range" id="veilRange" min="0" max="90" step="1" value="0" title="遮挡强度">
+        <span class="val" id="veilVal">0%</span>
+    </div>
+</div>
+<input type="file" id="bgFileInput" hidden accept=".jpg,.jpeg,.jfif,.png,.apng,.webp,.gif,.bmp,.avif,.tif,.tiff,.ico,image/*">
+
+<div id="dropMask" class="hidden"><div class="box">松手导入图片</div></div>
+<input type="file" id="fileInput" multiple hidden
+       accept=".jpg,.jpeg,.jfif,.png,.apng,.webp,.gif,.bmp,.avif,.tif,.tiff,.ico,image/*">
+
+<script src="js/lib/pako.min.js"></script>
+<script src="js/lib/utif.js"></script>
+<script src="js/codec.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
