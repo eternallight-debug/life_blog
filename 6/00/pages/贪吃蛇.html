@@ -213,11 +213,12 @@
     display: none;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: 16px;
   }
   .dpad {
     display: none;
     grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, auto);
     gap: 8px;
     width: min(100%, 240px);
     margin: 4px auto 0;
@@ -244,7 +245,8 @@
     border: 1px solid var(--pill-bd);
     cursor: pointer;
     white-space: nowrap;
-    transition: background .12s, transform .08s, border-color .12s;
+    touch-action: manipulation;
+    transition: background .12s, transform .08s, border-color .12s, color .12s;
   }
   .abtn:active {
     background: var(--accent-soft);
@@ -254,28 +256,46 @@
     color: var(--accent);
     border-color: rgba(62, 224, 138, .34);
   }
+  .abtn.armed {
+    color: #ff8a7a;
+    border-color: rgba(255, 107, 90, .6);
+    background: rgba(255, 107, 90, .16);
+  }
+  [data-theme="light"] .abtn.armed { color: #c0392b; }
   .actions [hidden] { display: none !important; }
   .dpad button {
     height: 52px;
-    font-size: 16px; color: var(--text);
+    font-size: 17px; color: var(--text);
     border-radius: 14px; cursor: pointer;
     background: var(--pill-bg);
     border: 1px solid var(--pill-bd);
+    touch-action: none;
     transition: background .12s, transform .08s;
   }
+  .dpad button.on,
   .dpad button:active {
     background: var(--accent-soft);
+    border-color: rgba(62, 224, 138, .42);
     transform: scale(.94);
   }
   .dpad .up    { grid-area: 1 / 2; }
   .dpad .left  { grid-area: 2 / 1; }
-  .dpad .down  { grid-area: 2 / 2; }
   .dpad .right { grid-area: 2 / 3; }
+  .dpad .down  { grid-area: 3 / 2; }
 
   @media (max-height: 700px) {
     .app { gap: 7px; }
     .ov-title { font-size: 21px; }
     #score { font-size: 26px; }
+    .controls { gap: 12px; }
+    .dpad button { height: 46px; }
+    .abtn { height: 34px; }
+  }
+  @media (orientation: portrait) and (max-height: 600px) {
+    .controls { gap: 10px; }
+    .dpad { gap: 6px; }
+    .dpad button { height: 42px; }
+    .abtn { height: 32px; padding: 0 13px; }
   }
 
   /* ---------- 横屏：棋盘尽量占满高度，操作区放右侧 ---------- */
@@ -1538,10 +1558,34 @@
   }
 
   function syncActionButtons() {
+    disarmConfirm(restartBtn);
+    disarmConfirm(exitWildBtn);
     exitWildBtn.hidden = G.mode !== 'wild';
     if (G.phase === 'paused') actionPauseBtn.textContent = '▶ 继续';
     else if (G.phase === 'running') actionPauseBtn.textContent = '⏸ 暂停';
     else actionPauseBtn.textContent = '▶ 开始';
+  }
+
+  // 重开 / 退出癞子这类不可撤销操作：需在 2.6 秒内再点一次确认，防止误触
+  function disarmConfirm(btn) {
+    if (btn._confirmTimer) { clearTimeout(btn._confirmTimer); btn._confirmTimer = 0; }
+    if (btn.dataset.armed === '1') {
+      btn.dataset.armed = '';
+      btn.textContent = btn.dataset.idle || btn.textContent;
+      btn.classList.remove('armed');
+    }
+  }
+  function armConfirm(btn, idleText, run) {
+    if (btn.dataset.armed === '1') {
+      disarmConfirm(btn);
+      run();
+      return;
+    }
+    btn.dataset.idle = idleText;
+    btn.dataset.armed = '1';
+    btn.textContent = '确认？';
+    btn.classList.add('armed');
+    btn._confirmTimer = setTimeout(() => disarmConfirm(btn), 2600);
   }
 
   function buildModeButtons() {
@@ -1625,43 +1669,79 @@
     if (G.phase === 'running') queueDir(nd);
   }, { passive: false });
 
-  /* --- 触摸滑动 --- */
+  /* --- 方向输入（滑动 / 方向键共用） --- */
+  function submitDir(nd) {
+    if (!nd) return;
+    if (G.phase === 'ready' || G.phase === 'over') { newGame(); queueDir(nd); return; }
+    if (G.phase === 'running') queueDir(nd);
+  }
+
+  /* --- 触摸滑动：手指不抬起也能连续转向（每滑过一段就判定一次） --- */
   let touchOrigin = null;
+  const SWIPE_STEP = 22;
   stage.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 1 || (e.target && e.target.closest && e.target.closest('.overlay'))) {
+      touchOrigin = null;
+      return;
+    }
     const t = e.changedTouches[0];
     touchOrigin = { x: t.clientX, y: t.clientY };
   }, { passive: true });
 
-  stage.addEventListener('touchend', (e) => {
+  stage.addEventListener('touchmove', (e) => {
     if (!touchOrigin) return;
     const t = e.changedTouches[0];
     const dx = t.clientX - touchOrigin.x;
     const dy = t.clientY - touchOrigin.y;
-    touchOrigin = null;
-    if (Math.hypot(dx, dy) < 24) return;
-
+    if (Math.hypot(dx, dy) < SWIPE_STEP) return;
     const nd = Math.abs(dx) > Math.abs(dy)
       ? { x: dx > 0 ? 1 : -1, y: 0 }
       : { x: 0, y: dy > 0 ? 1 : -1 };
-
-    if (G.phase === 'ready' || G.phase === 'over') { newGame(); queueDir(nd); return; }
-    if (G.phase === 'running') queueDir(nd);
+    touchOrigin = { x: t.clientX, y: t.clientY };
+    submitDir(nd);
   }, { passive: true });
 
-  /* --- 屏幕方向键 --- */
+  stage.addEventListener('touchend', () => { touchOrigin = null; }, { passive: true });
+  stage.addEventListener('touchcancel', () => { touchOrigin = null; }, { passive: true });
+
+  /* --- 屏幕方向键（十字布局，支持按住滑动换方向） --- */
   const DPAD_MAP = {
     up: { x: 0, y: -1 }, down: { x: 0, y: 1 },
     left: { x: -1, y: 0 }, right: { x: 1, y: 0 },
   };
-  Array.prototype.forEach.call(document.querySelectorAll('.dpad button'), (btn) => {
+  const dpadEl = $('dpad');
+  const dpadBtns = Array.prototype.slice.call(dpadEl.querySelectorAll('button'));
+  let dpadPointer = null;
+  let dpadActive = null;
+  function dpadPress(btn) {
+    if (!btn || btn === dpadActive) return;
+    if (dpadActive) dpadActive.classList.remove('on');
+    dpadActive = btn;
+    btn.classList.add('on');
+    submitDir(DPAD_MAP[btn.dataset.dir]);
+  }
+  function dpadRelease(e) {
+    if (e && dpadPointer !== null && e.pointerId !== dpadPointer) return;
+    dpadPointer = null;
+    if (dpadActive) { dpadActive.classList.remove('on'); dpadActive = null; }
+  }
+  dpadBtns.forEach((btn) => {
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      const nd = DPAD_MAP[btn.dataset.dir];
-      if (!nd) return;
-      if (G.phase === 'ready' || G.phase === 'over') { newGame(); queueDir(nd); return; }
-      if (G.phase === 'running') queueDir(nd);
+      dpadPointer = e.pointerId;
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+      dpadPress(btn);
     });
   });
+  dpadEl.addEventListener('pointermove', (e) => {
+    if (dpadPointer === null || e.pointerId !== dpadPointer) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const btn = el && el.closest ? el.closest('.dpad button') : null;
+    if (btn) dpadPress(btn);
+  });
+  dpadEl.addEventListener('pointerup', dpadRelease);
+  dpadEl.addEventListener('pointercancel', dpadRelease);
+  window.addEventListener('pointerup', dpadRelease);
 
   /* --- 按钮 --- */
   ovBtn.addEventListener('click', () => {
@@ -1670,8 +1750,12 @@
   });
   pauseBtn.addEventListener('click', togglePause);
   actionPauseBtn.addEventListener('click', togglePause);
-  restartBtn.addEventListener('click', () => newGame());
-  exitWildBtn.addEventListener('click', exitWildMode);
+  restartBtn.addEventListener('click', () => {
+    armConfirm(restartBtn, '↻ 重开', () => newGame());
+  });
+  exitWildBtn.addEventListener('click', () => {
+    armConfirm(exitWildBtn, '退出癞子', () => exitWildMode());
+  });
 
   soundBtn.addEventListener('click', () => {
     Sfx.on = !Sfx.on;
