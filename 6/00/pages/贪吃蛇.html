@@ -213,14 +213,13 @@
     display: none;
     flex-direction: column;
     align-items: center;
-    gap: 16px;
+    gap: 18px;
   }
   .dpad {
     display: none;
     grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, auto);
     gap: 8px;
-    width: min(100%, 240px);
+    width: min(100%, 264px);
     margin: 4px auto 0;
   }
   .actions {
@@ -264,7 +263,7 @@
   [data-theme="light"] .abtn.armed { color: #c0392b; }
   .actions [hidden] { display: none !important; }
   .dpad button {
-    height: 52px;
+    height: 54px;
     font-size: 17px; color: var(--text);
     border-radius: 14px; cursor: pointer;
     background: var(--pill-bg);
@@ -278,10 +277,11 @@
     border-color: rgba(62, 224, 138, .42);
     transform: scale(.94);
   }
+  /* 紧凑布局：左/下/右相邻，上键在下方正上方，连续转弯时拇指不用跨过空区 */
   .dpad .up    { grid-area: 1 / 2; }
   .dpad .left  { grid-area: 2 / 1; }
+  .dpad .down  { grid-area: 2 / 2; }
   .dpad .right { grid-area: 2 / 3; }
-  .dpad .down  { grid-area: 3 / 2; }
 
   @media (max-height: 700px) {
     .app { gap: 7px; }
@@ -292,10 +292,10 @@
     .abtn { height: 34px; }
   }
   @media (orientation: portrait) and (max-height: 600px) {
-    .controls { gap: 10px; }
+    .controls { gap: 12px; }
     .dpad { gap: 6px; }
-    .dpad button { height: 42px; }
-    .abtn { height: 32px; padding: 0 13px; }
+    .dpad button { height: 46px; }
+    .abtn { height: 34px; padding: 0 13px; }
   }
 
   /* ---------- 横屏：棋盘尽量占满高度，操作区放右侧 ---------- */
