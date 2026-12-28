@@ -280,6 +280,35 @@
         box-shadow: 0 14px 44px rgba(15, 25, 40, .28);
     }
 
+    /* ---------- 竖屏手机 · 调整：缩放滑条 ---------- */
+    #zoomFloat {
+        display: none;
+        position: absolute;
+        left: 50%;
+        bottom: 12px;
+        transform: translateX(-50%);
+        z-index: 6;
+        align-items: center;
+        gap: 8px;
+        width: min(300px, calc(100% - 28px));
+        padding: 6px 14px;
+        background: rgba(255, 255, 255, .94);
+        border: 1px solid var(--line-2);
+        border-radius: 999px;
+        box-shadow: 0 6px 22px rgba(15, 25, 40, .16);
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+        color: #4a515a;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+    #zoomFloat .lbl { flex: none; }
+    #zoomFloat input[type=range] { flex: 1; min-width: 0; height: 28px; margin: 0; accent-color: var(--accent); }
+    #zoomFloat .val { flex: none; min-width: 42px; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+    @media (orientation: portrait) and (max-width: 900px) {
+        #zoomFloat:not(.hidden) { display: flex; }
+    }
+
     @media (max-width: 720px) {
         .top, .bar { padding: 8px 12px; gap: 8px; }
         .slider input[type=range] { width: 64px; }
@@ -373,6 +402,11 @@
         <p>也可以直接把图片拖进来</p>
     </div>
     <canvas id="stage" class="hidden"></canvas>
+    <div id="zoomFloat" class="hidden">
+        <span class="lbl">缩放</span>
+        <input type="range" id="zoomRange" min="0" max="100" step="1" value="0" aria-label="缩放当前图片">
+        <span class="val" id="zoomVal">100%</span>
+    </div>
 </main>
 
 <footer id="stripWrap" class="hidden">

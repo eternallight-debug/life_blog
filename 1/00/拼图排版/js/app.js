@@ -12,6 +12,7 @@
         freeBar: $('freeBar'), densSeg: $('densSeg'), freeClear: $('freeClear'), freeHint: $('freeHint'),
         frameBar: $('frameBar'), frameTools: $('frameTools'), addH: $('addH'), addV: $('addV'), frameDel: $('frameDel'), frameClear: $('frameClear'), frameHint: $('frameHint'),
         stageWrap: $('stageWrap'), stage: $('stage'), empty: $('empty'), emptyPick: $('emptyPick'),
+        zoomFloat: $('zoomFloat'), zoomRange: $('zoomRange'), zoomVal: $('zoomVal'),
         stripWrap: $('stripWrap'), strip: $('strip'), dropMask: $('dropMask'), fileInput: $('fileInput'),
         bgMask: $('bgMask'), bgPop: $('bgPop'), bgClose: $('bgClose'), bgCustom: $('bgCustom'), bgCustomDot: $('bgCustomDot'),
         bgPickBtn: $('bgPickBtn'), bgClearImg: $('bgClearImg'), bgImgName: $('bgImgName'), bgFileInput: $('bgFileInput'),
@@ -61,6 +62,7 @@
     let bgPopOpen = false;
     let otherPopOpen = false;
     const OTHER_LABELS = { grid: '网格', stack: '长图', row: '横排', feature: '主图' };
+    const portraitZoomMQ = window.matchMedia('(orientation: portrait) and (max-width: 900px)');
 
     function clamp01(v) { return Math.min(1, Math.max(0, v)); }
     function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
@@ -573,6 +575,35 @@
         if (Math.abs(h - dh) > 0.5) obj.v = clamp01(obj.v + dy / (h - dh));
     }
     function resetFill(obj) { obj.zoom = 1; obj.u = 0.5; obj.v = 0.5; }
+
+    // 调整工具当前选中的图（竖屏手机缩放滑条用）
+    function adjustTarget() {
+        if (!layoutCache || state.tool !== 'adjust') return null;
+        if (state.mode === 'frame') {
+            const f = state.adjFrame;
+            const r = f && f.rid != null && layoutCache.frame ? layoutCache.frame.regions[f.rid] : null;
+            if (!r || frameFillOfRegion(f.rid) !== f) return null;
+            return { obj: f, bw: r.w, bh: r.h, contain: state.fill === 'contain' };
+        }
+        if (state.mode === 'fill') {
+            const f = state.adjFree;
+            if (!f) return null;
+            const cp = freeComponents().find(c => c.fill === f);
+            if (!cp) return null;
+            const bx = freeCompBox(cp);
+            return { obj: f, bw: bx.w, bh: bx.h, contain: state.fill === 'contain' };
+        }
+        return null;
+    }
+
+    function syncZoomFloat() {
+        const t = adjustTarget();
+        els.zoomFloat.classList.toggle('hidden', !t);
+        if (!t) return;
+        const z = clamp(t.obj.zoom || 1, 1, 10);
+        els.zoomRange.value = String(Math.round(Math.log10(z) * 100));
+        els.zoomVal.textContent = Math.round(z * 100) + '%';
+    }
 
     // ------------------------------------------------------------------
     // 排版计算
@@ -1089,14 +1120,17 @@
         if (document.activeElement !== els.hInput) els.hInput.value = state.height;
         els.gapVal.textContent = state.gap;
         els.radiusVal.textContent = state.radius;
+        const adjHint = portraitZoomMQ.matches
+            ? '点格子选图 · 拖动微调 · 下方滑动条缩放 · 双击复位'
+            : '点格子选图 · 拖动/方向键微调 · 滚轮缩放 · 双击复位';
         if (m === 'fill') {
             els.freeHint.textContent = state.tool === 'edit'
                 ? '选下方图片后点/拖画格，相邻同图自动合并 · 右键擦'
-                : (state.tool === 'fill' ? '选下方图片，点格子填进去' : '点格子选图 · 拖动/方向键微调 · 滚轮缩放 · 双击复位');
+                : (state.tool === 'fill' ? '选下方图片，点格子填进去' : adjHint);
         } else if (m === 'frame') {
             els.frameHint.textContent = state.tool === 'edit'
                 ? '拖线移动 · 点交点断点 · 点一段选中删除 · 点虚线补回'
-                : (state.tool === 'fill' ? '选下方图片，点空白区域填进去' : '点区域选图 · 拖动/方向键微调 · 滚轮缩放 · 双击复位');
+                : (state.tool === 'fill' ? '选下方图片，点空白区域填进去' : adjHint.replace('点格子选图', '点区域选图'));
         }
         els.stage.classList.toggle('painting', has && m === 'fill' && (state.tool === 'edit' || state.tool === 'fill'));
         els.stage.classList.toggle('frame-edit', has && m === 'frame' && state.tool === 'edit');
@@ -1106,6 +1140,7 @@
         else if (m === 'frame' && state.tool === 'edit') els.stage.style.cursor = '';
         els.frameDel.disabled = !frameSel;
         els.frameDel.textContent = frameSel ? (frameSel.seg >= 0 ? '删掉此段' : '删掉整根') : '删除';
+        syncZoomFloat();
         syncBgDot();
         if (bgPopOpen) syncBgPop();
     }
@@ -1950,6 +1985,18 @@
         els.gapVal.textContent = state.gap;
         render();
     });
+    // 竖屏手机：滑条缩放当前选中的图（以选框中心为不动点）
+    els.zoomRange.addEventListener('input', () => {
+        const t = adjustTarget();
+        if (!t) return;
+        const z0 = t.obj.zoom || 1;
+        const z1 = clamp(Math.pow(10, Number(els.zoomRange.value) / 100), 1, 10);
+        if (Math.abs(z1 - z0) < 1e-4) return;
+        if (zoomFillAt(t.obj, t.obj.item.w, t.obj.item.h, t.bw, t.bh, t.bw / 2, t.bh / 2, z1 / z0, t.contain)) render();
+        else syncUI();
+    });
+    if (portraitZoomMQ.addEventListener) portraitZoomMQ.addEventListener('change', () => syncUI());
+
     els.radiusRange.addEventListener('input', () => {
         state.radius = Number(els.radiusRange.value);
         els.radiusVal.textContent = state.radius;
