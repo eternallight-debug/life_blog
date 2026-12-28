@@ -10,6 +10,7 @@
 <link rel="manifest" id="manifestLink">
 <style>
   :root {
+    --vh: 100vh;
     --bg: #070b14;
     --text: #e8f1ff;
     --muted: #8ba0c4;
@@ -24,6 +25,9 @@
       0 34px 70px -28px rgba(0, 0, 0, 0.92),
       inset 0 0 0 1px rgba(120, 160, 255, 0.10),
       inset 0 0 70px rgba(0, 90, 255, 0.07);
+  }
+  @supports (height: 100dvh) {
+    :root { --vh: 100dvh; }
   }
   [data-theme="light"] {
     --bg: #e9eef6;
@@ -45,6 +49,7 @@
   html, body { height: 100%; }
   body {
     margin: 0;
+    height: var(--vh);
     display: flex; align-items: center; justify-content: center;
     padding: 12px;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
@@ -203,7 +208,13 @@
   .cta:hover { filter: brightness(1.06); }
   .cta:active { transform: scale(.96); }
 
-  /* ---------- 方向键 ---------- */
+  /* ---------- 操作区（触屏） ---------- */
+  .controls {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
   .dpad {
     display: none;
     grid-template-columns: repeat(3, 1fr);
@@ -211,7 +222,39 @@
     width: min(100%, 240px);
     margin: 4px auto 0;
   }
-  @media (pointer: coarse) { .dpad { display: grid; } }
+  .actions {
+    display: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+  }
+  @media (pointer: coarse) {
+    .controls { display: flex; }
+    .dpad { display: grid; }
+    .actions { display: flex; }
+  }
+  .abtn {
+    height: 38px;
+    padding: 0 15px;
+    border-radius: 999px;
+    font: inherit; font-size: 12.5px; font-weight: 700;
+    color: var(--text);
+    background: var(--pill-bg);
+    border: 1px solid var(--pill-bd);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .12s, transform .08s, border-color .12s;
+  }
+  .abtn:active {
+    background: var(--accent-soft);
+    transform: scale(.96);
+  }
+  .abtn.warn {
+    color: var(--accent);
+    border-color: rgba(62, 224, 138, .34);
+  }
+  .actions [hidden] { display: none !important; }
   .dpad button {
     height: 52px;
     font-size: 16px; color: var(--text);
@@ -233,6 +276,42 @@
     .app { gap: 7px; }
     .ov-title { font-size: 21px; }
     #score { font-size: 26px; }
+  }
+
+  /* ---------- 横屏：棋盘尽量占满高度，操作区放右侧 ---------- */
+  @media (orientation: landscape) and (pointer: coarse) {
+    body { padding: 8px 12px; }
+    .app {
+      --side: clamp(216px, 30vw, 260px);
+      width: auto;
+      max-width: none;
+      display: grid;
+      grid-template-columns: min(calc(var(--vh) - 16px), calc(100vw - 38px - var(--side))) var(--side);
+      grid-template-rows: auto 1fr;
+      grid-template-areas:
+        "stage hud"
+        "stage controls";
+      column-gap: 14px;
+      row-gap: 6px;
+      align-items: center;
+    }
+    .hud { grid-area: hud; align-self: start; }
+    .stage { grid-area: stage; width: 100%; }
+    .controls { grid-area: controls; width: 100%; gap: 10px; }
+    .dpad { width: min(100%, 232px); margin: 0; }
+    .actions { width: 100%; }
+  }
+  @media (orientation: landscape) and (pointer: fine) {
+    .app { width: min(100%, calc(var(--vh) - 76px), 720px); }
+  }
+  @media (orientation: landscape) and (min-width: 900px) {
+    #score { font-size: 36px; }
+    .hud-meta { font-size: 12px; }
+    .ov-title { font-size: 32px; }
+    .ov-sub { font-size: 14px; }
+    .mode { padding: 9px 24px; font-size: 14px; }
+    .cta { padding: 12px 38px; font-size: 16px; }
+    .ibtn { width: 36px; height: 36px; font-size: 16px; }
   }
 </style>
 </head>
@@ -267,11 +346,18 @@
     </div>
   </main>
 
-  <div class="dpad" id="dpad">
-    <button class="up"    data-dir="up"    aria-label="向上">▲</button>
-    <button class="left"  data-dir="left"  aria-label="向左">◀</button>
-    <button class="down"  data-dir="down"  aria-label="向下">▼</button>
-    <button class="right" data-dir="right" aria-label="向右">▶</button>
+  <div class="controls" id="controls">
+    <div class="dpad" id="dpad">
+      <button class="up"    data-dir="up"    aria-label="向上">▲</button>
+      <button class="left"  data-dir="left"  aria-label="向左">◀</button>
+      <button class="down"  data-dir="down"  aria-label="向下">▼</button>
+      <button class="right" data-dir="right" aria-label="向右">▶</button>
+    </div>
+    <div class="actions" id="actions">
+      <button class="abtn" id="restartBtn" type="button" aria-label="重新开始">↻ 重开</button>
+      <button class="abtn" id="actionPauseBtn" type="button" aria-label="暂停或继续">⏸ 暂停</button>
+      <button class="abtn warn" id="exitWildBtn" type="button" aria-label="退出癞子模式" hidden>退出癞子</button>
+    </div>
   </div>
 </div>
 
@@ -380,6 +466,12 @@
   const themeBtn  = $('themeBtn');
   const bFast     = $('bFast');
   const bSlow     = $('bSlow');
+  const restartBtn    = $('restartBtn');
+  const actionPauseBtn = $('actionPauseBtn');
+  const exitWildBtn   = $('exitWildBtn');
+
+  const coarsePointer = window.matchMedia('(pointer: coarse)');
+  const portraitScreen = window.matchMedia('(orientation: portrait)');
 
   /* =====================================================================
      5. 工具
@@ -1421,7 +1513,7 @@
     } else if (G.phase === 'paused') {
       overlay.classList.remove('hide');
       ovTitle.textContent = '已暂停';
-      ovSub.textContent = '按空格或点击按钮继续';
+      ovSub.textContent = coarsePointer.matches ? '点击按钮继续' : '按空格或点击按钮继续';
       ovBtn.textContent = '继续游戏';
       modesEl.hidden = true;
       pauseBtn.textContent = '▶';
@@ -1441,7 +1533,15 @@
       modesEl.hidden = false;
       pauseBtn.textContent = '⏸';
     }
+    syncActionButtons();
     updateHud();
+  }
+
+  function syncActionButtons() {
+    exitWildBtn.hidden = G.mode !== 'wild';
+    if (G.phase === 'paused') actionPauseBtn.textContent = '▶ 继续';
+    else if (G.phase === 'running') actionPauseBtn.textContent = '⏸ 暂停';
+    else actionPauseBtn.textContent = '▶ 开始';
   }
 
   function buildModeButtons() {
@@ -1463,6 +1563,7 @@
         Array.prototype.forEach.call(modesEl.children, (c) => {
           c.classList.toggle('on', c.dataset.mode === key);
         });
+        syncActionButtons();
         Sfx.turn();
       });
       modesEl.appendChild(btn);
@@ -1483,8 +1584,9 @@
     const k = (e.key || '').toLowerCase();
 
     // --- 癞子模式：按 1~7 锁定之后新刷新果实的颜色（红橙黄绿青蓝紫，一直保持） ---
+    // 竖屏 / 触屏设备没有键盘输入，不提供这个彩蛋
     if (k >= '1' && k <= '7') {
-      if (G.mode === 'wild') {
+      if (G.mode === 'wild' && !coarsePointer.matches && !portraitScreen.matches) {
         G.wildColor = parseInt(k, 10) - 1;
         e.preventDefault();
         return;
@@ -1567,6 +1669,9 @@
     else newGame();
   });
   pauseBtn.addEventListener('click', togglePause);
+  actionPauseBtn.addEventListener('click', togglePause);
+  restartBtn.addEventListener('click', () => newGame());
+  exitWildBtn.addEventListener('click', exitWildMode);
 
   soundBtn.addEventListener('click', () => {
     Sfx.on = !Sfx.on;
@@ -1629,7 +1734,7 @@
       short_name: '贪吃蛇',
       start_url: '.', scope: '.',
       display: 'standalone',
-      orientation: 'portrait',
+      orientation: 'any',
       background_color: '#070b14',
       theme_color: '#070b14',
       icons: [
