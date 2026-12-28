@@ -1,0 +1,3222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f1ebde">
+<title>纸上迷宫</title>
+<style>
+  :root{
+    --paper:#f1ebde;
+    --sheet:#fdfbf5;
+    --ink:#3a3833;
+    --muted:#7c7669;
+    --line:rgba(58,56,51,.12);
+    --coral:#e5533a;
+    --amber:#e3a13a;
+    --sage:#7f9d78;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    min-height:100dvh;
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background-color:var(--paper);
+    background-image:
+      radial-gradient(1000px 640px at 10% -8%, rgba(255,248,230,.95), transparent 62%),
+      radial-gradient(900px 660px at 94% 106%, rgba(221,199,158,.55), transparent 58%),
+      radial-gradient(rgba(58,56,51,.085) 1px, transparent 1.3px);
+    background-size:auto, auto, 22px 22px;
+    background-attachment:fixed, fixed, fixed;
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+    overscroll-behavior:none;
+    user-select:none;
+    -webkit-user-select:none;
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+  }
+  #app{
+    height:100vh;
+    height:100dvh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    padding:12px 12px max(12px, env(safe-area-inset-bottom, 12px));
+  }
+
+  /* 纸张 */
+  .sheet{
+    position:relative;
+    padding:16px 20px 18px;
+    background:var(--sheet);
+    border:1px solid rgba(58,56,51,.09);
+    border-radius:26px;
+    box-shadow:
+      0 26px 62px -30px rgba(58,56,51,.48),
+      0 3px 12px rgba(58,56,51,.05),
+      inset 0 1px 0 rgba(255,255,255,.85);
+  }
+  .sheet::before{
+    content:"";
+    position:absolute;
+    top:-11px;
+    left:50%;
+    width:96px;
+    height:22px;
+    transform:translateX(-50%) rotate(-1.6deg);
+    background:repeating-linear-gradient(45deg, rgba(226,164,70,.42) 0 6px, rgba(243,201,124,.42) 6px 12px);
+    clip-path:polygon(0 14%, 3.5% 0, 96.5% 0, 100% 14%, 100% 86%, 96.5% 100%, 3.5% 100%, 0 86%);
+    opacity:.88;
+    pointer-events:none;
+  }
+  #frame{display:flex; flex-direction:column; gap:4px;}
+
+  /* 顶栏 */
+  #hud{
+    height:38px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:6px;
+    padding:0 1px;
+    white-space:nowrap;
+  }
+  .hud-left{
+    display:flex;
+    align-items:baseline;
+    gap:7px;
+    min-width:0;
+    font-variant-numeric:tabular-nums;
+  }
+  .chip{
+    align-self:center;
+    padding:5px 7px;
+    border-radius:7px;
+    background:rgba(58,56,51,.07);
+    font-size:11.5px;
+    font-weight:650;
+    line-height:1;
+    letter-spacing:.03em;
+    color:var(--ink);
+  }
+  #time{
+    font-size:16.5px;
+    font-weight:650;
+    letter-spacing:.02em;
+  }
+  .hud-left .dot{color:#b3ac9e;}
+  #steps{font-size:12.5px; color:var(--muted);}
+
+  .star-count{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    padding:5px 8px 5px 7px;
+    border-radius:999px;
+    background:rgba(58,56,51,.055);
+    color:#a29b8d;
+    font-size:12px;
+    font-weight:650;
+    line-height:1;
+    font-variant-numeric:tabular-nums;
+    transition:background-color .25s ease, color .25s ease;
+  }
+  .star-count svg{width:13px; height:13px; fill:currentColor; flex:none;}
+  .star-count.on{color:#d28d20; background:rgba(227,161,58,.15);}
+  .star-count.full{color:#c57f16; background:rgba(227,161,58,.26);}
+
+  .actions{display:flex; align-items:center; gap:1px;}
+  button{
+    font:inherit;
+    font-size:12.5px;
+    line-height:1;
+    color:var(--muted);
+    background:transparent;
+    border:0;
+    border-radius:8px;
+    padding:6px 7px;
+    cursor:pointer;
+    transition:color .15s, background-color .15s, transform .08s;
+  }
+  button:hover{color:var(--ink); background:rgba(58,56,51,.06);}
+  button:active{transform:translateY(1px);}
+  button:focus-visible{outline:2px solid var(--coral); outline-offset:2px;}
+  button[hidden]{display:none;}
+  .icon-btn{
+    width:27px;
+    height:27px;
+    padding:0;
+    display:grid;
+    place-items:center;
+  }
+  #app.sound-off .snd-on{display:none;}
+  #app:not(.sound-off) .snd-off{display:none;}
+
+  /* 画布 */
+  .stage{position:relative;}
+  canvas{display:block; touch-action:none; border-radius:5px;}
+  #toast{
+    position:absolute;
+    left:50%;
+    top:10px;
+    z-index:3;
+    transform:translate(-50%, -6px);
+    padding:7px 12px;
+    border-radius:999px;
+    background:rgba(58,56,51,.87);
+    color:#fbf8f0;
+    font-size:12.5px;
+    line-height:1.1;
+    letter-spacing:.02em;
+    white-space:nowrap;
+    pointer-events:none;
+    opacity:0;
+    transition:opacity .2s ease, transform .2s ease;
+    box-shadow:0 6px 18px -8px rgba(58,56,51,.55);
+  }
+  #toast.show{opacity:1; transform:translate(-50%, 0);}
+
+  /* 方向键：触屏设备，或竖屏的窄窗口（手机/竖起来的窗口）都显示；开合由 layout() 的 .pad-on 决定 */
+  #pad{
+    display:none;
+    --pad-w:clamp(56px, 17vw, 76px);
+    --pad-h:clamp(46px, 13.5vw, 62px);
+    --pad-gap:clamp(7px, 2.2vw, 10px);
+    grid-template-columns:repeat(3, var(--pad-w));
+    grid-template-rows:repeat(2, var(--pad-h));
+    gap:var(--pad-gap);
+    justify-content:center;
+    margin-top:2px;
+    touch-action:none;
+  }
+  #app.pad-on #pad{display:grid;}
+  #pad button{
+    display:grid;
+    place-items:center;
+    padding:0;
+    font-size:clamp(20px, 5.4vw, 27px);
+    color:#6b655a;
+    background:rgba(253,251,245,.8);
+    border:1px solid var(--line);
+    border-radius:14px;
+    box-shadow:0 6px 16px -12px rgba(58,56,51,.45);
+    touch-action:none;
+  }
+  #pad button:hover{background:rgba(253,251,245,.98); color:var(--ink);}
+  #pad button.down,
+  #pad button.down:hover{background:rgba(58,56,51,.11); color:var(--ink); transform:scale(.95);}
+  #pad [data-dir="up"]{grid-column:2; grid-row:1;}
+  #pad [data-dir="left"]{grid-column:1; grid-row:2;}
+  #pad [data-dir="down"]{grid-column:2; grid-row:2;}
+  #pad [data-dir="right"]{grid-column:3; grid-row:2;}
+
+  /* 通关卡片 */
+  #win{
+    position:fixed;
+    inset:0;
+    z-index:10;
+    display:grid;
+    place-items:center;
+    padding:20px;
+    background:rgba(241,235,222,.72);
+    -webkit-backdrop-filter:blur(5px);
+    backdrop-filter:blur(5px);
+    animation:fadeIn .22s ease both;
+  }
+  #win[hidden]{display:none;}
+  .win-card{
+    position:relative;
+    width:min(320px, 88vw);
+    padding:25px 24px 22px;
+    text-align:center;
+    background:var(--sheet);
+    border:1px solid rgba(58,56,51,.1);
+    border-radius:24px;
+    box-shadow:
+      0 30px 70px -26px rgba(58,56,51,.44),
+      0 2px 6px rgba(58,56,51,.05);
+    animation:pop .32s cubic-bezier(.2,.9,.3,1.15) both;
+  }
+  .win-card::before{
+    content:"";
+    position:absolute;
+    top:-10px;
+    left:50%;
+    width:74px;
+    height:19px;
+    transform:translateX(-50%) rotate(1.4deg);
+    background:repeating-linear-gradient(45deg, rgba(226,164,70,.46) 0 5px, rgba(243,201,124,.46) 5px 10px);
+    clip-path:polygon(0 14%, 4% 0, 96% 0, 100% 14%, 100% 86%, 96% 100%, 4% 100%, 0 86%);
+  }
+  .win-kicker{
+    font-size:11.5px;
+    font-weight:650;
+    letter-spacing:.13em;
+    color:var(--muted);
+  }
+  .win-title{
+    margin-top:3px;
+    font-family:"Songti SC","Noto Serif SC","STSong","SimSun",serif;
+    font-size:31px;
+    font-weight:700;
+    letter-spacing:.16em;
+    text-indent:.16em;
+    line-height:1.25;
+  }
+  .win-stars{
+    display:flex;
+    justify-content:center;
+    gap:6px;
+    margin-top:6px;
+  }
+  .win-stars svg{
+    width:26px;
+    height:26px;
+    fill:rgba(58,56,51,.13);
+  }
+  .win-stars svg.on{
+    fill:#e6a030;
+    opacity:0;
+    transform:scale(.4) rotate(-25deg);
+    animation:starPop .44s cubic-bezier(.2,1.35,.4,1) forwards;
+  }
+  .win-stats{
+    margin-top:4px;
+    display:flex;
+    align-items:baseline;
+    justify-content:center;
+    gap:10px;
+  }
+  .win-stats strong{
+    font-size:31px;
+    font-weight:700;
+    letter-spacing:.01em;
+    font-variant-numeric:tabular-nums;
+  }
+  .win-stats span{font-size:13.5px; color:var(--muted);}
+  .win-rate{
+    margin-top:2px;
+    font-size:12.5px;
+    color:var(--muted);
+  }
+  .win-best{
+    margin-top:3px;
+    min-height:19px;
+    font-size:12.5px;
+    color:var(--muted);
+  }
+  .win-actions{margin-top:14px; display:flex; gap:8px;}
+  .win-actions button{
+    flex:1;
+    padding:11px 10px;
+    font-size:14px;
+    border-radius:12px;
+    background:rgba(58,56,51,.07);
+    color:var(--ink);
+  }
+  #nextBtn{background:var(--ink); color:#fcfaf4;}
+  #nextBtn:hover{background:#2b2925; color:#fff;}
+  #againBtn:hover{background:rgba(58,56,51,.12);}
+
+  @keyframes fadeIn{from{opacity:0;} to{opacity:1;}}
+  @keyframes pop{
+    from{opacity:0; transform:translateY(10px) scale(.96);}
+    to{opacity:1; transform:none;}
+  }
+  @keyframes starPop{to{opacity:1; transform:none;}}
+
+  @media (max-width:520px){
+    .sheet{padding:14px 11px 12px; border-radius:22px;}
+    #hud{gap:4px;}
+    .hud-left{gap:5px;}
+    .chip{padding:4px 6px; font-size:11px;}
+    #time{font-size:16px;}
+    #steps{font-size:12px;}
+    .star-count{gap:3px; padding:4px 6px 4px 5px; font-size:11.5px;}
+    .actions button{padding:6px 4px; font-size:12px;}
+    .icon-btn{width:23px; height:25px;}
+    .win-card{padding:23px 20px 20px;}
+  }
+  /* 横屏矮视口（手机横放等）：顶栏收紧，把高度让给画布 */
+  #app.compact{padding:6px 12px;}
+  #app.compact .sheet{padding:10px 14px; border-radius:20px;}
+  #app.compact .sheet::before{width:76px; height:18px; top:-9px;}
+  #app.compact #hud{height:32px; gap:2px;}
+  #app.compact .hud-left{gap:4px;}
+  #app.compact .chip{padding:3px 5px; font-size:10.5px;}
+  #app.compact #time{font-size:14.5px;}
+  #app.compact #steps{font-size:11px;}
+  #app.compact .star-count{padding:3px 6px 3px 5px; gap:3px; font-size:11px;}
+  #app.compact .star-count svg{width:11px; height:11px;}
+  #app.compact .actions button{padding:5px 4px; font-size:11.5px;}
+  #app.compact .icon-btn{width:22px; height:24px;}
+  #app.compact #toast{top:3px; padding:5px 10px; font-size:11.5px;}
+  @media (max-width:380px){
+    .hud-left{gap:4px;}
+    .hud-left .dot{display:none;}
+    .actions button{padding:6px 3px;}
+  }
+  @media (max-width:340px){
+    #hud{gap:2px;}
+    .hud-left{flex-shrink:0;}
+    .chip{padding:4px 5px;}
+    #steps{display:none;}
+    .actions button{padding:6px 2px;}
+  }
+  /* 极窄屏（折叠屏外屏等，≤310px）：顶栏折成两行，不挤出横向滚动条 */
+  @media (max-width:310px){
+    #hud{height:auto; flex-wrap:wrap; row-gap:3px; column-gap:6px; justify-content:center; padding:2px 0;}
+    .actions{flex-basis:100%; justify-content:center;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    #win,.win-card{animation:none;}
+    .win-stars svg.on{opacity:1; transform:none; animation:none;}
+    button,#toast,.star-count{transition:none;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="sheet" class="sheet">
+    <div id="frame">
+      <header id="hud">
+        <div class="hud-left">
+          <span id="levelChip" class="chip">第 1 关</span>
+          <span id="time">00:00</span>
+          <span class="dot">·</span>
+          <span id="steps">0 步</span>
+        </div>
+        <div id="starBox" class="star-count" title="集齐星星，打开出口">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8c1 6.2 3.9 9.1 10.2 10.2-6.3 1.1-9.2 4-10.2 10.2C11 15.9 8.1 13 1.8 12 8.1 10.9 11 8 12 1.8z"/></svg>
+          <span id="starText">0/3</span>
+        </div>
+        <nav class="actions" aria-label="操作">
+          <button id="hintBtn" type="button" title="显示路线（H）">提示</button>
+          <button id="restartBtn" type="button" title="重新开始（R）">重来</button>
+          <button id="newBtn" type="button" title="换一座同难度迷宫（N）">换迷宫</button>
+          <button id="soundBtn" class="icon-btn" type="button" title="声音（M）" aria-label="声音" aria-pressed="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 9.2v5.6h3.8l4.7 3.8V5.4L7.8 9.2H4z" fill="currentColor" stroke="none"/>
+              <path class="snd-on" d="M15.8 8.6a4.8 4.8 0 0 1 0 6.8M18.3 6.2a8.3 8.3 0 0 1 0 11.6"/>
+              <path class="snd-off" d="M16 9.2l5 5.6M21 9.2l-5 5.6"/>
+            </svg>
+          </button>
+        </nav>
+      </header>
+      <div id="stage" class="stage">
+        <canvas id="maze" aria-label="迷宫"></canvas>
+        <div id="toast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="pad" aria-label="方向键">
+    <button type="button" data-dir="up" aria-label="上">↑</button>
+    <button type="button" data-dir="left" aria-label="左">←</button>
+    <button type="button" data-dir="down" aria-label="下">↓</button>
+    <button type="button" data-dir="right" aria-label="右">→</button>
+  </div>
+
+  <div id="win" hidden>
+    <div class="win-card" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+      <div class="win-kicker" id="winKicker">第 1 关 · 完成</div>
+      <div class="win-title" id="winTitle">通关</div>
+      <div class="win-stars" id="winStars" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 1.8c1 6.2 3.9 9.1 10.2 10.2-6.3 1.1-9.2 4-10.2 10.2C11 15.9 8.1 13 1.8 12 8.1 10.9 11 8 12 1.8z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M12 1.8c1 6.2 3.9 9.1 10.2 10.2-6.3 1.1-9.2 4-10.2 10.2C11 15.9 8.1 13 1.8 12 8.1 10.9 11 8 12 1.8z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M12 1.8c1 6.2 3.9 9.1 10.2 10.2-6.3 1.1-9.2 4-10.2 10.2C11 15.9 8.1 13 1.8 12 8.1 10.9 11 8 12 1.8z"/></svg>
+      </div>
+      <div class="win-stats">
+        <strong id="winTime">00:00</strong>
+        <span id="winMeta">0 步</span>
+      </div>
+      <div class="win-rate" id="winRate"></div>
+      <div class="win-best" id="winBest"></div>
+      <div class="win-actions">
+        <button id="nextBtn" type="button">下一关</button>
+        <button id="againBtn" type="button">再来一次</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LEVEL_SIZES = [11, 13, 15, 17, 19, 21];
+  var STARS = 3;
+  var MOVE_MS = 104;          // 每走一格的时间
+  var INK_MOVE_MS = 118;      // 墨渍挪一格的动画时间（它只在玩家走完一步后才挪一步）
+  var STUB = 0.42;            // 入口/出口短廊长度（单位：格）
+  var TAU = Math.PI * 2;
+
+  var INK = '#3a3833';
+  var CORAL = '#e5533a';
+  var AMBER = '#e3a13a';
+  var SAGE = '#7f9d78';
+  var BLUE = '#4f86a6';
+  var PORTAL_COLORS = [BLUE, SAGE];
+  var GATE = '#8a6a4f';       // 栅栏门 / 开关
+  var FOLD = '#a8825a';       // 薄纸格
+
+  var INK_RESPAWN_MS = 5000;  // 被橡皮擦擦掉后，多久在窝里重新渗出来
+  var INK_CHASE = [8, 11, 9]; // 每只墨渍追几步后“干掉”（干掉的墨渍能踩过去）
+  var INK_REST = [4, 3, 4];   // 干掉后歇几步再“回潮”
+  var INK_SKIP_WAKE = 1;      // 醒来后先愣一步
+  var INK_SKIP_STUN = 2;      // 被送回起点后，墨渍回窝歇两步
+
+  var BEST_PREFIX = 'paper-maze.best.';
+  var REC_PREFIX = 'paper-maze.rec.v3.';
+  var LEVEL_KEY = 'paper-maze.level.v2';
+  var SOUND_KEY = 'paper-maze.sound.v2';
+
+  var DIRS = {
+    up:    { dr: -1, dc: 0 },
+    down:  { dr: 1,  dc: 0 },
+    left:  { dr: 0,  dc: -1 },
+    right: { dr: 0,  dc: 1 }
+  };
+  var DIR_NAME_BY_DELTA = { '-1,0': 'up', '1,0': 'down', '0,-1': 'left', '0,1': 'right' };
+  var KEY_DIR = {
+    arrowup: 'up', w: 'up',
+    arrowdown: 'down', s: 'down',
+    arrowleft: 'left', a: 'left',
+    arrowright: 'right', d: 'right'
+  };
+
+  function $(sel) { return document.querySelector(sel); }
+  var app = $('#app');
+  var sheet = $('#sheet');
+  var frame = $('#frame');
+  var hud = $('#hud');
+  var canvas = $('#maze');
+  var ctx = canvas.getContext('2d');
+  var levelChip = $('#levelChip');
+  var timeEl = $('#time');
+  var stepsEl = $('#steps');
+  var starBox = $('#starBox');
+  var starText = $('#starText');
+  var hintBtn = $('#hintBtn');
+  var restartBtn = $('#restartBtn');
+  var newBtn = $('#newBtn');
+  var soundBtn = $('#soundBtn');
+  var toastEl = $('#toast');
+  var winEl = $('#win');
+  var winKicker = $('#winKicker');
+  var winTime = $('#winTime');
+  var winMeta = $('#winMeta');
+  var winRate = $('#winRate');
+  var winBest = $('#winBest');
+  var winStars = $('#winStars');
+  var nextBtn = $('#nextBtn');
+  var againBtn = $('#againBtn');
+
+  var isTouch = window.matchMedia('(pointer: coarse)').matches ||
+    (navigator.maxTouchPoints > 0 && 'ontouchstart' in window);
+  if (isTouch) app.classList.add('touch');
+  var padEl = $('#pad');
+
+  var G = {
+    n: 11,
+    level: 1,
+    V: null,
+    H: null,
+    starCells: [],     // 当前迷宫固定放星的位置
+    stars: [],         // [{ r, c, got }]
+    got: 0,
+    unlocked: false,
+    r: 0,
+    c: 0,
+    move: null,        // { dir, fr, fc, tr, tc, t0, dur }
+    phase: 'ready',    // ready | playing | won
+    startAt: 0,
+    elapsed: 0,
+    lastSec: -1,
+    steps: 0,
+    trail: [],
+    hint: null,        // { path, until }
+    hintsUsed: 0,
+    bump: null,
+    face: { dr: 1, dc: 0 },
+    // —— 机关 ——
+    portals: [],       // [{ a:{r,c}, b:{r,c}, color }]
+    portalMap: null,   // 每格对应的“另一头”格子 id，没有就是 -1
+    dens: [],          // 墨渍窝
+    inks: [],          // 墨渍
+    inkDur: INK_MOVE_MS,
+    eraser: null,      // { r, c, got }
+    awake: false,      // 第一颗星拿到后，墨渍才醒
+    catches: 0,
+    optSteps: 0,       // 本关理论最少步数
+    // —— v4 机关 ——
+    ctx: null,         // 规划用上下文
+    slideMap: null,    // 1 = 蜡纸格（踩上去顺方向滑）
+    gateMap: null,     // 1 = 栅栏门格
+    switchId: -1,      // 开关格 id
+    gatesOpen: false,  // 栅栏是否已升起（踩一次开关就永久升起）
+    fragileIdx: null,  // 格 id -> 薄纸位序号
+    fragileIds: [],    // 薄纸格 id 列表（按位序号）
+    fragileCount: 0,
+    fragileMap: null,  // 0 无 / 1 完好 / 2 塌了
+    dark: false,       // 摸黑关
+    planCost: 0,       // 最近一次规划的最少步数
+    justCaught: false  // 本回合刚被墨渍送回起点（滑格不再续走）
+  };
+
+  var held = [];
+  var taps = [];
+  var view = { size: 0, pad: 24, cell: 20, ox: 24, oy: 24 };
+  var FX = [];
+  var overlayTimer = 0;
+  var toastTimer = 0;
+  var resizeRaf = 0;
+  var drag = null;
+  var muted = false;
+  var audioCtx = null;
+
+  // ---------- 小工具 ----------
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+
+  function fmt(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000));
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function savePref(k, v) {
+    try { localStorage.setItem(k, String(v)); } catch (e) {}
+  }
+  function readPref(k) {
+    try { return localStorage.getItem(k); } catch (e) { return null; }
+  }
+
+  function center(r, c) {
+    return [view.ox + (c + 0.5) * view.cell, view.oy + (r + 0.5) * view.cell];
+  }
+
+  function roundRect(c, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  function sparkle(c, cx, cy, R, r, rot) {
+    c.beginPath();
+    for (var i = 0; i < 8; i++) {
+      var ang = rot + i * Math.PI / 4;
+      var rad = (i % 2 === 0) ? R : r;
+      var x = cx + Math.cos(ang) * rad;
+      var y = cy + Math.sin(ang) * rad;
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    c.closePath();
+  }
+
+  // 从 (r,c) 往 dir 是否走得通（玩家：含栅栏门、塌掉的薄纸格）
+  function canGoFrom(r, c, dir) {
+    var n = G.n, d = DIRS[dir], nr = r + d.dr, nc = c + d.dc;
+    var ok;
+    if (d.dr === -1) ok = r > 0 && !G.H[r][c];
+    else if (d.dr === 1) ok = r < n - 1 && !G.H[r + 1][c];
+    else if (d.dc === -1) ok = c > 0 && !G.V[r][c];
+    else ok = c < n - 1 && !G.V[r][c + 1];
+    if (!ok) return false;
+    var nid = nr * n + nc;
+    if (G.gateMap && G.gateMap[nid] && !G.gatesOpen) return false;
+    if (G.fragileMap && G.fragileMap[nid] === 2) return false;
+    return true;
+  }
+
+  // ---------- 关卡配置 / 文案 ----------
+  function levelConfig(level) {
+    var n = LEVEL_SIZES[Math.min(level, LEVEL_SIZES.length) - 1];
+    var inks = level < 2 ? 0 : (level < 5 ? 1 : (level < 8 ? 2 : 3));
+    var portalPairs = level < 3 ? 0 : (level < 7 ? 1 : 2);
+    var slides = level < 4 ? 0 : Math.min(2 + Math.floor((level - 4) / 2), 6);   // 蜡纸格
+    var gates = level < 6 ? 0 : (level < 11 ? 1 : 2);                            // 栅栏门
+    var fragile = level < 9 ? 0 : Math.min(2 + Math.floor((level - 9) / 2), 4);  // 薄纸格
+    var dark = level >= 10 && level % 3 === 1;                                   // 摸黑关
+    return {
+      n: n,
+      inks: inks,
+      eraser: level >= 2,
+      portalPairs: portalPairs,
+      slides: slides,
+      gates: gates,
+      fragile: fragile,
+      dark: dark,
+      braid: 0.72
+    };
+  }
+
+  function introText(level) {
+    if (level === 1) return '集齐 ' + STARS + ' 颗星，打开出口';
+    if (level === 2) return '第一颗星会惊醒墨渍 · 橡皮擦能擦掉它';
+    if (level === 3) return '踩进纸洞，会钻到另一头';
+    if (level === 4) return '蜡纸格会带着你一路滑下去';
+    if (level === 5) return '墨渍多了一只';
+    if (level === 6) return '先踩开关，栅栏才会升起来';
+    if (level === 7) return '又多了一对纸洞';
+    if (level === 8) return '三只墨渍出没';
+    if (level === 9) return '薄纸格踩过就塌 · 墨渍也过不来';
+    if (level === 10) return '灯灭了，只能看清身边几步';
+    return '';
+  }
+
+  // ---------- 声音 ----------
+  function initAudio() {
+    if (audioCtx) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    } catch (e) {}
+  }
+  function primeAudio() {
+    if (audioCtx && audioCtx.state === 'suspended') {
+      try { audioCtx.resume(); } catch (e) {}
+    }
+  }
+  function loadSound() {
+    muted = readPref(SOUND_KEY) === '0';
+    syncSoundUI();
+  }
+  function syncSoundUI() {
+    app.classList.toggle('sound-off', muted);
+    soundBtn.setAttribute('aria-pressed', muted ? 'false' : 'true');
+  }
+  function toggleSound() {
+    muted = !muted;
+    savePref(SOUND_KEY, muted ? '0' : '1');
+    syncSoundUI();
+    if (!muted) sfx('star');
+  }
+  function sfx(kind) {
+    if (muted) return;
+    try {
+      initAudio();
+      if (!audioCtx) return;
+      primeAudio();
+      var t0 = audioCtx.currentTime + 0.005;
+      var notes = [];
+      if (kind === 'step') notes = [[175, 0.05, 'triangle', 0.018, 0, 125]];
+      else if (kind === 'bump') notes = [[115, 0.11, 'sine', 0.05, 0, 62]];
+      else if (kind === 'star') notes = [[880, 0.13, 'sine', 0.045, 0], [1318.5, 0.16, 'sine', 0.04, 0.075]];
+      else if (kind === 'unlock') notes = [[523.25, 0.14, 'triangle', 0.05, 0], [659.25, 0.14, 'triangle', 0.05, 0.085], [783.99, 0.2, 'triangle', 0.05, 0.17]];
+      else if (kind === 'win') notes = [[523.25, 0.2, 'triangle', 0.055, 0], [659.25, 0.2, 'triangle', 0.055, 0.1], [783.99, 0.2, 'triangle', 0.055, 0.2], [1046.5, 0.3, 'triangle', 0.06, 0.31], [1318.5, 0.42, 'sine', 0.04, 0.42]];
+      else if (kind === 'wake') notes = [[150, 0.24, 'sawtooth', 0.032, 0, 78], [196, 0.18, 'triangle', 0.04, 0.13, 104]];
+      else if (kind === 'portal') notes = [[620, 0.09, 'sine', 0.04, 0, 1240], [1240, 0.13, 'sine', 0.03, 0.07]];
+      else if (kind === 'erase') notes = [[520, 0.09, 'triangle', 0.05, 0, 260], [300, 0.14, 'triangle', 0.045, 0.07, 150]];
+      else if (kind === 'caught') notes = [[210, 0.18, 'sawtooth', 0.04, 0, 70], [110, 0.26, 'square', 0.028, 0.1, 52]];
+      else if (kind === 'gate') notes = [[392, 0.08, 'triangle', 0.05, 0], [587.3, 0.14, 'triangle', 0.05, 0.06]];
+      else if (kind === 'slip') notes = [[640, 0.12, 'sine', 0.024, 0, 300]];
+      else if (kind === 'torn') notes = [[240, 0.07, 'square', 0.026, 0, 110], [170, 0.09, 'triangle', 0.03, 0.04, 90]];
+
+      for (var i = 0; i < notes.length; i++) {
+        var nt = notes[i];
+        var o = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        var t = t0 + nt[4];
+        o.type = nt[2];
+        o.frequency.setValueAtTime(nt[0], t);
+        if (nt[5]) o.frequency.exponentialRampToValueAtTime(nt[5], t + nt[1]);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(nt[3], t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + nt[1]);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(t);
+        o.stop(t + nt[1] + 0.04);
+      }
+    } catch (e) {}
+  }
+
+  // ---------- 轻提示 ----------
+  function toast(msg, ms) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, ms || 1500);
+  }
+  function hideToast() {
+    clearTimeout(toastTimer);
+    toastEl.classList.remove('show');
+  }
+
+  // ---------- 尺寸 ----------
+  function layout() {
+    var vw = window.innerWidth;
+    var vh = window.innerHeight;
+    var compact = vw > vh && vh < 560;
+    app.classList.toggle('compact', compact);
+    // 方向键：横屏只在触屏且够高时给；竖屏只要是触屏设备，或者是窄窗口（≤820px），都给
+    var touch = app.classList.contains('touch');
+    var showPad = !compact && (touch || (vh > vw && vw <= 820));
+    app.classList.toggle('pad-on', showPad);
+
+    var csA = getComputedStyle(app);
+    var csS = getComputedStyle(sheet);
+    var padV = parseFloat(csA.paddingTop) + parseFloat(csA.paddingBottom);
+    var padH = parseFloat(csA.paddingLeft) + parseFloat(csA.paddingRight);
+    var sheetV = parseFloat(csS.paddingTop) + parseFloat(csS.paddingBottom);
+    var sheetH = parseFloat(csS.paddingLeft) + parseFloat(csS.paddingRight);
+    // 竖直方向：页面留白 + 纸张内边距与边框 + 顶栏 + 缝隙 + 方向键（按实际高度算，含 #app 的 10px 缝隙）
+    var padBox = showPad ? padEl.offsetHeight + 10 : 0;
+    var chrome = padV + sheetV + 2 + hud.offsetHeight + 4 + padBox;
+    var s = Math.floor(Math.max(200, Math.min(700, vw - padH - sheetH - 2, vh - chrome)));
+
+    frame.style.width = s + 'px';
+    canvas.style.width = s + 'px';
+    canvas.style.height = s + 'px';
+
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    canvas.width = Math.round(s * dpr);
+    canvas.height = Math.round(s * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 留白要让入口/出口的短廊和箭头都露在画布内
+    var pad = Math.max(24, s * 0.058);
+    for (var it = 0; it < 3; it++) {
+      var cell0 = (s - pad * 2) / G.n;
+      var need = cell0 * 0.80 + 4;
+      if (pad < need) pad = need; else break;
+    }
+    view.size = s;
+    view.pad = pad;
+    view.cell = (s - pad * 2) / G.n;
+    view.ox = pad;
+    view.oy = pad;
+
+    if (G.V) draw(performance.now());
+  }
+
+  // ---------- 迷宫生成 ----------
+  function carveMaze(n) {
+    var V = [], Hw = [], r, c;
+    for (r = 0; r < n; r++) {
+      var vr = [];
+      for (c = 0; c <= n; c++) vr.push(1);
+      V.push(vr);
+    }
+    for (r = 0; r <= n; r++) {
+      var hr = [];
+      for (c = 0; c < n; c++) hr.push(1);
+      Hw.push(hr);
+    }
+    var vis = new Uint8Array(n * n);
+    var stack = [[0, 0]];
+    vis[0] = 1;
+    while (stack.length) {
+      var top = stack[stack.length - 1];
+      var cr = top[0], cc = top[1];
+      var nb = [];
+      if (cr > 0 && !vis[(cr - 1) * n + cc]) nb.push([cr - 1, cc]);
+      if (cr < n - 1 && !vis[(cr + 1) * n + cc]) nb.push([cr + 1, cc]);
+      if (cc > 0 && !vis[cr * n + cc - 1]) nb.push([cr, cc - 1]);
+      if (cc < n - 1 && !vis[cr * n + cc + 1]) nb.push([cr, cc + 1]);
+      if (!nb.length) { stack.pop(); continue; }
+      var pick = nb[(Math.random() * nb.length) | 0];
+      var nr = pick[0], nc = pick[1];
+      if (nr === cr) V[cr][Math.max(cc, nc)] = 0;
+      else Hw[Math.max(cr, nr)][cc] = 0;
+      vis[nr * n + nc] = 1;
+      stack.push([nr, nc]);
+    }
+    Hw[0][0] = 0;
+    Hw[n][n - 1] = 0;
+    return { V: V, H: Hw };
+  }
+
+  function bfsDist(V, Hw, n, sr, sc) {
+    var dist = new Int16Array(n * n).fill(-1);
+    var q = new Int32Array(n * n);
+    var head = 0, tail = 0;
+    var sid = sr * n + sc;
+    dist[sid] = 0;
+    q[tail++] = sid;
+    while (head < tail) {
+      var id = q[head++];
+      var r = (id / n) | 0;
+      var c = id % n;
+      var nd = dist[id] + 1;
+      if (c + 1 < n && !V[r][c + 1] && dist[id + 1] < 0) { dist[id + 1] = nd; q[tail++] = id + 1; }
+      if (c > 0 && !V[r][c] && dist[id - 1] < 0) { dist[id - 1] = nd; q[tail++] = id - 1; }
+      if (r + 1 < n && !Hw[r + 1][c] && dist[id + n] < 0) { dist[id + n] = nd; q[tail++] = id + n; }
+      if (r > 0 && !Hw[r][c] && dist[id - n] < 0) { dist[id - n] = nd; q[tail++] = id - n; }
+    }
+    return dist;
+  }
+
+  // 在死胡同里挑 3 个互相离得远的格子放星星（引导探索岔路）
+  function pickStars(V, Hw, n) {
+    var r, c, i, j;
+    var dead = [];
+    var all = [];
+    for (r = 0; r < n; r++) {
+      for (c = 0; c < n; c++) {
+        if ((r === 0 && c === 0) || (r === n - 1 && c === n - 1)) continue;
+        var id = r * n + c;
+        all.push(id);
+        var d = 0;
+        if (r > 0 && !Hw[r][c]) d++;
+        if (r < n - 1 && !Hw[r + 1][c]) d++;
+        if (c > 0 && !V[r][c]) d++;
+        if (c < n - 1 && !V[r][c + 1]) d++;
+        if (d === 1) dead.push(id);
+      }
+    }
+    var dist0 = bfsDist(V, Hw, n, 0, 0);
+    var pool = dead.slice();
+    if (pool.length < STARS) {
+      all.sort(function (a, b) { return dist0[b] - dist0[a]; });
+      for (i = 0; i < all.length && pool.length < STARS; i++) {
+        if (pool.indexOf(all[i]) < 0) pool.push(all[i]);
+      }
+    }
+    var D = [];
+    for (i = 0; i < pool.length; i++) D.push(bfsDist(V, Hw, n, (pool[i] / n) | 0, pool[i] % n));
+
+    var chosen = [];
+    var bestI = 0, bestScore = -1;
+    for (i = 0; i < pool.length; i++) {
+      if (dist0[pool[i]] > bestScore) { bestScore = dist0[pool[i]]; bestI = i; }
+    }
+    chosen.push(bestI);
+    while (chosen.length < STARS) {
+      var pick = -1, pickScore = -1;
+      for (i = 0; i < pool.length; i++) {
+        if (chosen.indexOf(i) >= 0) continue;
+        var score = dist0[pool[i]];
+        for (j = 0; j < chosen.length; j++) score = Math.min(score, D[chosen[j]][pool[i]]);
+        var val = score + dist0[pool[i]] * 0.01;
+        if (val > pickScore) { pickScore = val; pick = i; }
+      }
+      if (pick < 0) break;
+      chosen.push(pick);
+    }
+    return chosen.map(function (k) {
+      var id2 = pool[k];
+      return { r: (id2 / n) | 0, c: id2 % n };
+    });
+  }
+
+  function copyGrid(g) {
+    return g.map(function (row) { return row.slice(); });
+  }
+
+  function cellDegree(V, Hw, n, r, c) {
+    var d = 0;
+    if (r > 0 && !Hw[r][c]) d++;
+    if (r < n - 1 && !Hw[r + 1][c]) d++;
+    if (c > 0 && !V[r][c]) d++;
+    if (c < n - 1 && !V[r][c + 1]) d++;
+    return d;
+  }
+
+  // 环路化：把一部分死胡同再打通一面墙，迷宫就有了回路，能绕、能逃
+  // keep 里的格子（起点/出口/星星所在死胡同）保持原样
+  function braid(V, Hw, n, keep, prob) {
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        var id = r * n + c;
+        if (keep[id]) continue;
+        if (cellDegree(V, Hw, n, r, c) !== 1) continue;
+        if (Math.random() > prob) continue;
+        var closed = [];
+        if (r > 0 && Hw[r][c]) closed.push([r - 1, c]);
+        if (r < n - 1 && Hw[r + 1][c]) closed.push([r + 1, c]);
+        if (c > 0 && V[r][c]) closed.push([r, c - 1]);
+        if (c < n - 1 && V[r][c + 1]) closed.push([r, c + 1]);
+        if (!closed.length) continue;
+        // 优先打通通向“不是死胡同”的墙，避免拆完又造出一个新死胡同
+        var good = [];
+        for (var i = 0; i < closed.length; i++) {
+          if (cellDegree(V, Hw, n, closed[i][0], closed[i][1]) >= 2) good.push(closed[i]);
+        }
+        var pool = good.length ? good : closed;
+        var pick = pool[(Math.random() * pool.length) | 0];
+        if (pick[0] === r) V[r][Math.max(c, pick[1])] = 0;
+        else Hw[Math.max(r, pick[0])][c] = 0;
+      }
+    }
+  }
+
+  // 纸洞：成对出现，两头距离要远
+  function pickPortals(V, Hw, n, used, pairs) {
+    var portals = [];
+    var list = [];
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        var id = r * n + c;
+        if (!used[id]) list.push(id);
+      }
+    }
+    for (var k = 0; k < pairs; k++) {
+      var found = null;
+      for (var tryI = 0; tryI < 150 && !found; tryI++) {
+        var a = list[(Math.random() * list.length) | 0];
+        var b = list[(Math.random() * list.length) | 0];
+        if (a === b || used[a] || used[b]) continue;
+        var ar = (a / n) | 0, ac = a % n, br = (b / n) | 0, bc = b % n;
+        if (Math.abs(ar - br) + Math.abs(ac - bc) < n * 0.6) continue;
+        var d = bfsDist(V, Hw, n, ar, ac);
+        if (d[b] < n * 1.1) continue;
+        found = [a, b];
+      }
+      if (!found) break;
+      used[found[0]] = 1;
+      used[found[1]] = 1;
+      portals.push({
+        a: { r: (found[0] / n) | 0, c: found[0] % n },
+        b: { r: (found[1] / n) | 0, c: found[1] % n },
+        color: PORTAL_COLORS[k % PORTAL_COLORS.length]
+      });
+    }
+    return portals;
+  }
+
+  // 墨渍窝：离起点尽量远，彼此也隔开
+  function pickDens(V, Hw, n, dist0, used, count) {
+    if (!count) return [];
+    var cand = [];
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        var id = r * n + c;
+        if (used[id] || dist0[id] < 0) continue;
+        cand.push(id);
+      }
+    }
+    cand.sort(function (a, b) { return dist0[b] - dist0[a]; });
+    var dens = [];
+    var gap = Math.max(3, Math.round(n * 0.35));
+    for (var i = 0; i < cand.length && dens.length < count; i++) {
+      var id2 = cand[i];
+      var ok = true;
+      for (var j = 0; j < dens.length; j++) {
+        var other = dens[j];
+        var dd = bfsDist(V, Hw, n, (other / n) | 0, other % n);
+        if (dd[id2] >= 0 && dd[id2] < gap) { ok = false; break; }
+      }
+      if (ok) dens.push(id2);
+    }
+    for (var i2 = 0; i2 < cand.length && dens.length < count; i2++) {
+      if (dens.indexOf(cand[i2]) < 0) dens.push(cand[i2]);
+    }
+    return dens.map(function (id3) { return { r: (id3 / n) | 0, c: id3 % n }; });
+  }
+
+  function pickEraser(n, dist0, used) {
+    var pool = [];
+    var minD = n * 0.9;
+    for (var id = 0; id < n * n; id++) {
+      if (!used[id] && dist0[id] >= minD) pool.push(id);
+    }
+    if (!pool.length) {
+      for (var id2 = 0; id2 < n * n; id2++) if (!used[id2]) pool.push(id2);
+    }
+    if (!pool.length) return null;
+    var pick = pool[(Math.random() * pool.length) | 0];
+    return { r: (pick / n) | 0, c: pick % n, got: false };
+  }
+
+  // 给定“禁行格”，从起点 BFS 看哪些格子还走得到
+  function reachSet(V, Hw, n, blocks) {
+    var seen = new Uint8Array(n * n);
+    if (blocks[0]) return seen;
+    var q = new Int32Array(n * n), head = 0, tail = 0;
+    seen[0] = 1; q[tail++] = 0;
+    while (head < tail) {
+      var id = q[head++];
+      var r = (id / n) | 0, c = id % n;
+      if (c + 1 < n && !V[r][c + 1] && !blocks[id + 1] && !seen[id + 1]) { seen[id + 1] = 1; q[tail++] = id + 1; }
+      if (c > 0 && !V[r][c] && !blocks[id - 1] && !seen[id - 1]) { seen[id - 1] = 1; q[tail++] = id - 1; }
+      if (r + 1 < n && !Hw[r + 1][c] && !blocks[id + n] && !seen[id + n]) { seen[id + n] = 1; q[tail++] = id + n; }
+      if (r > 0 && !Hw[r][c] && !blocks[id - n] && !seen[id - n]) { seen[id - n] = 1; q[tail++] = id - n; }
+    }
+    return seen;
+  }
+
+  function bfsDistBlocked(V, Hw, n, sr, sc, blocks) {
+    var dist = new Int16Array(n * n).fill(-1);
+    var q = new Int32Array(n * n), head = 0, tail = 0;
+    var sid = sr * n + sc;
+    dist[sid] = 0; q[tail++] = sid;
+    while (head < tail) {
+      var id = q[head++];
+      var r = (id / n) | 0, c = id % n;
+      var nd = dist[id] + 1;
+      if (c + 1 < n && !V[r][c + 1] && !(blocks && blocks[id + 1]) && dist[id + 1] < 0) { dist[id + 1] = nd; q[tail++] = id + 1; }
+      if (c > 0 && !V[r][c] && !(blocks && blocks[id - 1]) && dist[id - 1] < 0) { dist[id - 1] = nd; q[tail++] = id - 1; }
+      if (r + 1 < n && !Hw[r + 1][c] && !(blocks && blocks[id + n]) && dist[id + n] < 0) { dist[id + n] = nd; q[tail++] = id + n; }
+      if (r > 0 && !Hw[r][c] && !(blocks && blocks[id - n]) && dist[id - n] < 0) { dist[id - n] = nd; q[tail++] = id - n; }
+    }
+    return dist;
+  }
+
+  // 蜡纸格：优先铺在“主路线”的直走廊上（保证玩的时候真会踩到），不够再从全图补
+  function slideOk(V, Hw, n, id) {
+    var r = (id / n) | 0, c = id % n;
+    var u = r > 0 && !Hw[r][c], d = r < n - 1 && !Hw[r + 1][c];
+    var l = c > 0 && !V[r][c], rt = c < n - 1 && !V[r][c + 1];
+    return !!((u && d) || (l && rt));
+  }
+
+  function spacedPick(pool, count) {
+    var out = [];
+    if (!pool.length) return out;
+    var step = pool.length / count;
+    for (var k = 0; k < count; k++) {
+      var idx = Math.min(pool.length - 1, Math.floor((k + 0.25 + Math.random() * 0.5) * step));
+      var pick = pool[idx];
+      if (out.indexOf(pick) >= 0) {
+        for (var j = 0; j < pool.length; j++) if (out.indexOf(pool[j]) < 0) { pick = pool[j]; break; }
+      }
+      if (out.indexOf(pick) < 0) out.push(pick);
+    }
+    return out;
+  }
+
+  function pickSlides(V, Hw, n, used, count, route) {
+    if (!count) return [];
+    var onRoute = [], seen = {};
+    for (var i = 0; route && i < route.length; i++) {
+      var id0 = route[i].r * n + route[i].c;
+      if (id0 === 0 || id0 === n * n - 1) continue;
+      if (used[id0] || seen[id0]) continue;
+      if (!slideOk(V, Hw, n, id0)) continue;
+      seen[id0] = 1;
+      onRoute.push(id0);
+    }
+    var out = spacedPick(onRoute, count);
+    if (out.length >= count) return out.sort(function (a, b) { return a - b; });
+    // 不够：从全图候选里补（离已选的远一点）
+    var cand = [];
+    for (var id = 0; id < n * n; id++) {
+      if (used[id] || out.indexOf(id) >= 0 || !slideOk(V, Hw, n, id)) continue;
+      cand.push(id);
+    }
+    for (var i2 = cand.length - 1; i2 > 0; i2--) {
+      var j = (Math.random() * (i2 + 1)) | 0;
+      var tmp = cand[i2]; cand[i2] = cand[j]; cand[j] = tmp;
+    }
+    var gap = Math.max(2, Math.round(n * 0.18));
+    for (var k = 0; k < cand.length && out.length < count; k++) {
+      var pick = cand[k], pr = (pick / n) | 0, pc = pick % n, near = false;
+      for (var m = 0; m < out.length; m++) {
+        if (Math.abs(((out[m] / n) | 0) - pr) + Math.abs((out[m] % n) - pc) < gap) { near = true; break; }
+      }
+      if (!near) out.push(pick);
+    }
+    for (var k2 = 0; k2 < cand.length && out.length < count; k2++) {
+      if (out.indexOf(cand[k2]) < 0) out.push(cand[k2]);
+    }
+    return out.sort(function (a, b) { return a - b; });
+  }
+
+  // 栅栏门：放在某颗星/出口的必经走廊上（关门时过不去）；开关放在关门时仍走得到、离起点远的地方
+  function pickGates(V, Hw, n, stars, used, count) {
+    if (!count) return { gates: [], sw: -1 };
+    var blocks = new Uint8Array(n * n);
+    var gates = [];
+    var starIds = stars.map(function (s) { return s.r * n + s.c; });
+    var exitId = n * n - 1;
+    for (var g = 0; g < count; g++) {
+      var cand = [];
+      for (var i = 0; i < stars.length; i++) {
+        var sr = stars[i].r, sc = stars[i].c;
+        var nb = [];
+        if (sr > 0 && !Hw[sr][sc]) nb.push((sr - 1) * n + sc);
+        if (sr < n - 1 && !Hw[sr + 1][sc]) nb.push((sr + 1) * n + sc);
+        if (sc > 0 && !V[sr][sc]) nb.push(sr * n + sc - 1);
+        if (sc < n - 1 && !V[sr][sc + 1]) nb.push(sr * n + sc + 1);
+        for (var k = 0; k < nb.length; k++) {
+          var id = nb[k];
+          if (!used[id] && !blocks[id] && cand.indexOf(id) < 0) cand.push(id);
+        }
+      }
+      for (var s2 = cand.length - 1; s2 > 0; s2--) { var j = (Math.random() * (s2 + 1)) | 0; var t = cand[s2]; cand[s2] = cand[j]; cand[j] = t; }
+      var chosen = -1;
+      for (var t2 = 0; t2 < cand.length; t2++) {
+        var cid = cand[t2];
+        blocks[cid] = 1;
+        var seen = reachSet(V, Hw, n, blocks);
+        var cut = !seen[exitId];
+        for (var s3 = 0; s3 < starIds.length; s3++) if (!seen[starIds[s3]]) cut = true;
+        if (cut) { chosen = cid; break; }
+        blocks[cid] = 0;
+      }
+      if (chosen < 0) return { gates: [], sw: -1 };
+      blocks[chosen] = 1;
+      gates.push(chosen);
+    }
+    // 开关：门全关着时从起点可达、不占别的格子、离起点尽量远
+    var distB = bfsDistBlocked(V, Hw, n, 0, 0, blocks);
+    var pool = [];
+    var minD = Math.max(4, Math.round(n * 0.45));
+    for (var id3 = 0; id3 < n * n; id3++) {
+      if (distB[id3] >= minD && !used[id3] && !blocks[id3]) pool.push(id3);
+    }
+    if (!pool.length) {
+      for (var id4 = 0; id4 < n * n; id4++) {
+        if (distB[id4] >= 3 && !used[id4] && !blocks[id4]) pool.push(id4);
+      }
+    }
+    if (!pool.length) return { gates: [], sw: -1 };
+    var sw = pool[(Math.random() * pool.length) | 0];
+    return { gates: gates, sw: sw };
+  }
+
+  // 薄纸格：挑“塌了也不断路”的格子（不是割点），优先铺在主路线上——走过就塌，墨渍也过不来
+  function fragileOk(V, Hw, n, id, starIds, exitId) {
+    if (id === 0 || id === exitId) return false;
+    var r = (id / n) | 0, c = id % n;
+    var deg = 0;
+    if (r > 0 && !Hw[r][c]) deg++;
+    if (r < n - 1 && !Hw[r + 1][c]) deg++;
+    if (c > 0 && !V[r][c]) deg++;
+    if (c < n - 1 && !V[r][c + 1]) deg++;
+    if (deg < 2) return false;
+    var block = new Uint8Array(n * n);
+    block[id] = 1;
+    var seen = reachSet(V, Hw, n, block);
+    if (!seen[exitId]) return false;
+    for (var s = 0; s < starIds.length; s++) if (!seen[starIds[s]]) return false;
+    return true;
+  }
+
+  function pickFragile(V, Hw, n, stars, used, count, route) {
+    if (!count) return [];
+    var starIds = stars.map(function (s) { return s.r * n + s.c; });
+    var exitId = n * n - 1;
+    var memo = {};
+    function ok(id) {
+      if (id in memo) return memo[id];
+      memo[id] = fragileOk(V, Hw, n, id, starIds, exitId);
+      return memo[id];
+    }
+    var onRoute = [], seen = {};
+    for (var i = 0; route && i < route.length; i++) {
+      var id0 = route[i].r * n + route[i].c;
+      if (used[id0] || seen[id0]) continue;
+      seen[id0] = 1;
+      if (!ok(id0)) continue;
+      onRoute.push(id0);
+    }
+    var out = spacedPick(onRoute, count);
+    if (out.length >= count) return out.sort(function (a, b) { return a - b; });
+    var cand = [];
+    for (var id = 0; id < n * n; id++) {
+      if (used[id] || out.indexOf(id) >= 0) continue;
+      if (ok(id)) cand.push(id);
+    }
+    for (var i2 = cand.length - 1; i2 > 0; i2--) { var j = (Math.random() * (i2 + 1)) | 0; var t = cand[i2]; cand[i2] = cand[j]; cand[j] = t; }
+    var gap = Math.max(2, Math.round(n * 0.2));
+    for (var k = 0; k < cand.length && out.length < count; k++) {
+      var id2 = cand[k], near = false;
+      for (var m = 0; m < out.length; m++) {
+        if (Math.abs(((out[m] / n) | 0) - ((id2 / n) | 0)) + Math.abs((out[m] % n) - (id2 % n)) < gap) { near = true; break; }
+      }
+      if (!near) out.push(id2);
+    }
+    for (var k2 = 0; k2 < cand.length && out.length < count; k2++) {
+      if (out.indexOf(cand[k2]) < 0) out.push(cand[k2]);
+    }
+    return out.sort(function (a, b) { return a - b; });
+  }
+
+  // ---------- 规划：把滑格、纸洞、栅栏门、薄纸格全算进去的最短路线 ----------
+  function buildCtx(d) {
+    var n = d.n;
+    var ctx = {
+      n: n,
+      V: d.V, H: d.H,
+      portalMap: d.portalMap || buildPortalMap(d.portals || [], n),
+      slideMap: new Uint8Array(n * n),
+      gateMap: new Uint8Array(n * n),
+      gateIds: [],
+      slideIds: [],
+      switchId: -1,
+      fragileIdx: new Int8Array(n * n).fill(-1),
+      fragileIds: [],
+      fragileN: 0,
+      starIdx: new Int8Array(n * n).fill(-1)
+    };
+    (d.slides || []).forEach(function (id) { ctx.slideMap[id] = 1; ctx.slideIds.push(id); });
+    (d.gates || []).forEach(function (id) { ctx.gateMap[id] = 1; ctx.gateIds.push(id); });
+    if (d.sw != null && d.sw >= 0) ctx.switchId = d.sw;
+    (d.fragile || []).forEach(function (id, i) { ctx.fragileIdx[id] = i; ctx.fragileIds.push(id); });
+    ctx.fragileN = (d.fragile || []).length;
+    (d.stars || []).forEach(function (s, i) { ctx.starIdx[s.r * n + s.c] = i; });
+    return ctx;
+  }
+
+  function pCanPass(ctx, r, c, dir, g, fm) {
+    var n = ctx.n, d = DIRS[dir], nr = r + d.dr, nc = c + d.dc;
+    if (nr < 0 || nr >= n || nc < 0 || nc >= n) return false;
+    if (d.dr === -1 && ctx.H[r][c]) return false;
+    if (d.dr === 1 && ctx.H[r + 1][c]) return false;
+    if (d.dc === -1 && ctx.V[r][c]) return false;
+    if (d.dc === 1 && ctx.V[r][c + 1]) return false;
+    var nid = nr * n + nc;
+    if (ctx.gateMap[nid] && !g) return false;
+    var fi = ctx.fragileIdx[nid];
+    if (fi >= 0 && (fm & (1 << fi))) return false;
+    return true;
+  }
+
+  // 按一次方向键之后的一整段：直到停下 / 撞上纸洞 / 滑出蜡纸格
+  function simMacro(ctx, r, c, dir, g, fm) {
+    var n = ctx.n, cells = [], steps = 0;
+    var guard = n * 3 + 4;
+    while (guard-- > 0) {
+      if (!pCanPass(ctx, r, c, dir, g, fm)) break;
+      var id = r * n + c;
+      var fi = ctx.fragileIdx[id];
+      if (fi >= 0 && !(fm & (1 << fi))) fm |= (1 << fi);   // 离开薄纸格：塌掉
+      var d = DIRS[dir];
+      r += d.dr; c += d.dc; steps++;
+      var nid = r * n + c;
+      cells.push(nid);
+      if (nid === ctx.switchId) g = 1;
+      if (ctx.portalMap[nid] >= 0) {
+        var pid = ctx.portalMap[nid];
+        cells.push(pid);
+        r = (pid / n) | 0; c = pid % n;
+        if (pid === ctx.switchId) g = 1;
+        break;
+      }
+      if (!ctx.slideMap[nid]) break;
+    }
+    return { cells: cells, steps: steps, r: r, c: c, g: g, fm: fm };
+  }
+
+  function planRun(ctx, sr, sc, sm0, g0, fm0) {
+    var n = ctx.n, N = n * n;
+    var SM = 1 << STARS;
+    var FM = 1 << ctx.fragileN;
+    var FULL = SM - 1;
+    var total = N * SM * 2 * FM;
+    var dist = new Float64Array(total).fill(Infinity);
+    var parent = new Int32Array(total).fill(-1);
+    var pdir = new Int8Array(total).fill(-1);
+    var hId = [], hKey = [];
+    function enc(pos, sm, g, fm) { return ((pos * SM + sm) * 2 + g) * FM + fm; }
+    function hpush(id, key) {
+      var i = hId.length;
+      hId.push(id); hKey.push(key);
+      while (i > 0) {
+        var p = (i - 1) >> 1;
+        if (hKey[p] <= hKey[i]) break;
+        var ti = hId[p]; hId[p] = hId[i]; hId[i] = ti;
+        var tk = hKey[p]; hKey[p] = hKey[i]; hKey[i] = tk;
+        i = p;
+      }
+    }
+    function hpop() {
+      var id = hId[0], key = hKey[0];
+      var li = hId.pop(), lk = hKey.pop();
+      var len = hId.length;
+      if (len) {
+        hId[0] = li; hKey[0] = lk;
+        var i = 0;
+        while (true) {
+          var l = i * 2 + 1, r = l + 1, m = i;
+          if (l < len && hKey[l] < hKey[m]) m = l;
+          if (r < len && hKey[r] < hKey[m]) m = r;
+          if (m === i) break;
+          var ti = hId[m]; hId[m] = hId[i]; hId[i] = ti;
+          var tk = hKey[m]; hKey[m] = hKey[i]; hKey[i] = tk;
+          i = m;
+        }
+      }
+      return { id: id, key: key };
+    }
+    function decode(u) {
+      var fm = u % FM; var t1 = (u - fm) / FM;
+      var g = t1 % 2; var t2 = (t1 - g) / 2;
+      var sm = t2 % SM; var pos = (t2 - sm) / SM;
+      return { pos: pos, sm: sm, g: g, fm: fm };
+    }
+    var DIR_ORDER = ['up', 'down', 'left', 'right'];
+    var start = enc(sr * n + sc, sm0, g0, fm0);
+    dist[start] = 0;
+    hpush(start, 0);
+    var goal = -1, goalCost = 0;
+    while (hId.length) {
+      var top = hpop();
+      var u = top.id, du = top.key;
+      if (du > dist[u]) continue;
+      var st = decode(u);
+      if (st.pos === N - 1 && st.sm === FULL) { goal = u; goalCost = du; break; }
+      var r = (st.pos / n) | 0, c = st.pos % n;
+      for (var k = 0; k < 4; k++) {
+        var sim = simMacro(ctx, r, c, DIR_ORDER[k], st.g, st.fm);
+        if (!sim.steps) continue;
+        var sm2 = st.sm;
+        for (var q = 0; q < sim.cells.length; q++) {
+          var si = ctx.starIdx[sim.cells[q]];
+          if (si >= 0) sm2 |= (1 << si);
+        }
+        var v = enc(sim.r * n + sim.c, sm2, sim.g, sim.fm);
+        var nd = du + sim.steps;
+        if (nd < dist[v]) { dist[v] = nd; parent[v] = u; pdir[v] = k; hpush(v, nd); }
+      }
+    }
+    if (goal < 0) return null;
+    var states = [], dirs = [];
+    var cur = goal;
+    while (cur !== start) { states.push(cur); dirs.push(pdir[cur]); cur = parent[cur]; }
+    states.push(start); dirs.push(-1);
+    states.reverse(); dirs.reverse();
+    var s0 = decode(states[0]);
+    var path = [{ r: (s0.pos / n) | 0, c: s0.pos % n }];
+    for (var i = 0; i < states.length - 1; i++) {
+      var stx = decode(states[i]);
+      var sm = simMacro(ctx, (stx.pos / n) | 0, stx.pos % n, DIR_ORDER[dirs[i + 1]], stx.g, stx.fm);
+      for (var j = 0; j < sm.cells.length; j++) path.push({ r: (sm.cells[j] / n) | 0, c: sm.cells[j] % n });
+    }
+    return { path: path, cost: goalCost };
+  }
+
+  function buildPortalMap(portals, n) {
+    var map = new Int16Array(n * n).fill(-1);
+    for (var i = 0; i < portals.length; i++) {
+      var p = portals[i];
+      var a = p.a.r * n + p.a.c, b = p.b.r * n + p.b.c;
+      map[a] = b;
+      map[b] = a;
+    }
+    return map;
+  }
+
+  function generateLevel(level) {
+    var cfg = levelConfig(level);
+    var n = cfg.n;
+    var i;
+    for (var attempt = 0; attempt < 80; attempt++) {
+      var m = carveMaze(n);
+      var dist = bfsDist(m.V, m.H, n, 0, 0);
+      var len = dist[n * n - 1];
+      if (len < n * 5) continue;
+      var stars = pickStars(m.V, m.H, n);
+      if (stars.length !== STARS) continue;
+
+      var V = copyGrid(m.V), Hw = copyGrid(m.H);
+      var keep = new Uint8Array(n * n);
+      keep[0] = 1;
+      keep[n * n - 1] = 1;
+      for (i = 0; i < stars.length; i++) keep[stars[i].r * n + stars[i].c] = 1;
+      braid(V, Hw, n, keep, cfg.braid);
+
+      var dist2 = bfsDist(V, Hw, n, 0, 0);
+      if (dist2[n * n - 1] < n * 3) continue;
+
+      var used = new Uint8Array(n * n);
+      used[0] = 1;
+      used[n * n - 1] = 1;
+      for (i = 0; i < stars.length; i++) used[stars[i].r * n + stars[i].c] = 1;
+
+      var portals = pickPortals(V, Hw, n, used, cfg.portalPairs);
+      if (portals.length !== cfg.portalPairs) continue;
+      var gateInfo = pickGates(V, Hw, n, stars, used, cfg.gates);
+      if (gateInfo.gates.length !== cfg.gates) continue;
+      for (i = 0; i < gateInfo.gates.length; i++) used[gateInfo.gates[i]] = 1;
+      if (gateInfo.sw >= 0) used[gateInfo.sw] = 1;
+
+      var dens = pickDens(V, Hw, n, dist2, used, cfg.inks);
+      if (dens.length !== cfg.inks) continue;
+      for (i = 0; i < dens.length; i++) used[dens[i].r * n + dens[i].c] = 1;
+      var eraser = cfg.eraser ? pickEraser(n, dist2, used) : null;
+      if (cfg.eraser && !eraser) continue;
+      if (eraser) used[eraser.r * n + eraser.c] = 1;
+
+      // 先规划一条（还没有滑格/薄纸的）主路线，把滑格和薄纸铺在这条路上，保证玩家真的会碰到
+      var baseCtx = buildCtx({ n: n, V: V, H: Hw, stars: stars, portals: portals, gates: gateInfo.gates, sw: gateInfo.sw, slides: [], fragile: [] });
+      var basePlan = planRun(baseCtx, 0, 0, 0, 0, 0);
+      if (!basePlan) continue;
+      var basePath = basePlan.path;
+
+      var slides = pickSlides(V, Hw, n, used, cfg.slides, basePath);
+      if (slides.length !== cfg.slides) continue;
+      for (i = 0; i < slides.length; i++) used[slides[i]] = 1;
+      var fragile = pickFragile(V, Hw, n, stars, used, cfg.fragile, basePath);
+      if (fragile.length !== cfg.fragile) continue;
+
+      var data = {
+        n: n, V: V, H: Hw, stars: stars, portals: portals, dens: dens, eraser: eraser,
+        slides: slides, gates: gateInfo.gates, sw: gateInfo.sw, fragile: fragile, dark: cfg.dark
+      };
+      data.ctx = buildCtx(data);
+      var plan = planRun(data.ctx, 0, 0, 0, 0, 0);
+      if (!plan) continue;
+      data.opt = plan.cost;
+      return data;
+    }
+    // 兜底：不环路、不放机关
+    var m2 = carveMaze(n);
+    var stars2 = pickStars(m2.V, m2.H, n);
+    var d2 = { n: n, V: m2.V, H: m2.H, stars: stars2, portals: [], dens: [], eraser: null, slides: [], gates: [], sw: -1, fragile: [], dark: false };
+    d2.ctx = buildCtx(d2);
+    var p2 = planRun(d2.ctx, 0, 0, 0, 0, 0);
+    d2.opt = p2 ? p2.cost : 0;
+    return d2;
+  }
+
+  // ---------- 绘制 ----------
+  function entityXY(now) {
+    var r = G.r, c = G.c;
+    if (G.move) {
+      var m = G.move;
+      var u = clamp((now - m.t0) / m.dur, 0, 1);
+      r = m.fr + (m.tr - m.fr) * u;
+      c = m.fc + (m.tc - m.fc) * u;
+    }
+    var p = center(r, c);
+    var x = p[0], y = p[1];
+    if (G.bump) {
+      var b = (now - G.bump.t0) / 160;
+      if (b >= 0 && b < 1) {
+        var d = DIRS[G.bump.dir];
+        var k = Math.sin(Math.PI * b) * (1 - b * 0.35) * view.cell * 0.11;
+        x += d.dc * k;
+        y += d.dr * k;
+      }
+    }
+    return [x, y];
+  }
+
+  function inkXY(ink, now) {
+    var r = ink.r, c = ink.c;
+    if (ink.t0) {
+      var u = clamp((now - ink.t0) / (ink.dur || INK_MOVE_MS), 0, 1);
+      r = ink.fr + (ink.r - ink.fr) * u;
+      c = ink.fc + (ink.c - ink.fc) * u;
+    }
+    var p = center(r, c);
+    return [p[0], p[1]];
+  }
+
+  function drawCellDots() {
+    var cell = view.cell, ox = view.ox, oy = view.oy, n = G.n;
+    var rad = Math.max(0.8, cell * 0.026);
+    ctx.save();
+    ctx.fillStyle = 'rgba(58,56,51,.07)';
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        ctx.beginPath();
+        ctx.arc(ox + (c + 0.5) * cell, oy + (r + 0.5) * cell, rad, 0, TAU);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawTrail(now) {
+    if (!G.trail.length && !G.move) return;
+    var cell = view.cell;
+    ctx.save();
+    var side = cell * 0.66, rr = cell * 0.2;
+    ctx.fillStyle = 'rgba(229,83,58,.048)';
+    for (var i = 0; i < G.trail.length; i++) {
+      var p = center(G.trail[i].r, G.trail[i].c);
+      roundRect(ctx, p[0] - side / 2, p[1] - side / 2, side, side, rr);
+      ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(229,83,58,.16)';
+    ctx.lineWidth = cell * 0.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    var first = true, prevCell = null;
+    for (var j = 0; j < G.trail.length; j++) {
+      var tc = G.trail[j];
+      var q = center(tc.r, tc.c);
+      var jump = prevCell && (Math.abs(prevCell.r - tc.r) + Math.abs(prevCell.c - tc.c) !== 1);
+      if (first || jump) { ctx.moveTo(q[0], q[1]); first = false; }
+      else ctx.lineTo(q[0], q[1]);
+      prevCell = tc;
+    }
+    if (G.move) {
+      var e = entityXY(now);
+      if (first) ctx.moveTo(e[0], e[1]);
+      else ctx.lineTo(e[0], e[1]);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 地上的新机关：滑格、薄纸格、栅栏门、开关
+  function drawTiles(now) {
+    var cell = view.cell, n = G.n, i, p, r, c;
+    // —— 薄纸格 ——
+    if (G.fragileIds && G.fragileIds.length) {
+      for (i = 0; i < G.fragileIds.length; i++) {
+        var fid = G.fragileIds[i];
+        r = (fid / n) | 0; c = fid % n; p = center(r, c);
+        var s = cell * 0.78, x0 = p[0] - s / 2, y0 = p[1] - s / 2;
+        ctx.save();
+        if (G.fragileMap[fid] === 1) {
+          ctx.fillStyle = 'rgba(201,168,118,.22)';
+          roundRect(ctx, x0, y0, s, s, cell * 0.12);
+          ctx.fill();
+          // 卷起的小折角
+          ctx.fillStyle = 'rgba(253,251,245,.95)';
+          ctx.beginPath();
+          ctx.moveTo(x0 + s, y0 + s * 0.6);
+          ctx.lineTo(x0 + s, y0 + s);
+          ctx.lineTo(x0 + s * 0.6, y0 + s);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(138,106,79,.42)';
+          ctx.lineWidth = Math.max(1, cell * 0.03);
+          ctx.beginPath();
+          ctx.moveTo(x0 + s * 0.6, y0 + s);
+          ctx.lineTo(x0 + s, y0 + s * 0.6);
+          ctx.stroke();
+          // 虚线边：表示“很薄、会破”
+          ctx.setLineDash([cell * 0.12, cell * 0.09]);
+          ctx.strokeStyle = 'rgba(138,106,79,.62)';
+          ctx.lineWidth = Math.max(1.2, cell * 0.05);
+          roundRect(ctx, x0, y0, s, s, cell * 0.12);
+          ctx.stroke();
+        } else {
+          // 塌掉：纸被捅破的洞
+          ctx.fillStyle = '#fbf8ef';
+          ctx.beginPath();
+          for (var k = 0; k < 10; k++) {
+            var ang = k / 10 * TAU + 0.35;
+            var rad = cell * (0.39 + (k % 2 ? 0.045 : -0.015));
+            var xx = p[0] + Math.cos(ang) * rad, yy = p[1] + Math.sin(ang) * rad;
+            if (!k) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#191712';
+          ctx.beginPath();
+          for (var k2 = 0; k2 < 10; k2++) {
+            var ang2 = k2 / 10 * TAU + 0.35;
+            var rad2 = cell * (0.30 + (k2 % 2 ? 0.04 : -0.02));
+            var x2 = p[0] + Math.cos(ang2) * rad2, y2 = p[1] + Math.sin(ang2) * rad2;
+            if (!k2) ctx.moveTo(x2, y2); else ctx.lineTo(x2, y2);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+    // —— 蜡纸格（滑格）——
+    if (G.slideMap) {
+      for (i = 0; i < n * n; i++) {
+        if (!G.slideMap[i]) continue;
+        r = (i / n) | 0; c = i % n; p = center(r, c);
+        var q = cell * 0.84;
+        ctx.save();
+        ctx.fillStyle = 'rgba(79,134,166,.11)';
+        roundRect(ctx, p[0] - q / 2, p[1] - q / 2, q, q, cell * 0.16);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(79,134,166,.34)';
+        ctx.lineWidth = Math.max(1, cell * 0.035);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.78)';
+        ctx.lineWidth = Math.max(1.2, cell * 0.055);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p[0] - q * 0.22, p[1] + q * 0.06);
+        ctx.lineTo(p[0] + q * 0.04, p[1] - q * 0.22);
+        ctx.moveTo(p[0] - q * 0.02, p[1] + q * 0.24);
+        ctx.lineTo(p[0] + q * 0.24, p[1] - q * 0.04);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    // —— 栅栏门 ——
+    if (G.gateMap) {
+      for (i = 0; i < n * n; i++) {
+        if (!G.gateMap[i]) continue;
+        r = (i / n) | 0; c = i % n; p = center(r, c);
+        var g = cell * 0.34;
+        ctx.save();
+        ctx.strokeStyle = GATE;
+        ctx.lineCap = 'round';
+        if (!G.gatesOpen) {
+          ctx.fillStyle = 'rgba(138,106,79,.10)';
+          roundRect(ctx, p[0] - g, p[1] - g, g * 2, g * 2, cell * 0.08);
+          ctx.fill();
+          ctx.lineWidth = Math.max(1.8, cell * 0.085);
+          for (var b = -1; b <= 1; b++) {
+            ctx.beginPath();
+            ctx.moveTo(p[0] + b * g * 0.58, p[1] - g);
+            ctx.lineTo(p[0] + b * g * 0.58, p[1] + g);
+            ctx.stroke();
+          }
+          ctx.lineWidth = Math.max(1.1, cell * 0.045);
+          ctx.beginPath();
+          ctx.moveTo(p[0] - g, p[1] - g * 0.36);
+          ctx.lineTo(p[0] + g, p[1] - g * 0.36);
+          ctx.moveTo(p[0] - g, p[1] + g * 0.36);
+          ctx.lineTo(p[0] + g, p[1] + g * 0.36);
+          ctx.stroke();
+        } else {
+          // 打开：栅栏收进门框，只剩两根门柱
+          ctx.globalAlpha = 0.5;
+          ctx.lineWidth = Math.max(1.6, cell * 0.07);
+          ctx.beginPath();
+          ctx.moveTo(p[0] - g * 0.96, p[1] - g * 0.72);
+          ctx.lineTo(p[0] - g * 0.96, p[1] + g * 0.72);
+          ctx.moveTo(p[0] + g * 0.96, p[1] - g * 0.72);
+          ctx.lineTo(p[0] + g * 0.96, p[1] + g * 0.72);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+    // —— 开关 ——
+    if (G.switchId >= 0) {
+      r = (G.switchId / n) | 0; c = G.switchId % n; p = center(r, c);
+      var R = cell * 0.22;
+      var pulse = 0.5 + 0.5 * Math.sin(now * 0.004);
+      ctx.save();
+      ctx.strokeStyle = GATE;
+      ctx.lineWidth = Math.max(1.6, cell * 0.06);
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], R, 0, TAU);
+      ctx.stroke();
+      if (G.gatesOpen) {
+        ctx.fillStyle = GATE;
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], R * 0.55, 0, TAU);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(138,106,79,' + (0.28 + 0.26 * pulse).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], R * 0.42, 0, TAU);
+        ctx.fill();
+        // 还没踩：外圈一呼一吸，提示这里能按
+        ctx.strokeStyle = 'rgba(138,106,79,' + (0.42 - 0.3 * pulse).toFixed(3) + ')';
+        ctx.lineWidth = Math.max(1.2, cell * 0.045);
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], R + cell * (0.08 + 0.12 * pulse), 0, TAU);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawHint(now) {
+    var h = G.hint;
+    if (!h || now >= h.until) return;
+    var cell = view.cell;
+    var fade = clamp((h.until - now) / 320, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.strokeStyle = AMBER;
+    ctx.lineWidth = Math.max(2, cell * 0.12);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.setLineDash([cell * 0.02, cell * 0.42]);
+    ctx.lineDashOffset = -(now * 0.02) % 1000;
+    ctx.beginPath();
+    for (var i = 0; i < h.path.length; i++) {
+      var p = center(h.path[i].r, h.path[i].c);
+      if (i === 0) { ctx.moveTo(p[0], p[1]); continue; }
+      var pv = h.path[i - 1];
+      if (Math.abs(pv.r - h.path[i].r) + Math.abs(pv.c - h.path[i].c) !== 1) ctx.moveTo(p[0], p[1]);
+      else ctx.lineTo(p[0], p[1]);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 地上的纸洞：成对出现，同色一对
+  function drawPortals(now) {
+    if (!G.portals.length) return;
+    var cell = view.cell;
+    for (var i = 0; i < G.portals.length; i++) {
+      var pr = G.portals[i];
+      var cells = [pr.a, pr.b];
+      var R = cell * 0.27;
+      for (var k = 0; k < 2; k++) {
+        var p = center(cells[k].r, cells[k].c);
+        ctx.save();
+        // 纸面被戳穿的凹洞
+        ctx.fillStyle = 'rgba(253,251,245,.9)';
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], R + cell * 0.09, 0, TAU);
+        ctx.fill();
+        var g = ctx.createRadialGradient(p[0], p[1] - R * 0.28, R * 0.08, p[0], p[1], R);
+        g.addColorStop(0, '#55504a');
+        g.addColorStop(1, '#211f1c');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], R, 0, TAU);
+        ctx.fill();
+        // 同色的一圈
+        ctx.strokeStyle = pr.color;
+        ctx.lineWidth = clamp(cell * 0.075, 1.8, 3.4);
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], R, 0, TAU);
+        ctx.stroke();
+        // 洞外缓缓转的虚线圈
+        ctx.strokeStyle = pr.color;
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = Math.max(1.2, cell * 0.04);
+        ctx.setLineDash([cell * 0.1, cell * 0.14]);
+        ctx.lineDashOffset = (k ? 1 : -1) * now * 0.014;
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], R + cell * 0.13, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  function drawEraser(now) {
+    var e = G.eraser;
+    if (!e || e.got) return;
+    var cell = view.cell;
+    var p = center(e.r, e.c);
+    var bob = Math.sin(now * 0.0035 + 1.2) * cell * 0.035;
+    var x = p[0], y = p[1] + bob;
+    var w = cell * 0.46, h = cell * 0.3;
+    var pulse = 0.5 + 0.5 * Math.sin(now * 0.003);
+    ctx.save();
+    ctx.fillStyle = 'rgba(79,134,166,' + (0.07 + 0.05 * pulse).toFixed(3) + ')';
+    ctx.beginPath();
+    ctx.arc(x, y, cell * (0.34 + 0.04 * pulse), 0, TAU);
+    ctx.fill();
+    ctx.translate(x, y);
+    ctx.rotate(-0.32);
+    ctx.shadowColor = 'rgba(58,56,51,.28)';
+    ctx.shadowBlur = cell * 0.16;
+    ctx.shadowOffsetY = cell * 0.07;
+    ctx.fillStyle = '#f1b3ab';
+    roundRect(ctx, -w / 2, -h / 2, w, h, h * 0.28);
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.fillStyle = BLUE;
+    roundRect(ctx, -w / 2, -h / 2, w * 0.46, h, h * 0.28);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(253,251,245,.55)';
+    ctx.fillRect(-w * 0.2, -h * 0.26, Math.max(1.2, w * 0.05), h * 0.52);
+    ctx.fillStyle = 'rgba(255,255,255,.5)';
+    roundRect(ctx, w * 0.06, -h * 0.34, w * 0.3, h * 0.14, h * 0.07);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawStars(now) {
+    var cell = view.cell;
+    for (var i = 0; i < G.stars.length; i++) {
+      var s = G.stars[i];
+      if (s.got) continue;
+      var p = center(s.r, s.c);
+      var bob = Math.sin(now * 0.004 + i * 2.1) * cell * 0.045;
+      var cx = p[0], cy = p[1] + bob;
+      var pulse = 0.5 + 0.5 * Math.sin(now * 0.0034 + i * 1.3);
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(238,170,53,' + (0.075 + 0.055 * pulse).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(cx, cy, cell * (0.35 + 0.045 * pulse), 0, TAU);
+      ctx.fill();
+
+      var R = cell * 0.25, r = cell * 0.084;
+      var rot = -Math.PI / 2 + Math.sin(now * 0.002 + i * 1.7) * 0.16;
+      ctx.shadowColor = 'rgba(212,134,26,.42)';
+      ctx.shadowBlur = cell * 0.3;
+      ctx.fillStyle = '#eeaa35';
+      sparkle(ctx, cx, cy, R, r, rot);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,250,236,.75)';
+      ctx.beginPath();
+      ctx.arc(cx - R * 0.16, cy - R * 0.42, Math.max(1, cell * 0.032), 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawArrows(now) {
+    var cell = view.cell, ox = view.ox, oy = view.oy, n = G.n;
+    var stub = cell * STUB;
+    var a = clamp(cell * 0.16, 3.6, 8.2);
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // 顶部入口箭头（向下）
+    ctx.strokeStyle = CORAL;
+    ctx.lineWidth = clamp(cell * 0.085, 2, 3.2);
+    var ix = ox + cell * 0.5;
+    var iy = oy - stub - a * 0.9;
+    ctx.beginPath();
+    ctx.moveTo(ix - a, iy - a);
+    ctx.lineTo(ix, iy);
+    ctx.lineTo(ix + a, iy - a);
+    ctx.stroke();
+
+    // 底部出口箭头
+    if (G.unlocked) {
+      var ax = ox + (n - 0.5) * cell;
+      var ay = oy + n * cell + stub + a * 0.9;
+      var bob = Math.sin(now * 0.0038) * a * 0.26;
+      ctx.strokeStyle = AMBER;
+      ctx.beginPath();
+      ctx.moveTo(ax - a, ay - a + bob);
+      ctx.lineTo(ax, ay + bob);
+      ctx.lineTo(ax + a, ay - a + bob);
+      ctx.stroke();
+    } else {
+      var ax2 = ox + (n - 0.5) * cell;
+      var ay2 = oy + n * cell + stub + a * 0.9;
+      ctx.strokeStyle = '#b5ad9f';
+      ctx.beginPath();
+      ctx.moveTo(ax2 - a, ay2 - a);
+      ctx.lineTo(ax2, ay2);
+      ctx.lineTo(ax2 + a, ay2 - a);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawExit(now) {
+    var n = G.n, cell = view.cell;
+    var g = center(n - 1, n - 1);
+    var pulse = 0.5 + 0.5 * Math.sin(now * 0.0042);
+
+    ctx.save();
+    if (G.unlocked) {
+      var glowR = cell * 0.64;
+      var grad = ctx.createRadialGradient(g[0], g[1], cell * 0.05, g[0], g[1], glowR);
+      grad.addColorStop(0, 'rgba(238,170,53,' + (0.20 + 0.10 * pulse).toFixed(3) + ')');
+      grad.addColorStop(1, 'rgba(238,170,53,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(g[0], g[1], glowR, 0, TAU);
+      ctx.fill();
+
+      var rOuter = cell * (0.33 + 0.03 * pulse);
+      ctx.fillStyle = 'rgba(238,170,53,' + (0.11 + 0.08 * pulse).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(g[0], g[1], rOuter, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = AMBER;
+      ctx.lineWidth = clamp(cell * 0.07, 1.8, 3.2);
+      ctx.beginPath();
+      ctx.arc(g[0], g[1], rOuter, 0, TAU);
+      ctx.stroke();
+      ctx.fillStyle = AMBER;
+      ctx.beginPath();
+      ctx.arc(g[0], g[1], Math.max(2, cell * 0.085), 0, TAU);
+      ctx.fill();
+    } else {
+      // 未集齐星星：灰色圆环 + 小锁
+      ctx.fillStyle = 'rgba(253,251,245,.78)';
+      ctx.beginPath();
+      ctx.arc(g[0], g[1], cell * 0.30, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = '#b5ad9f';
+      ctx.lineWidth = clamp(cell * 0.065, 1.7, 2.8);
+      ctx.beginPath();
+      ctx.arc(g[0], g[1], cell * 0.30, 0, TAU);
+      ctx.stroke();
+
+      var lw2 = Math.max(7, cell * 0.2);
+      var lh = Math.max(6, cell * 0.17);
+      var lx = g[0], ly = g[1] + cell * 0.045;
+      ctx.fillStyle = '#9c9486';
+      roundRect(ctx, lx - lw2 / 2, ly - lh / 2, lw2, lh * 0.84, Math.max(1.5, cell * 0.032));
+      ctx.fill();
+      ctx.strokeStyle = '#9c9486';
+      ctx.lineWidth = Math.max(1.5, cell * 0.048);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(lx, ly - lh * 0.28, lw2 * 0.27, Math.PI, 0);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 墨渍：黑墨团 + 两只眼睛。睡着时是半睡的墨团，干掉时摊成一滩淡印子
+  function drawInks(now) {
+    var cell = view.cell;
+    for (var i = 0; i < G.inks.length; i++) {
+      var ink = G.inks[i];
+      if (ink.state === 'erased') continue;
+      var p = inkXY(ink, now);
+      var x = p[0], y = p[1];
+      var R = cell * 0.27;
+      var pulse = 0.5 + 0.5 * Math.sin(now * 0.006 + i * 1.9);
+      var wob = Math.sin(now * 0.004 + i * 1.3) * 0.12;
+
+      if (ink.state === 'tired') {
+        // 干掉的墨渍：摊平的一滩淡印子，可以踩过去
+        ctx.save();
+        ctx.fillStyle = 'rgba(96,89,78,.32)';
+        ctx.beginPath();
+        ctx.ellipse(x, y + R * 0.1, R * 1.22, R * 0.72, 0, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(96,89,78,.24)';
+        ctx.beginPath();
+        ctx.ellipse(x - R * 1.1, y + R * 0.26, R * 0.3, R * 0.22, 0, 0, TAU);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(x + R * 1.06, y - R * 0.34, R * 0.24, R * 0.2, 0, 0, TAU);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(x + R * 0.5, y + R * 0.62, R * 0.26, R * 0.18, 0, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(58,56,51,.5)';
+        ctx.lineWidth = Math.max(1.1, R * 0.14);
+        ctx.lineCap = 'round';
+        for (var t = -1; t <= 1; t += 2) {
+          ctx.beginPath();
+          ctx.moveTo(x + t * R * 0.38 - R * 0.16, y - R * 0.04);
+          ctx.lineTo(x + t * R * 0.38 + R * 0.16, y - R * 0.04);
+          ctx.stroke();
+        }
+        ctx.restore();
+        continue;
+      }
+
+      var sleepy = ink.state === 'dormant';
+      var moving = !!ink.t0 && (now - ink.t0) < (ink.dur || INK_MOVE_MS);
+      var u2 = moving ? clamp((now - ink.t0) / (ink.dur || INK_MOVE_MS), 0, 1) : 0;
+      var stretch = moving ? Math.sin(Math.PI * u2) * 0.14 : 0;
+
+      ctx.save();
+      ctx.translate(x, y);
+      if (moving) ctx.rotate(Math.atan2(ink.face.dr, ink.face.dc));
+      var sx = 1 + stretch, sy = 1 - stretch * 0.55;
+      if (!sleepy) { sx *= 1 + 0.03 * pulse; sy *= 1 + 0.03 * pulse; }
+      ctx.scale(sx, sy);
+
+      // 墨团的小投影
+      ctx.fillStyle = sleepy ? 'rgba(58,56,51,.09)' : 'rgba(58,56,51,.15)';
+      ctx.beginPath();
+      ctx.arc(cell * 0.03, cell * 0.08, R * 1.02, 0, TAU);
+      ctx.fill();
+
+      // 墨团本体
+      ctx.fillStyle = sleepy ? 'rgba(86,81,73,.86)' : '#34312c';
+      ctx.beginPath();
+      ctx.arc(0, 0, R, 0, TAU);
+      ctx.fill();
+      var blobs = [
+        [-R * 0.62, -R * 0.3, R * 0.55],
+        [R * 0.56, -R * 0.42, R * 0.5],
+        [R * 0.3, R * 0.58, R * 0.52],
+        [-R * 0.35, R * 0.55, R * 0.45]
+      ];
+      for (var b = 0; b < blobs.length; b++) {
+        ctx.beginPath();
+        ctx.arc(blobs[b][0] * (1 + wob), blobs[b][1] * (1 - wob), blobs[b][2], 0, TAU);
+        ctx.fill();
+      }
+      // 溅出去的小墨点
+      ctx.fillStyle = sleepy ? 'rgba(86,81,73,.8)' : 'rgba(52,49,44,.85)';
+      ctx.beginPath();
+      ctx.arc(R * 1.05, R * 0.34 - wob * R, R * 0.16, 0, TAU);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(-R * 0.94, -R * 0.62, R * 0.12, 0, TAU);
+      ctx.fill();
+
+      // 眼睛：朝行进方向看
+      var f = ink.face;
+      var fx = f.dc, fy = f.dr;
+      var px = -fy, py = fx;
+      var edge = 0.08 * R, sep = 0.36 * R, er = R * 0.3;
+      for (var s = -1; s <= 1; s += 2) {
+        var ex = fx * edge + px * sep * s, ey = fy * edge + py * sep * s;
+        if (sleepy) {
+          ctx.strokeStyle = 'rgba(253,251,245,.88)';
+          ctx.lineWidth = Math.max(1.2, R * 0.16);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(ex - er * 0.7, ey);
+          ctx.quadraticCurveTo(ex, ey + er * 0.55, ex + er * 0.7, ey);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = 'rgba(253,251,245,.95)';
+          ctx.beginPath();
+          ctx.arc(ex, ey, er, 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = '#1f1d1a';
+          ctx.beginPath();
+          ctx.arc(ex + fx * er * 0.35, ey + fy * er * 0.35, er * 0.46, 0, TAU);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+
+      // 睡着时飘个小 z
+      if (sleepy) {
+        ctx.save();
+        ctx.font = '600 ' + (cell * 0.32).toFixed(1) + 'px -apple-system, "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(58,56,51,' + (0.3 + 0.25 * pulse).toFixed(3) + ')';
+        ctx.fillText('z', x + R * 1.15, y - R * 1.2 + Math.sin(now * 0.003) * cell * 0.03);
+        ctx.restore();
+      }
+    }
+  }
+
+  function buildWallPath() {
+    var path = new Path2D();
+    var n = G.n, cell = view.cell, ox = view.ox, oy = view.oy, stub = cell * STUB;
+
+    // 竖墙：同一列连续段合并
+    for (var c = 0; c <= n; c++) {
+      var start = -1;
+      for (var r = 0; r <= n; r++) {
+        var wall = r < n && G.V[r][c] === 1;
+        if (wall && start < 0) start = r;
+        if (!wall && start >= 0) {
+          var x = ox + c * cell;
+          path.moveTo(x, oy + start * cell);
+          path.lineTo(x, oy + r * cell);
+          start = -1;
+        }
+      }
+    }
+    // 横墙：同一行连续段合并
+    for (var rr = 0; rr <= n; rr++) {
+      var s = -1;
+      for (var cc = 0; cc <= n; cc++) {
+        var w = cc < n && G.H[rr][cc] === 1;
+        if (w && s < 0) s = cc;
+        if (!w && s >= 0) {
+          var y = oy + rr * cell;
+          path.moveTo(ox + s * cell, y);
+          path.lineTo(ox + cc * cell, y);
+          s = -1;
+        }
+      }
+    }
+    // 入口短廊（顶部第 0 列）
+    path.moveTo(ox, oy - stub);
+    path.lineTo(ox, oy);
+    path.moveTo(ox + cell, oy - stub);
+    path.lineTo(ox + cell, oy);
+    // 出口短廊（底部第 n-1 列）
+    var ex = ox + (n - 1) * cell;
+    var ey = oy + n * cell;
+    path.moveTo(ex, ey);
+    path.lineTo(ex, ey + stub);
+    path.moveTo(ex + cell, ey);
+    path.lineTo(ex + cell, ey + stub);
+    return path;
+  }
+
+  function drawWalls() {
+    var cell = view.cell;
+    var lw = clamp(cell * 0.115, 2.1, 5.2);
+    var path = buildWallPath();
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = lw;
+    // 纸面压痕似的小投影
+    ctx.save();
+    ctx.translate(lw * 0.28, lw * 0.42);
+    ctx.strokeStyle = 'rgba(58,56,51,.075)';
+    ctx.stroke(path);
+    ctx.restore();
+    ctx.strokeStyle = INK;
+    ctx.stroke(path);
+    ctx.restore();
+  }
+
+  function drawFX(now) {
+    if (!FX.length) return;
+    var alive = [];
+    var cell = view.cell;
+    for (var i = 0; i < FX.length; i++) {
+      var f = FX[i];
+      var age = now - f.t0;
+      if (age >= f.ttl) continue;
+      alive.push(f);
+      var t = age / 1000;
+      var life = age / f.ttl;
+      if (f.type === 'ring') {
+        var rad = f.r0 + (f.maxR - f.r0) * easeOut(life);
+        ctx.save();
+        ctx.globalAlpha = (1 - life) * 0.7;
+        ctx.strokeStyle = f.color;
+        ctx.lineWidth = Math.max(1.8, cell * 0.07);
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, rad, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      } else if (f.type === 'wash') {
+        // 被墨渍溅到：整张纸闪一下墨色
+        ctx.save();
+        ctx.globalAlpha = (1 - life) * 0.16;
+        ctx.fillStyle = '#2b2925';
+        ctx.fillRect(0, 0, view.size, view.size);
+        ctx.restore();
+      } else if (f.type === 'dot') {
+        var x = f.x + f.vx * t;
+        var y = f.y + f.vy * t + 0.5 * f.g * t * t;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - life * life);
+        ctx.fillStyle = f.color;
+        ctx.beginPath();
+        ctx.arc(x, y, f.size * (1 - life * 0.4), 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        var x2 = f.x + f.vx * t;
+        var y2 = f.y + f.vy * t + 0.5 * f.g * t * t;
+        var rot = f.rot + f.vr * t;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, (1 - life) * 2.2));
+        ctx.translate(x2, y2);
+        ctx.rotate(rot);
+        ctx.fillStyle = f.color;
+        ctx.fillRect(-f.w / 2, -f.h / 2, f.w, f.h * (0.35 + 0.65 * Math.abs(Math.cos(rot * 0.9))));
+        ctx.restore();
+      }
+    }
+    FX = alive;
+  }
+
+  function drawPlayer(now) {
+    var e = entityXY(now);
+    var cell = view.cell, r = cell * 0.27;
+    var x = e[0], y = e[1];
+    var stretch = 0, moving = false;
+    if (G.move) {
+      moving = true;
+      var u = clamp((now - G.move.t0) / G.move.dur, 0, 1);
+      stretch = Math.sin(Math.PI * u) * 0.085;
+    }
+    var bumpT = G.bump ? (now - G.bump.t0) / 160 : -1;
+    var bumping = bumpT >= 0 && bumpT < 1;
+    var bumpK = bumping ? Math.sin(Math.PI * bumpT) : 0;
+    var f = G.face;
+
+    // 身体（移动时沿方向轻微拉伸，撞墙时压扁一下）
+    ctx.save();
+    ctx.translate(x, y);
+    if (moving) ctx.rotate(Math.atan2(f.dr, f.dc));
+    var sx = (1 + stretch) * (1 - 0.07 * bumpK);
+    var sy = (1 - stretch * 0.7) * (1 + 0.06 * bumpK);
+    ctx.scale(sx, sy);
+    ctx.shadowColor = 'rgba(170,50,28,.3)';
+    ctx.shadowBlur = cell * 0.32;
+    ctx.shadowOffsetY = Math.max(1, cell * 0.05);
+    var grad = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.12, 0, 0, r * 1.15);
+    grad.addColorStop(0, '#f5795a');
+    grad.addColorStop(1, '#dd4a32');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+
+    // 眼睛（朝移动方向看，偶尔眨眼，撞墙时眯起来）
+    var fx = f.dc, fy = f.dr;
+    var px = -fy, py = fx;
+    var edge = 0.05 * cell;
+    var sep = 0.1 * cell;
+    var er = Math.max(2.1, cell * 0.076);
+    var blink = !moving && ((now + 600) % 3800) < 120;
+    ctx.save();
+    for (var s = -1; s <= 1; s += 2) {
+      var ex = x + fx * edge + px * sep * s;
+      var ey = y + fy * edge + py * sep * s;
+      if (bumping || blink) {
+        ctx.strokeStyle = 'rgba(48,40,34,.86)';
+        ctx.lineWidth = Math.max(1.3, cell * 0.032);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        if (bumping) {
+          // 撞墙：朝脸中心挤成 > < 的小斜线
+          var inx = -px * s, iny = -py * s;
+          ctx.moveTo(ex - inx * er * 0.55 - fx * er * 0.25, ey - iny * er * 0.55 - fy * er * 0.25);
+          ctx.lineTo(ex + inx * er * 0.35, ey + iny * er * 0.35);
+          ctx.lineTo(ex - inx * er * 0.55 + fx * er * 0.25, ey - iny * er * 0.55 + fy * er * 0.25);
+        } else {
+          ctx.moveTo(ex - px * er * 0.85, ey - py * er * 0.85);
+          ctx.lineTo(ex + px * er * 0.85, ey + py * er * 0.85);
+        }
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = 'rgba(255,250,238,.96)';
+        ctx.beginPath();
+        ctx.arc(ex, ey, er, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(45,38,33,.93)';
+        ctx.beginPath();
+        ctx.arc(ex + fx * er * 0.3, ey + fy * er * 0.3, er * 0.48, 0, TAU);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  // 摸黑关：只照亮身边几步
+  function drawDark(now) {
+    var e = entityXY(now);
+    var cell = view.cell;
+    var R = cell * 3.0;
+    var g = ctx.createRadialGradient(e[0], e[1], cell * 0.4, e[0], e[1], R);
+    g.addColorStop(0, 'rgba(24,19,13,0)');
+    g.addColorStop(0.5, 'rgba(24,19,13,.30)');
+    g.addColorStop(0.82, 'rgba(21,17,11,.82)');
+    g.addColorStop(1, 'rgba(19,15,10,.95)');
+    ctx.save();
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, view.size, view.size);
+    // 灯下一点暖光
+    var lg = ctx.createRadialGradient(e[0], e[1], 0, e[0], e[1], cell * 1.9);
+    lg.addColorStop(0, 'rgba(255,206,126,.17)');
+    lg.addColorStop(1, 'rgba(255,206,126,0)');
+    ctx.fillStyle = lg;
+    ctx.beginPath();
+    ctx.arc(e[0], e[1], cell * 1.9, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function draw(now) {
+    if (!G.V || !view.size) return;
+    ctx.clearRect(0, 0, view.size, view.size);
+    drawCellDots();
+    drawTrail(now);
+    drawTiles(now);
+    if (!G.dark) drawHint(now);
+    drawPortals(now);
+    drawEraser(now);
+    drawStars(now);
+    drawExit(now);
+    drawWalls();
+    drawArrows(now);
+    drawInks(now);
+    drawFX(now);
+    if (G.dark) {
+      drawDark(now);
+      drawHint(now);
+    }
+    drawPlayer(now);
+  }
+
+  // ---------- 特效 ----------
+  function spawnRing(x, y, color, maxR, ttl) {
+    FX.push({ type: 'ring', x: x, y: y, r0: view.cell * 0.3, maxR: maxR, ttl: ttl, t0: performance.now(), color: color });
+  }
+
+  function spawnStarBurst(x, y) {
+    var now = performance.now(), cell = view.cell;
+    var cols = [AMBER, '#f6c35a', CORAL, '#fff3d6'];
+    for (var i = 0; i < 12; i++) {
+      var ang = Math.random() * TAU;
+      var sp = cell * (1.0 + Math.random() * 2.2);
+      FX.push({
+        type: 'dot', x: x, y: y,
+        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - cell * 0.8,
+        g: cell * 4.2, size: cell * (0.035 + Math.random() * 0.05),
+        color: cols[i % cols.length], t0: now, ttl: 420 + Math.random() * 260
+      });
+    }
+  }
+
+  function spawnConfetti(x, y) {
+    var now = performance.now(), cell = view.cell;
+    var cols = [CORAL, AMBER, SAGE, '#4f86a6', '#f3c96b'];
+    for (var i = 0; i < 46; i++) {
+      var ang = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.15;
+      var sp = cell * (2.2 + Math.random() * 3.6);
+      FX.push({
+        type: 'confetti',
+        x: x + (Math.random() - 0.5) * cell * 1.2,
+        y: y + (Math.random() - 0.5) * cell * 0.8,
+        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+        g: cell * 7.5,
+        w: cell * (0.085 + Math.random() * 0.085),
+        h: cell * (0.045 + Math.random() * 0.05),
+        rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10,
+        color: cols[i % cols.length], t0: now, ttl: 950 + Math.random() * 450
+      });
+    }
+  }
+
+  function spawnInkSplash(x, y) {
+    var now = performance.now(), cell = view.cell;
+    var cols = ['#34312c', '#4a463f', '#2a2824', CORAL];
+    for (var i = 0; i < 16; i++) {
+      var ang = Math.random() * TAU;
+      var sp = cell * (0.9 + Math.random() * 2.6);
+      FX.push({
+        type: 'dot', x: x, y: y,
+        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+        g: cell * 2.2, size: cell * (0.03 + Math.random() * 0.055),
+        color: cols[i % cols.length], t0: now, ttl: 360 + Math.random() * 260
+      });
+    }
+  }
+
+  function spawnInkPoof(x, y) {
+    var now = performance.now(), cell = view.cell;
+    var cols = ['#34312c', '#e6dfd0', '#f1b3ab', '#4f86a6'];
+    for (var i = 0; i < 20; i++) {
+      var ang = Math.random() * TAU;
+      var sp = cell * (0.6 + Math.random() * 2.8);
+      FX.push({
+        type: 'dot', x: x, y: y,
+        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - cell * 0.5,
+        g: cell * 3.2, size: cell * (0.03 + Math.random() * 0.05),
+        color: cols[i % cols.length], t0: now, ttl: 420 + Math.random() * 300
+      });
+    }
+    FX.push({ type: 'ring', x: x, y: y, r0: cell * 0.2, maxR: cell * 1.3, ttl: 380, t0: now, color: '#34312c' });
+  }
+
+  // ---------- 墨渍 ----------
+  function makeInk(d, i) {
+    var k = i % INK_CHASE.length;
+    return {
+      r: d.r, c: d.c, fr: d.r, fc: d.c,
+      t0: 0, dur: INK_MOVE_MS,
+      denR: d.r, denC: d.c,
+      state: 'dormant',   // dormant 睡着（无害）| active 醒着追人 | tired 干掉了（无害）| erased 被擦掉
+      until: 0,           // 被擦掉后，到这个时刻再渗出来
+      skip: 0,            // 接下来几步先不动
+      stamina: INK_CHASE[k], chaseMax: INK_CHASE[k],
+      rest: 0, restMax: INK_REST[k],
+      face: { dr: 0, dc: 1 },
+      idx: i
+    };
+  }
+
+  // 墨渍进不去的格子：栅栏门（门缝太窄）、塌掉的薄纸格（那是洞）
+  function inkBlocked(id) {
+    return (G.gateMap && G.gateMap[id]) || (G.fragileMap && G.fragileMap[id] === 2);
+  }
+
+  // 墨渍沿最短路径朝玩家挪一步：从玩家所在格做 BFS，往距离更小的邻格走
+  function inkNextDir(sr, sc, tr, tc) {
+    var n = G.n, V = G.V, H = G.H;
+    var dist = new Int16Array(n * n).fill(-1);
+    var q = new Int32Array(n * n);
+    var head = 0, tail = 0;
+    var goal = tr * n + tc;
+    dist[goal] = 0;
+    q[tail++] = goal;
+    while (head < tail) {
+      var id = q[head++];
+      var r = (id / n) | 0, c = id % n;
+      var nd = dist[id] + 1;
+      if (c + 1 < n && !V[r][c + 1] && !inkBlocked(id + 1) && dist[id + 1] < 0) { dist[id + 1] = nd; q[tail++] = id + 1; }
+      if (c > 0 && !V[r][c] && !inkBlocked(id - 1) && dist[id - 1] < 0) { dist[id - 1] = nd; q[tail++] = id - 1; }
+      if (r + 1 < n && !H[r + 1][c] && !inkBlocked(id + n) && dist[id + n] < 0) { dist[id + n] = nd; q[tail++] = id + n; }
+      if (r > 0 && !H[r][c] && !inkBlocked(id - n) && dist[id - n] < 0) { dist[id - n] = nd; q[tail++] = id - n; }
+    }
+    var cur = sr * n + sc;
+    if (dist[cur] <= 0) return null;
+    var best = -1, bestD = dist[cur];
+    if (sc + 1 < n && !V[sr][sc + 1] && !inkBlocked(cur + 1) && dist[cur + 1] >= 0 && dist[cur + 1] < bestD) { bestD = dist[cur + 1]; best = cur + 1; }
+    if (sc > 0 && !V[sr][sc] && !inkBlocked(cur - 1) && dist[cur - 1] >= 0 && dist[cur - 1] < bestD) { bestD = dist[cur - 1]; best = cur - 1; }
+    if (sr + 1 < n && !H[sr + 1][sc] && !inkBlocked(cur + n) && dist[cur + n] >= 0 && dist[cur + n] < bestD) { bestD = dist[cur + n]; best = cur + n; }
+    if (sr > 0 && !H[sr][sc] && !inkBlocked(cur - n) && dist[cur - n] >= 0 && dist[cur - n] < bestD) { bestD = dist[cur - n]; best = cur - n; }
+    if (best < 0) return null;
+    return { r: (best / n) | 0, c: best % n };
+  }
+
+  function wakeInks() {
+    var woke = false;
+    for (var i = 0; i < G.inks.length; i++) {
+      var k = G.inks[i];
+      if (k.state === 'dormant') {
+        k.state = 'active';
+        k.skip = INK_SKIP_WAKE;
+        k.stamina = k.chaseMax;
+        woke = true;
+      }
+    }
+    if (woke) sfx('wake');
+    return woke;
+  }
+
+  function eraseAllInks(now) {
+    for (var i = 0; i < G.inks.length; i++) {
+      var k = G.inks[i];
+      if (k.state === 'erased') continue;
+      var p = inkXY(k, now);
+      spawnInkPoof(p[0], p[1]);
+      k.state = 'erased';
+      k.until = now + INK_RESPAWN_MS;
+      k.t0 = 0;
+    }
+  }
+
+  // 每帧只负责“被擦掉的墨渍到点渗回来”
+  function updateInks(now) {
+    if (G.phase === 'won') return;
+    for (var i = 0; i < G.inks.length; i++) {
+      var k = G.inks[i];
+      if (k.state === 'erased' && now >= k.until) {
+        k.r = k.denR; k.c = k.denC; k.fr = k.r; k.fc = k.c; k.t0 = 0;
+        k.state = G.awake ? 'active' : 'dormant';
+        k.stamina = k.chaseMax;
+        k.rest = 0;
+        if (k.state === 'active') k.skip = INK_SKIP_WAKE;
+        var p = center(k.r, k.c);
+        spawnRing(p[0], p[1], '#34312c', view.cell * 1.3, 420);
+        if (k.state === 'active' && k.r === G.r && k.c === G.c) { catchPlayer(k, now); return; }
+      }
+    }
+  }
+
+  // 玩家每走完一步，醒着的墨渍朝玩家挪一步；追累了会干掉，干掉的墨渍能踩过去
+  function stepInks(now) {
+    if (G.phase === 'won') return;
+    for (var i = 0; i < G.inks.length; i++) {
+      var k0 = G.inks[i];
+      // 踩到还醒着的墨渍
+      if (k0.state === 'active' && k0.r === G.r && k0.c === G.c) { catchPlayer(k0, now); return; }
+    }
+    var dried = false;
+    for (var j = 0; j < G.inks.length; j++) {
+      var ink = G.inks[j];
+      if (ink.state === 'erased' || ink.state === 'dormant') continue;
+      if (ink.state === 'tired') {
+        // 你正站在它身上时它不会回潮
+        if (ink.r === G.r && ink.c === G.c) continue;
+        ink.rest--;
+        if (ink.rest <= 0) {
+          ink.state = 'active';
+          ink.stamina = ink.chaseMax;
+          ink.skip = 1;
+          var rp = center(ink.r, ink.c);
+          spawnRing(rp[0], rp[1], '#34312c', view.cell * 1.1, 360);
+        }
+        continue;
+      }
+      // active
+      if (ink.skip > 0) { ink.skip--; continue; }
+      var step = inkNextDir(ink.r, ink.c, G.r, G.c);
+      if (step) {
+        ink.fr = ink.r; ink.fc = ink.c;
+        ink.face = { dr: step.r - ink.r, dc: step.c - ink.c };
+        ink.r = step.r; ink.c = step.c;
+        ink.t0 = now; ink.dur = INK_MOVE_MS;
+      }
+      ink.stamina--;
+      if (step && ink.r === G.r && ink.c === G.c) { catchPlayer(ink, now); return; }
+      if (ink.stamina <= 0) {
+        ink.state = 'tired';
+        ink.rest = ink.restMax;
+        dried = true;
+      }
+    }
+    if (dried) toast('墨渍干了，趁现在踩过去', 1300);
+  }
+
+  function catchPlayer(ink, now) {
+    var pp = center(G.r, G.c);
+    spawnInkSplash(pp[0], pp[1]);
+    FX.push({ type: 'wash', t0: now, ttl: 460 });
+    sfx('caught');
+    G.catches++;
+    G.justCaught = true;
+    // 被送回起点：塌掉的薄纸格也重新铺好
+    if (G.fragileIds) for (var fi = 0; fi < G.fragileIds.length; fi++) G.fragileMap[G.fragileIds[fi]] = 1;
+
+    G.r = 0; G.c = 0;
+    G.move = null;
+    G.trail = [];
+    G.bump = null;
+    G.face = { dr: 1, dc: 0 };
+    taps = [];
+
+    for (var i = 0; i < G.inks.length; i++) {
+      var k = G.inks[i];
+      if (k.state === 'erased') continue;
+      k.r = k.denR; k.c = k.denC; k.fr = k.r; k.fc = k.c; k.t0 = 0;
+      k.state = G.awake ? 'active' : 'dormant';
+      k.stamina = k.chaseMax;
+      k.rest = 0;
+      k.skip = INK_SKIP_STUN;
+    }
+
+    var sp = center(0, 0);
+    spawnRing(sp[0], sp[1], INK, view.cell * 2.2, 520);
+    toast('被墨渍追上了 · 送回起点', 1500);
+  }
+
+  // ---------- 走迷宫逻辑 ----------
+  function pump(t) {
+    if (G.phase === 'won' || G.move) return;
+
+    while (taps.length && t - taps[0].t > 800) taps.shift();
+
+    var dir = null;
+    var fromHeld = false;
+
+    // 先看正按住的方向：最后按下的优先，形成“按住连走 + 提前转向”
+    for (var i = held.length - 1; i >= 0; i--) {
+      if (canGoFrom(G.r, G.c, held[i])) { dir = held[i]; fromHeld = true; break; }
+    }
+    // 再看轻点缓冲：最近点的优先，避免在拐角处“吃键”
+    if (!dir) {
+      for (var j = taps.length - 1; j >= 0; j--) {
+        if (canGoFrom(G.r, G.c, taps[j].dir)) { dir = taps[j].dir; taps.splice(j, 1); break; }
+      }
+    }
+    if (!dir) return;
+
+    // 由“按住”驱动的那一步，顺手消掉它对应的缓冲，松手后不会多走一格
+    if (fromHeld) {
+      for (var k = 0; k < taps.length; k++) {
+        if (taps[k].dir === dir) { taps.splice(k, 1); break; }
+      }
+    }
+
+    var d = DIRS[dir];
+    if (G.phase === 'ready') {
+      G.phase = 'playing';
+      G.startAt = t;
+    }
+    beginStep(dir, t);
+  }
+
+  // 走出一格：离开薄纸格时它就塌掉
+  function beginStep(dir, t) {
+    var d = DIRS[dir];
+    G.bump = null;
+    G.face = { dr: d.dr, dc: d.dc };
+    var cid = G.r * G.n + G.c;
+    if (G.fragileMap && G.fragileMap[cid] === 1) collapseFragile(cid, t);
+    G.move = { dir: dir, fr: G.r, fc: G.c, tr: G.r + d.dr, tc: G.c + d.dc, t0: t, dur: MOVE_MS };
+    G.r += d.dr;
+    G.c += d.dc;
+    sfx('step');
+  }
+
+  function collapseFragile(cid, now) {
+    G.fragileMap[cid] = 2;
+    var n = G.n, r = (cid / n) | 0, c = cid % n;
+    var p = center(r, c), cell = view.cell;
+    // 纸屑
+    for (var i = 0; i < 10; i++) {
+      var ang = Math.random() * TAU, sp = cell * (0.5 + Math.random() * 1.6);
+      FX.push({
+        type: 'dot', x: p[0], y: p[1],
+        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - cell * 0.5,
+        g: cell * 3.4, size: cell * (0.04 + Math.random() * 0.05),
+        color: i % 2 ? '#c9a876' : '#e9dcc0', t0: now, ttl: 320 + Math.random() * 220
+      });
+    }
+    spawnRing(p[0], p[1], FOLD, cell * 1.15, 320);
+    sfx('torn');
+  }
+
+  function portalColorAt(r, c) {
+    for (var i = 0; i < G.portals.length; i++) {
+      var p = G.portals[i];
+      if ((p.a.r === r && p.a.c === c) || (p.b.r === r && p.b.c === c)) return p.color;
+    }
+    return SAGE;
+  }
+
+  // 跨过纸洞时，线要断开，不能画成一条横穿迷宫的长线
+  function isJumpCell(a, b) {
+    return Math.abs(a.r - b.r) + Math.abs(a.c - b.c) !== 1;
+  }
+
+  function finishMove(t, now) {
+    var m = G.move;
+    G.move = null;
+    G.justCaught = false;
+    G.trail.push({ r: m.tr, c: m.tc });
+    G.steps++;
+    stepsEl.textContent = G.steps + ' 步';
+
+    // 踩到星星：收集
+    for (var i = 0; i < G.stars.length; i++) {
+      var s = G.stars[i];
+      if (!s.got && s.r === m.tr && s.c === m.tc) {
+        s.got = true;
+        G.got++;
+        G.hint = null;
+        var p = center(s.r, s.c);
+        spawnStarBurst(p[0], p[1]);
+        sfx('star');
+        updateStarHud(true);
+        if (G.got === 1 && G.inks.length) {
+          G.awake = true;
+          if (wakeInks()) toast('墨渍醒了，别被它追上', 1400);
+        }
+        if (G.got >= G.stars.length) {
+          G.unlocked = true;
+          var g = center(G.n - 1, G.n - 1);
+          spawnRing(g[0], g[1], AMBER, view.cell * 2.2, 760);
+          sfx('unlock');
+          toast('出口已打开', 1500);
+        }
+        break;
+      }
+    }
+
+    // 纸洞：瞬移到另一头（滑行到这里会停住）
+    var teleported = false;
+    var pid = G.portalMap ? G.portalMap[G.r * G.n + G.c] : -1;
+    if (pid >= 0) {
+      var pr = (pid / G.n) | 0, pc = pid % G.n;
+      var fromP = center(G.r, G.c);
+      var fromColor = portalColorAt(G.r, G.c);
+      G.r = pr; G.c = pc;
+      G.trail.push({ r: pr, c: pc });
+      var toP = center(pr, pc);
+      spawnRing(fromP[0], fromP[1], fromColor, view.cell * 1.5, 420);
+      spawnRing(toP[0], toP[1], portalColorAt(pr, pc), view.cell * 1.8, 460);
+      sfx('portal');
+      teleported = true;
+    }
+
+    // 栅栏开关：踩一次，所有栅栏门永久升起
+    if (G.switchId >= 0 && G.r * G.n + G.c === G.switchId && !G.gatesOpen) {
+      G.gatesOpen = true;
+      var swp = center(G.r, G.c);
+      spawnRing(swp[0], swp[1], GATE, view.cell * 1.6, 440);
+      sfx('gate');
+      toast('栅栏升起来了', 1300);
+    }
+
+    // 橡皮擦：把场上所有墨渍擦掉
+    var e = G.eraser;
+    if (e && !e.got && e.r === G.r && e.c === G.c) {
+      e.got = true;
+      var ep = center(e.r, e.c);
+      eraseAllInks(now);
+      spawnRing(ep[0], ep[1], BLUE, view.cell * 1.8, 480);
+      sfx('erase');
+      toast('橡皮擦！墨渍 5 秒后回来', 1500);
+    }
+
+    // 出口
+    if (G.r === G.n - 1 && G.c === G.n - 1) {
+      if (G.unlocked) { win(now); return; }
+      var left = G.stars.length - G.got;
+      var gp = center(G.r, G.c);
+      spawnRing(gp[0], gp[1], '#b5ad9f', view.cell * 1.4, 460);
+      sfx('bump');
+      toast('还差 ' + left + ' 颗星', 1300);
+    }
+
+    // 墨渍行动一步（也可能在这里被追上）
+    if (G.phase !== 'won' && !G.justCaught) stepInks(now);
+
+    // 蜡纸格：顺着方向继续滑，直到滑出蜡纸格或撞上墙/关着的栅栏
+    if (G.phase !== 'won' && !G.justCaught && !teleported && G.slideMap) {
+      if (G.slideMap[G.r * G.n + G.c] && canGoFrom(G.r, G.c, m.dir)) {
+        taps = [];
+        sfx('slip');
+        beginStep(m.dir, t);
+      }
+    }
+  }
+
+  function win(now) {
+    G.phase = 'won';
+    G.move = null;
+    G.hint = null;
+    G.elapsed = Math.max(0, now - G.startAt);
+    G.lastSec = Math.floor(G.elapsed / 1000);
+    timeEl.textContent = fmt(G.elapsed);
+
+    var gp = center(G.n - 1, G.n - 1);
+    spawnRing(gp[0], gp[1], AMBER, view.cell * 3.2, 700);
+    spawnConfetti(gp[0], gp[1]);
+    sfx('win');
+
+    // 步数评价：和本关理论最少步数比
+    var opt = Math.max(1, G.optSteps);
+    var rating = G.steps <= Math.ceil(opt * 1.2) ? 3 : (G.steps <= Math.ceil(opt * 1.5) ? 2 : 1);
+    var rateText = rating === 3 ? '几乎没绕路' : (rating === 2 ? '小绕了几步' : '绕了不少路');
+
+    var key = REC_PREFIX + G.level;
+    var prev = null;
+    try { prev = JSON.parse(readPref(key) || 'null'); } catch (err) { prev = null; }
+    if (!prev || typeof prev !== 'object') prev = null;
+    if (!prev) {
+      var legacyT = Number(readPref(BEST_PREFIX + G.level)) || 0;
+      if (legacyT) prev = { t: legacyT, s: 0 };
+    }
+
+    var note = '';
+    if (G.hintsUsed === 0) {
+      var isNewTime = !prev || !prev.t || G.elapsed < prev.t;
+      var rec = prev ? { t: prev.t || 0, s: prev.s || 0 } : { t: 0, s: 0 };
+      if (isNewTime) rec.t = Math.round(G.elapsed);
+      if (rating > rec.s) rec.s = rating;
+      rec.steps = G.steps;
+      rec.opt = opt;
+      savePref(key, JSON.stringify(rec));
+      savePref(BEST_PREFIX + G.level, rec.t);
+      if (isNewTime) note = '新的最佳成绩';
+      else note = '本关最佳 ' + fmt(rec.t) + ' · 步数 ' + '★'.repeat(rec.s) + '☆'.repeat(STARS - rec.s);
+    } else {
+      note = '用了提示，不计入记录';
+    }
+
+    winKicker.textContent = '第 ' + G.level + ' 关 · 完成';
+    winTime.textContent = fmt(G.elapsed);
+    winMeta.textContent = G.steps + ' 步' + (G.hintsUsed ? ' · 提示 ' + G.hintsUsed + ' 次' : '');
+    winRate.textContent = '最优 ' + opt + ' 步 · ' + rateText;
+    winBest.textContent = note;
+
+    // 点亮评星（重播动画）
+    var svgs = winStars.querySelectorAll('svg');
+    for (var i = 0; i < svgs.length; i++) {
+      svgs[i].classList.remove('on');
+      svgs[i].style.animationDelay = '';
+    }
+    void winStars.offsetWidth;
+    for (var j = 0; j < svgs.length; j++) {
+      if (j < rating) {
+        svgs[j].style.animationDelay = (j * 0.11) + 's';
+        svgs[j].classList.add('on');
+      }
+    }
+
+    clearTimeout(overlayTimer);
+    overlayTimer = setTimeout(function () {
+      if (G.phase !== 'won') return;
+      winEl.hidden = false;
+      try { nextBtn.focus({ preventScroll: true }); } catch (e) { nextBtn.focus(); }
+    }, 620);
+  }
+
+  function bump(dir, now) {
+    if (G.bump && now - G.bump.t0 < 170) return;
+    G.bump = { dir: dir, t0: now };
+    sfx('bump');
+  }
+
+  // 按住（键盘按下 / 方向键按下）
+  function pressDir(dir, now) {
+    if (G.phase === 'won') return;
+    var i = held.indexOf(dir);
+    if (i >= 0) held.splice(i, 1);
+    held.push(dir);
+    taps.push({ dir: dir, t: now });
+    if (taps.length > 4) taps.shift();
+    pump(now);
+    if (!G.move && !canGoFrom(G.r, G.c, dir)) bump(dir, now);
+  }
+
+  function releaseDir(dir) {
+    var i = held.indexOf(dir);
+    if (i >= 0) held.splice(i, 1);
+  }
+
+  // 单次轻点（滑动）
+  function tapDir(dir, now) {
+    if (G.phase === 'won') return;
+    taps.push({ dir: dir, t: now });
+    if (taps.length > 4) taps.shift();
+    pump(now);
+    if (!G.move && !canGoFrom(G.r, G.c, dir)) bump(dir, now);
+  }
+
+  function tick(now) {
+    if (G.move) {
+      var end = G.move.t0 + G.move.dur;
+      if (now >= end) {
+        // 页面被切走很久回来时不做追帧连走，只把当前这步收尾
+        var boundary = (now - end > 180) ? now : end;
+        finishMove(boundary, now);
+      }
+    } else if (G.phase !== 'won') {
+      pump(now);
+    }
+
+    updateInks(now);
+
+    if (G.phase === 'playing') {
+      var sec = Math.floor((now - G.startAt) / 1000);
+      if (sec !== G.lastSec) {
+        G.lastSec = sec;
+        timeEl.textContent = fmt(sec * 1000);
+      }
+    }
+
+    draw(now);
+    requestAnimationFrame(tick);
+  }
+
+  // ---------- 提示路线（会按最优顺序串起剩余星星和出口，可走纸洞） ----------
+  function bfsPath(sr, sc, tr, tc) {
+    var n = G.n, V = G.V, H = G.H, PM = G.portalMap;
+    if (sr === tr && sc === tc) return [{ r: sr, c: sc }];
+    var prev = new Int16Array(n * n).fill(-2);
+    var dist = new Int16Array(n * n).fill(30000);
+    var start = sr * n + sc, goal = tr * n + tc;
+    var q = [start];
+    prev[start] = -1;
+    dist[start] = 0;
+    while (q.length) {
+      var id = q.shift();
+      if (id === goal) break;
+      var r = (id / n) | 0, c = id % n;
+      var d1 = dist[id] + 1;
+      var nb = [];
+      if (c + 1 < n && !V[r][c + 1]) nb.push(id + 1);
+      if (c > 0 && !V[r][c]) nb.push(id - 1);
+      if (r + 1 < n && !H[r + 1][c]) nb.push(id + n);
+      if (r > 0 && !H[r][c]) nb.push(id - n);
+      for (var i = 0; i < nb.length; i++) {
+        var nid = nb[i];
+        if (d1 < dist[nid]) { dist[nid] = d1; prev[nid] = id; q.push(nid); }
+      }
+      // 纸洞是瞬移，代价 0，放队首
+      if (PM && PM[id] >= 0) {
+        var pid = PM[id];
+        if (dist[id] < dist[pid]) { dist[pid] = dist[id]; prev[pid] = id; q.unshift(pid); }
+      }
+    }
+    if (prev[goal] === -2) return [];
+    var path = [];
+    for (var cur = goal; cur !== -1; cur = prev[cur]) path.push({ r: (cur / n) | 0, c: cur % n });
+    return path.reverse();
+  }
+
+  function currentFragileMask() {
+    var fm = 0;
+    if (G.fragileIds) {
+      for (var i = 0; i < G.fragileIds.length; i++) {
+        if (G.fragileMap[G.fragileIds[i]] === 2) fm |= (1 << i);
+      }
+    }
+    return fm;
+  }
+
+  // 从当前位置出发的最优路线（把星星顺序、纸洞、滑格、栅栏、薄纸全算进去）
+  function planRoute() {
+    if (!G.ctx || !G.V) { G.planCost = 0; return []; }
+    var sm0 = 0;
+    for (var i = 0; i < G.stars.length; i++) {
+      if (G.stars[i].got) sm0 |= (1 << i);
+    }
+    var res = planRun(G.ctx, G.r, G.c, sm0, G.gatesOpen ? 1 : 0, G.fragileMap ? currentFragileMask() : 0);
+    if (!res) { G.planCost = 0; return []; }
+    G.planCost = res.cost;
+    return res.path;
+  }
+
+  // 路线里真正的“走”了几格（钻纸洞那一下不算步）
+  function countSteps(path) {
+    var s = 0;
+    for (var i = 1; i < path.length; i++) {
+      if (!isJumpCell(path[i - 1], path[i])) s++;
+    }
+    return s;
+  }
+
+  function showHint() {
+    if (G.phase === 'won') return;
+    var path = planRoute();
+    if (!path.length) return;
+    G.hint = { path: path, until: performance.now() + 3000 };
+    G.hintsUsed++;
+  }
+
+  // ---------- 关卡 / 回合 ----------
+  function updateStarHud(animate) {
+    var total = G.stars.length || STARS;
+    starText.textContent = G.got + '/' + total;
+    starBox.classList.toggle('on', G.got > 0);
+    starBox.classList.toggle('full', G.got >= total);
+    if (animate && starBox.animate) {
+      try {
+        starBox.animate(
+          [{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1)' }],
+          { duration: 340, easing: 'ease-out' }
+        );
+      } catch (e) {}
+    }
+  }
+
+  function resetRound() {
+    clearTimeout(overlayTimer);
+    hideToast();
+    G.stars = G.starCells.map(function (p) { return { r: p.r, c: p.c, got: false }; });
+    G.got = 0;
+    G.unlocked = false;
+    G.r = 0;
+    G.c = 0;
+    G.move = null;
+    G.phase = 'ready';
+    G.startAt = 0;
+    G.elapsed = 0;
+    G.lastSec = -1;
+    G.steps = 0;
+    G.trail = [];
+    G.hint = null;
+    G.hintsUsed = 0;
+    G.bump = null;
+    G.face = { dr: 1, dc: 0 };
+    G.awake = false;
+    G.catches = 0;
+    G.inks = G.dens.map(makeInk);
+    if (G.eraser) G.eraser.got = false;
+    // v4 机关复位
+    G.gatesOpen = false;
+    G.justCaught = false;
+    if (G.fragileIds) {
+      for (var fi = 0; fi < G.fragileIds.length; fi++) G.fragileMap[G.fragileIds[fi]] = 1;
+    }
+    held = [];
+    taps = [];
+    drag = null;
+    FX = [];
+    clearPad();
+    winEl.hidden = true;
+    timeEl.textContent = '00:00';
+    stepsEl.textContent = '0 步';
+    var rp = planRoute();
+    G.optSteps = G.planCost || (rp.length ? countSteps(rp) : 0);
+    updateStarHud(false);
+    if (G.V && view.size) draw(performance.now());
+  }
+
+  function restart() {
+    resetRound();
+  }
+
+  function applyLevelData(data, level) {
+    G.level = level;
+    G.n = data.n;
+    G.V = data.V;
+    G.H = data.H;
+    G.starCells = data.stars;
+    G.portals = data.portals || [];
+    G.ctx = data.ctx || buildCtx(data);
+    G.portalMap = G.ctx.portalMap;
+    G.dens = data.dens || [];
+    G.eraser = data.eraser || null;
+    G.slideMap = G.ctx.slideMap;
+    G.gateMap = G.ctx.gateMap;
+    G.switchId = G.ctx.switchId;
+    G.fragileIdx = G.ctx.fragileIdx;
+    G.fragileIds = G.ctx.fragileIds;
+    G.fragileCount = G.ctx.fragileN;
+    G.fragileMap = new Uint8Array(data.n * data.n);
+    G.dark = !!data.dark;
+    G.gateIds = G.ctx.gateIds;
+    G.slideIds = G.ctx.slideIds;
+  }
+
+  function startLevel(level, announce) {
+    level = clamp(level, 1, 99);
+    var data = generateLevel(level);
+    applyLevelData(data, level);
+    savePref(LEVEL_KEY, level);
+    levelChip.textContent = '第 ' + level + ' 关';
+    resetRound();
+    layout();
+    if (announce) {
+      var msg = introText(level);
+      if (msg) toast(msg, 2300);
+    }
+  }
+
+  function newMazeSameLevel(announce) {
+    var data = generateLevel(G.level);
+    applyLevelData(data, G.level);
+    resetRound();
+    layout();
+    if (announce) {
+      var msg = introText(G.level);
+      if (msg) toast(msg, 1600);
+    }
+  }
+
+  function nextLevel() {
+    startLevel(G.level + 1, true);
+  }
+
+  // ---------- 输入 ----------
+  function clearPad() {
+    var btns = document.querySelectorAll('#pad button.down');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.remove('down');
+  }
+
+  window.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    primeAudio();
+    var k = e.key.toLowerCase();
+    var now = performance.now();
+
+    if (G.phase === 'won') {
+      if (k === 'r') { e.preventDefault(); restart(); }
+      else if (k === 'n') { e.preventDefault(); newMazeSameLevel(true); }
+      else if (k === 'enter' || k === ' ') {
+        if (!winEl.hidden) { e.preventDefault(); nextLevel(); }
+      }
+      else if (k === 'escape') { clearTimeout(overlayTimer); winEl.hidden = true; }
+      else if (k === 'm') { toggleSound(); }
+      return;
+    }
+
+    var d = KEY_DIR[k];
+    if (d) {
+      e.preventDefault();
+      if (!e.repeat) pressDir(d, now);
+      return;
+    }
+    if (e.repeat) return;
+
+    if (k === 'r') { e.preventDefault(); restart(); }
+    else if (k === 'n') { e.preventDefault(); newMazeSameLevel(true); }
+    else if (k === 'h') { e.preventDefault(); showHint(); }
+    else if (k === 'm') { e.preventDefault(); toggleSound(); }
+    else if (k === 'escape') { clearTimeout(overlayTimer); winEl.hidden = true; }
+  });
+
+  window.addEventListener('keyup', function (e) {
+    var d = KEY_DIR[e.key.toLowerCase()];
+    if (d) releaseDir(d);
+  });
+
+  window.addEventListener('blur', function () {
+    held = [];
+    clearPad();
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      held = [];
+      clearPad();
+    }
+  });
+
+  hintBtn.addEventListener('click', function (e) { showHint(); e.currentTarget.blur(); });
+  restartBtn.addEventListener('click', function (e) { restart(); e.currentTarget.blur(); });
+  newBtn.addEventListener('click', function (e) { newMazeSameLevel(true); e.currentTarget.blur(); });
+  soundBtn.addEventListener('click', function (e) { toggleSound(); e.currentTarget.blur(); });
+  nextBtn.addEventListener('click', function (e) { e.currentTarget.blur(); nextLevel(); });
+  againBtn.addEventListener('click', function (e) { e.currentTarget.blur(); restart(); });
+
+  // 触屏方向键
+  var padBtns = document.querySelectorAll('#pad button');
+  Array.prototype.forEach.call(padBtns, function (btn) {
+    var dir = btn.getAttribute('data-dir');
+    var down = function (e) {
+      e.preventDefault();
+      primeAudio();
+      btn.classList.add('down');
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+      pressDir(dir, performance.now());
+    };
+    var up = function () {
+      btn.classList.remove('down');
+      releaseDir(dir);
+    };
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('lostpointercapture', up);
+    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  });
+
+  // 在画布上按住拖动 / 滑动走迷宫（鼠标、触屏都可用）
+  canvas.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    primeAudio();
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+
+  canvas.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x;
+    var dy = e.clientY - drag.y;
+    var th = clamp(view.cell * 0.55, 14, 26);
+    if (Math.abs(dx) < th && Math.abs(dy) < th) return;
+
+    var dir;
+    if (Math.abs(dx) >= Math.abs(dy)) dir = dx > 0 ? 'right' : 'left';
+    else dir = dy > 0 ? 'down' : 'up';
+
+    var d = DIRS[dir];
+    drag.x += d.dc * th;
+    drag.y += d.dr * th;
+    tapDir(dir, performance.now());
+  });
+
+  function endDrag(e) {
+    if (drag && e.pointerId === drag.id) drag = null;
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('lostpointercapture', endDrag);
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  // ---------- 启动 ----------
+  window.addEventListener('resize', function () {
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(layout);
+  });
+  window.addEventListener('orientationchange', function () {
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(layout);
+  });
+
+  // 调试/自动化用的小把手（不影响界面）
+  window.__paperMaze = {
+    G: G,
+    bfsPath: bfsPath,
+    planRoute: planRoute,
+    startLevel: startLevel,
+    newMazeSameLevel: newMazeSameLevel,
+    levelConfig: levelConfig,
+    inkNextDir: inkNextDir,
+    // 按一下 dir 之后会发生什么（含滑格续滑、纸洞、栅栏、薄纸），给测试/自动化用
+    peekMove: function (dir) {
+      if (!G.ctx || !G.V) return null;
+      var sim = simMacro(G.ctx, G.r, G.c, dir, G.gatesOpen ? 1 : 0, G.fragileMap ? currentFragileMask() : 0);
+      if (!sim.steps) return null;
+      return {
+        cells: sim.cells.map(function (id) { return { r: (id / G.n) | 0, c: id % G.n }; }),
+        steps: sim.steps,
+        gateOpen: !!sim.g,
+        fragileMask: sim.fm
+      };
+    },
+    debugCatch: function () { catchPlayer(null, performance.now()); },
+    // 从任意状态规划（给测试里的自动脚本评估候选走法用）
+    planInfo: function (sr, sc, sm, g, fm) { return G.ctx ? planRun(G.ctx, sr, sc, sm | 0, g | 0, fm | 0) : null; }
+  };
+
+  initAudio();
+  loadSound();
+  var startLv = parseInt(readPref(LEVEL_KEY), 10);
+  startLevel((startLv >= 1 && startLv < 100) ? startLv : 1, true);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
